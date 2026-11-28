@@ -20,6 +20,7 @@
 //   eras               { today: { short, long }, built: { short, long } } UI names
 //   walkFallback       [x, z] where to stand if the era change removes the floor
 //   toggles            { name: default } extra on/off settings (data-toggle checkboxes)
+//   reserved           ids of extra page panels that map labels must keep clear of
 //
 // Cutaway tool (this.section), built by the site:
 //   enabled, target, plane ('x' | 'z'), offset, flip, era    current cut
@@ -211,7 +212,7 @@ export class SpotApp {
     camera.add(fill);
 
     // ---- labels
-    const reservedIds = ['toolbar', 'sectionBar', 'tour', 'info', 'compass', 'homeBtn', 'placesBtn', 'places', 'settings'];
+    const reservedIds = ['toolbar', 'sectionBar', 'tour', 'info', 'compass', 'homeBtn', 'placesBtn', 'places', 'settings', ...(cfg.reserved || [])];
     this.labels = new LabelLayer($('labels'), camera, {
       onSelect: (id) => this.selectPlace(id),
       reserved: () => {
@@ -508,6 +509,7 @@ export class SpotApp {
   setSection(on, opts = {}, moveCamera = true) {
     const { section, state, controls } = this;
     let flyP = Promise.resolve();
+    if (!section) return flyP;                  // a spot without a cutaway
     if (on) {
       if (state.xray) this.setXray(false);
       if (state.mode === 'walk') this.setMode('orbit');

@@ -1,0 +1,36 @@
+/* Eiffel Tower: accents for categories, and the construction timeline */
+.k-pyramid { --kc: #e3a94f; }
+.k-chamber { --kc: #ff8d5c; }
+.k-passage { --kc: #79c4ff; }
+.k-tomb { --kc: #b9a2ff; }
+.k-temple { --kc: #74d6a8; }
+
+.buildbar {
+  position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 58px);
+  width: min(640px, calc(100vw - 24px)); padding: 10px 14px 10px; z-index: 6; border-radius: 16px;
+}
+.bb-row { display: flex; align-items: center; gap: 12px; }
+.bb-play { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--accent, #e3a94f); color: #1b1309; font-size: 15px; font-weight: 700; cursor: pointer; flex: none; }
+.bb-when { flex: 1; min-width: 0; }
+.bb-date { font: 600 19px/1.15 Georgia, "Times New Roman", serif; }
+.bb-stats { font-size: 13px; opacity: .8; font-variant-numeric: tabular-nums; }
+.bb-speed select { font: inherit; font-size: 13px; padding: 4px 6px; border-radius: 8px; }
+.bb-track { position: relative; margin: 8px 2px 2px; }
+.bb-track input { width: 100%; margin: 0; }
+.bb-marks { position: absolute; left: 0; right: 0; top: -2px; height: 0; pointer-events: none; }
+.bb-mark { position: absolute; width: 10px; height: 10px; margin-left: -5px; top: -6px; border-radius: 50%; border: 2px solid rgba(255, 236, 205, .55); background: rgba(20, 16, 12, .8); padding: 0; pointer-events: auto; cursor: pointer; }
+.bb-mark.past { background: var(--accent, #e3a94f); border-color: var(--accent, #e3a94f); }
+.bb-note { margin: 6px 0 0; font-size: 13.5px; line-height: 1.35; min-height: 2.7em; }
+.bb-note b { color: var(--accent, #e3a94f); font-weight: 650; }
+body.touring .buildbar .bb-note { display: none; }
+/* no eras or cutaway here: the date slider takes their place */
+#eraBtn, #eraSeg, #secBtn, #xrayBtn { display: none !important; }
+/* below the Places button where the screen is narrow */
+@media (max-width: 1000px) {
+  .buildbar { top: calc(env(safe-area-inset-top, 0px) + 108px); }
+}
+@media (max-width: 640px) {
+  .buildbar { padding: 8px 10px; width: calc(100vw - 20px); }
+  .bb-date { font-size: 16px; }
+  .bb-note { font-size: 12.5px; min-height: 0; }
+}

@@ -4,7 +4,8 @@ Explorable 3D maps of the world's great places, served as a static site on GitHu
 
 - **[Giza Pyramids](giza/)**: live
 - **[Colosseum](colosseum/)**: preview, in progress
-- Petra, Eiffel Tower: coming soon
+- **[Eiffel Tower](eiffel/)**: its construction, 1887–1889, animated
+- Petra: coming soon
 
 No build step. Everything is plain ES modules; [three.js r170](vendor/three) and
 [polygon-clipping](vendor/polygon-clipping.js) are vendored, so the site works without any CDN.
@@ -115,6 +116,41 @@ reconstructions), and the positions of the surrounding monuments are approximate
 are stylised and nobody is hurt. The elevation tiles are too coarse for the narrow valley, so
 its floor is sculpted along the streets. Still to come: the surrounding monuments and the city.
 
+## Eiffel Tower
+
+The tower rising on its real timeline, from the first spadeful on 26 January 1887 to the flag
+on 31 March 1889 and the opening of the Exposition on 15 May:
+
+- **8,900 members**, each with the day it was fixed: four pillars of four corner columns, every
+  face braced by crossed lattice girders in bays with posts and belts; the first-floor girders,
+  platform and the four 1889 restaurants; the decorative arches; the second floor; the shaft
+  above it braced on every face; the intermediate landing, the central lift's guides and the
+  spiral staircase; the third floor's glazed room and terrace, the campanile ribs, the lantern
+  and the flagpole; the 1889 lift tracks in the pillars.
+- **Drawn as riveted lattice**: each bar is an instanced box with a procedural lattice (flanges,
+  crossed diagonals, rivets) whose cells keep their real size, fading to its average coverage in
+  the distance. Bars grow into place and glow briefly like fresh rivets; the paint turns from the
+  workshop's Venetian red to the reddish-brown coat of March 1889.
+- **The site**: the foundation pits, the compressed-air caissons on the Seine side with their
+  air-lock shafts, the sixteen masonry blocks; the twelve 30 m and four 45 m timber scaffolds;
+  creeper cranes climbing the lift tracks, then the shaft; stockpiles that run down as the tower
+  rises; the site sheds; riveting gangs at the work front.
+- **Paris, 1889**: the Seine between its quays, the Pont d'Iéna, the Palais du Trocadéro of
+  1878, the Exposition buildings rising on the Champ de Mars (the Galerie des Machines, the
+  central dome, the two palaces), city blocks and plane trees.
+- **The timeline**: play, pause, three speeds, drag the date, milestones marked; the height and
+  the parts in place. The camera rises and backs off with the tower while it plays. Places set
+  the date to the stage they are about; a 14-stop guided tour runs the clock between stages.
+  Keys: P or Space to play, [ and ] to step a week. URL: `?day=315`, `?date=1888-08-14`,
+  `?play=1`.
+
+Accuracy: the milestone dates, the platform heights (57.63, 115.73, 276.13 m), the base (124.9 m),
+the first- and third-floor widths, the quantities (18,038 parts, 2.5 million rivets, 7,300 t), the
+scaffolds, the caissons, the lifts of 1889 and the paint follow the tower's official history and
+Structurae. The leg sections, the second-floor width, the arrangement of the bracing (the real
+tower has more, smaller members) and the heights between the dated milestones are estimates; the
+city is simple massing.
+
 ## Code
 
 ### Layout
@@ -154,6 +190,14 @@ colosseum/js/figures.js    articulated people and animals
 colosseum/js/games.js      the programme of the games (scheduler and choreography)
 colosseum/js/crowd.js      the spectators (instanced)
 colosseum/js/section.js    clip-plane cutaway with solid cut faces
+eiffel/js/main.js          the Eiffel Tower's SpotApp subclass and the camera that follows the build
+eiffel/js/data/site.js     dimensions, the calendar, milestones and the height keyframes
+eiffel/js/profile.js       the tower's shape: outer half-width and pillar size by height
+eiffel/js/tower.js         the members, each with the day it was fixed
+eiffel/js/lattice.js       instanced lattice bars with the build-time shader
+eiffel/js/works.js         foundations, caissons, scaffolds, cranes, stockpiles, gangs, the flag
+eiffel/js/timeline.js      the build clock and its panel
+eiffel/js/terrain.js, city.js  the ground, the Seine and Paris of 1889
 colosseum/js/terrain.js    hills from the heightmap, the valley floor and streets sculpted
 tools/                     generators for the terrain and textures (Python + numpy)
 ```
