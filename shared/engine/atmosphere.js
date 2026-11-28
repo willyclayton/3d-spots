@@ -41,8 +41,8 @@ export function installAtmosphere({ groundY = -45, scaleHeight = 320, sunGlow = 
       float fy0 = max( cameraPosition.y - ( ${groundY.toFixed(1)} ), 0.0 );
       float fy1 = max( vFogWorldY - ( ${groundY.toFixed(1)} ), 0.0 );
       float fe0 = exp( - fy0 / ${scaleHeight.toFixed(1)} ), fe1 = exp( - fy1 / ${scaleHeight.toFixed(1)} );
-      float fdy = fy1 - fy0;
-      float fAvg = abs( fdy ) > 0.5 ? ${scaleHeight.toFixed(1)} * ( fe0 - fe1 ) / fdy : fe0;
+      float fDyH = fy1 - fy0;
+      float fAvg = abs( fDyH ) > 0.5 ? ${scaleHeight.toFixed(1)} * ( fe0 - fe1 ) / fDyH : fe0;
       fAvg = 0.25 + 0.75 * clamp( fAvg, 0.0, 1.0 );
       float fogFactor = 1.0 - exp( - pow( fogDensity * fDist * fAvg * 1.45, 1.45 ) );
     #else

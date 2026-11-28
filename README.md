@@ -136,10 +136,15 @@ on 31 March 1889 and the opening of the Exposition on 15 May:
   creeper cranes climbing the lift tracks, then the shaft; stockpiles that run down as the tower
   rises; the site sheds; riveting gangs at the work front.
 - **Paris, 1889**: the Seine between its quays, the Pont d'Iéna, the Palais du Trocadéro of
-  1878, the Exposition buildings rising on the Champ de Mars (the Galerie des Machines, the
-  central dome, the two palaces), city blocks and plane trees.
-- **The timeline**: play, pause, three speeds, drag the date, milestones marked; the height and
-  the parts in place. The camera rises and backs off with the tower while it plays. Places set
+  1878, the Exposition buildings rising on the Champ de Mars (the Galerie des Machines with its
+  glazed arches, the central dome, the two palaces), the École Militaire, the gardens laid out
+  round the tower's foot in 1889, and the city: perimeter blocks of stone apartment buildings
+  round courtyards, with shopfronts, rows of windows, balconies, zinc mansards with dormers and
+  chimney stacks, all drawn in the shader on plain boxes (`facade.js`), on three street grids.
+- **The timeline**: a slim dock with play, pause, three speeds, the date slider with the
+  milestones marked, the height and the stage. It plays as the page opens (no welcome screen);
+  the camera rises, backs off and turns slowly round the tower until the visitor takes over, and
+  play hands it back. One-tap views: Overview, Below, 1st floor, Top, Trocadéro, Aerial. Places set
   the date to the stage they are about; a 14-stop guided tour runs the clock between stages.
   Keys: P or Space to play, [ and ] to step a week. URL: `?day=315`, `?date=1888-08-14`,
   `?play=1`.
@@ -149,7 +154,7 @@ the first- and third-floor widths, the quantities (18,038 parts, 2.5 million riv
 scaffolds, the caissons, the lifts of 1889 and the paint follow the tower's official history and
 Structurae. The leg sections, the second-floor width, the arrangement of the bracing (the real
 tower has more, smaller members) and the heights between the dated milestones are estimates; the
-city is simple massing.
+streets and buildings round about are typical of Paris rather than its actual plan.
 
 ## Code
 
@@ -198,6 +203,7 @@ eiffel/js/lattice.js       instanced lattice bars with the build-time shader
 eiffel/js/works.js         foundations, caissons, scaffolds, cranes, stockpiles, gangs, the flag
 eiffel/js/timeline.js      the build clock and its panel
 eiffel/js/terrain.js, city.js  the ground, the Seine and Paris of 1889
+eiffel/js/facade.js        windows, balconies and mansards drawn in the shader on plain boxes
 colosseum/js/terrain.js    hills from the heightmap, the valley floor and streets sculpted
 tools/                     generators for the terrain and textures (Python + numpy)
 ```

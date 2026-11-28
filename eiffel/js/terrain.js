@@ -114,7 +114,18 @@ const ALBEDO = /* glsl */`
   cobW = step(abs(b), 9.0) * step(250.0, a) * step(a, 690.0);
   // the work site, bare earth trodden by carts
   float site = smoothstep(150.0, 110.0, length(tp)) * uSite;
-  vec3 col = mix(mix(soil * 1.1, vec3(0.62, 0.57, 0.48), 0.35), grass, grassW);
+  // the city round about: paved and macadam streets
+  float champ = step(-1012.0, a) * step(a, 96.0) * step(abs(b), 240.0);
+  float troca = step(278.0, a) * step(a, 795.0) * step(abs(b), 285.0);
+  float cityW = (1.0 - max(champ, troca)) * (1.0 - step(84.0, a) * step(a, 278.0));
+  vec3 street = mix(asph * vec3(0.93, 0.93, 0.95), cob * 0.8, 0.3 + 0.3 * nz.r);
+  vec3 col = mix(mix(soil * 1.05, vec3(0.6, 0.57, 0.52), 0.4), grass, grassW);
+  col = mix(col, street, cityW);
+  // 1889: lawns and winding paths laid out round the foot of the tower
+  float gardenW = step(-150.0, a) * step(a, 84.0) * step(70.0, abs(b)) * step(abs(b), 236.0)
+    * smoothstep(0.47, 0.53, texture2D(uNoise, tp / 90.0).r + 0.12) * clamp((1.0 - uSite) / 0.7, 0.0, 1.0);
+  grassW = max(grassW, gardenW);
+  col = mix(col, grass, gardenW);
   col = mix(col, asph, roadW * 0.9);
   col = mix(col, cob, cobW);
   col = mix(col, soil * vec3(0.95, 0.88, 0.8), site * (1.0 - roadW));

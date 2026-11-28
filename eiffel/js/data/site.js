@@ -47,6 +47,8 @@ export const DAY0 = Date.UTC(1887, 0, 26);       // 26 January 1887: work begins
 export const dayOf = (y, m, d) => Math.round((Date.UTC(y, m - 1, d) - DAY0) / 86400000);
 export function dateOf(day) { return new Date(DAY0 + Math.round(day) * 86400000); }
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const MON = MONTHS.map((m) => m.slice(0, 3));
+export function dateShort(day) { const d = dateOf(day); return `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`; }
 export function dateText(day) { const d = dateOf(day); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; }
 
 export const MILESTONES = [

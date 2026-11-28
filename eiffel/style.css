@@ -1,36 +1,62 @@
-/* Eiffel Tower: accents for categories, and the construction timeline */
+/* Eiffel Tower: accents for categories, the construction timeline and the view chips */
 .k-pyramid { --kc: #e3a94f; }
 .k-chamber { --kc: #ff8d5c; }
 .k-passage { --kc: #79c4ff; }
 .k-tomb { --kc: #b9a2ff; }
 .k-temple { --kc: #74d6a8; }
 
+/* the timeline: one slim dock above the toolbar */
 .buildbar {
-  position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 58px);
-  width: min(640px, calc(100vw - 24px)); padding: 10px 14px 10px; z-index: 6; border-radius: 16px;
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 58px); z-index: 19;
+  width: min(760px, calc(100vw - 20px)); display: flex; align-items: center; gap: 12px; padding: 7px 12px 7px 7px;
+  background: var(--glass); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow);
+  backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2);
 }
-.bb-row { display: flex; align-items: center; gap: 12px; }
-.bb-play { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--accent, #e3a94f); color: #1b1309; font-size: 15px; font-weight: 700; cursor: pointer; flex: none; }
-.bb-when { flex: 1; min-width: 0; }
-.bb-date { font: 600 19px/1.15 Georgia, "Times New Roman", serif; }
-.bb-stats { font-size: 13px; opacity: .8; font-variant-numeric: tabular-nums; }
-.bb-speed select { font: inherit; font-size: 13px; padding: 4px 6px; border-radius: 8px; }
-.bb-track { position: relative; margin: 8px 2px 2px; }
-.bb-track input { width: 100%; margin: 0; }
-.bb-marks { position: absolute; left: 0; right: 0; top: -2px; height: 0; pointer-events: none; }
-.bb-mark { position: absolute; width: 10px; height: 10px; margin-left: -5px; top: -6px; border-radius: 50%; border: 2px solid rgba(255, 236, 205, .55); background: rgba(20, 16, 12, .8); padding: 0; pointer-events: auto; cursor: pointer; }
-.bb-mark.past { background: var(--accent, #e3a94f); border-color: var(--accent, #e3a94f); }
-.bb-note { margin: 6px 0 0; font-size: 13.5px; line-height: 1.35; min-height: 2.7em; }
-.bb-note b { color: var(--accent, #e3a94f); font-weight: 650; }
-body.touring .buildbar .bb-note { display: none; }
+.bb-play { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); font-size: 14px; font-weight: 700; cursor: pointer; flex: none; }
+.bb-when { flex: none; width: 128px; line-height: 1.15; }
+.bb-date { font: 600 16px/1.15 var(--serif); white-space: nowrap; }
+.bb-stats { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.bb-stats b { color: var(--accent); font-weight: 650; }
+.bb-track { position: relative; flex: 1; min-width: 0; height: 22px; display: flex; align-items: center; }
+.bb-track input { width: 100%; margin: 0; accent-color: var(--accent); }
+.bb-marks { position: absolute; left: 0; right: 0; top: 50%; height: 0; pointer-events: none; }
+.bb-mark { position: absolute; width: 8px; height: 8px; margin-left: -4px; top: -4px; border-radius: 50%; border: 1.5px solid rgba(255, 236, 205, .5); background: rgba(20, 16, 12, .85); padding: 0; pointer-events: auto; cursor: pointer; }
+.bb-mark.past { background: var(--accent); border-color: var(--accent); }
+.bb-speed { flex: none; min-width: 40px; height: 30px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--text); font: 600 12.5px var(--sans); cursor: pointer; }
+.bb-speed:hover { background: rgba(255, 255, 255, .07); }
+
+/* one-tap views */
+.view-chips { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 19; display: flex; gap: 4px; padding: 4px;
+  background: var(--glass); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); max-width: calc(100vw - 20px); overflow-x: auto; scrollbar-width: none; }
+.view-chips::-webkit-scrollbar { display: none; }
+.view-chips button { flex: none; border: 0; background: transparent; color: var(--text); padding: 6px 12px; border-radius: 999px; font: 500 13px var(--sans); cursor: pointer; white-space: nowrap; }
+.view-chips button:hover { background: rgba(255, 255, 255, .08); }
+.view-chips button.on { background: var(--accent); color: var(--accent-ink); }
+
+/* the tour card sits above the timeline */
+body.touring .tour { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 116px); }
+body.touring .view-chips { display: none; }
+body.clean .buildbar, body.clean .view-chips { display: none !important; }
+
 /* no eras or cutaway here: the date slider takes their place */
 #eraBtn, #eraSeg, #secBtn, #xrayBtn { display: none !important; }
-/* below the Places button where the screen is narrow */
-@media (max-width: 1000px) {
-  .buildbar { top: calc(env(safe-area-inset-top, 0px) + 108px); }
+
+@media (max-width: 1060px) {
+  .view-chips { top: 62px; left: 118px; transform: none; max-width: calc(100vw - 126px); }
 }
-@media (max-width: 640px) {
-  .buildbar { padding: 8px 10px; width: calc(100vw - 20px); }
-  .bb-date { font-size: 16px; }
-  .bb-note { font-size: 12.5px; min-height: 0; }
+@media (max-width: 860px) {
+  .buildbar { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 68px); gap: 8px; padding: 5px 8px 5px 5px; }
+  .bb-play { width: 34px; height: 34px; }
+  .bb-when { width: 104px; }
+  .bb-date { font-size: 14px; }
+  .bb-stats { font-size: 11px; }
+  .bb-speed { min-width: 34px; height: 28px; }
+  .view-chips { left: 112px; padding: 3px; max-width: calc(100vw - 120px); }
+  .view-chips button { padding: 5px 10px; font-size: 12.5px; }
+  body.touring .tour { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 120px); }
+  #info { bottom: 128px; }
+}
+@media (pointer: coarse) {
+  body.walking .buildbar, body.flying .buildbar { display: none; }
 }

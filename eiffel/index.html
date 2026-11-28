@@ -82,15 +82,21 @@
   <button class="chip" id="secView" title="Point the camera at the cut">Face cut</button>
 </div>
 
-<section id="buildBar" class="panel buildbar" aria-label="Construction timeline">
-  <div class="bb-row">
-    <button id="bbPlay" class="bb-play" aria-label="Play">▶</button>
-    <div class="bb-when"><div class="bb-date" id="bbDate">26 January 1887</div><div class="bb-stats" id="bbStats">Foundations</div></div>
-    <label class="bb-speed"><span class="sr">Speed</span><select id="bbSpeed" aria-label="Speed"><option value="3">Slow</option><option value="10" selected>Normal</option><option value="30">Fast</option></select></label>
-  </div>
+<section id="buildBar" class="buildbar" aria-label="Construction timeline">
+  <button id="bbPlay" class="bb-play" aria-label="Play">▶</button>
+  <div class="bb-when"><div class="bb-date" id="bbDate">26 Jan 1887</div><div class="bb-stats" id="bbStats"><b id="bbHeight">0 m</b> <span id="bbLabel">Work begins</span></div></div>
   <div class="bb-track"><input id="bbSlider" type="range" min="0" max="840" step="0.5" value="0" aria-label="Date"><div class="bb-marks" id="bbMarks"></div></div>
-  <p class="bb-note"><b id="bbLabel">Work begins</b> <span id="bbText"></span></p>
+  <button id="bbSpeed" class="bb-speed" title="Speed" aria-label="Speed: normal">1×</button>
 </section>
+
+<nav id="viewChips" class="view-chips" aria-label="Views">
+  <button data-view="default" class="on">Overview</button>
+  <button data-view="below">Below</button>
+  <button data-view="floor1">1st floor</button>
+  <button data-view="top">Top</button>
+  <button data-view="trocadero">Trocadéro</button>
+  <button data-view="aerial">Aerial</button>
+</nav>
 
 <nav id="toolbar" aria-label="Tools">
   <button class="tool tour-btn" id="tourBtn" title="Guided tour of the construction (T)">
@@ -215,7 +221,8 @@
           <li><b>Drag</b> to turn · <b>right-drag</b> or <b>two fingers</b> to pan</li>
           <li><b>Scroll</b> or <b>pinch</b> to zoom · <b>W A S D</b> to pan</li>
           <li><b>Double-click</b> or <b>double-tap</b> to fly to a spot</li>
-          <li>Tap a <b>label</b> or open <b>Places</b></li>
+          <li>One tap on a <b>view</b> along the top, or open <b>Places</b></li>
+          <li>While it plays, the camera follows the build until you take over; <b>play</b> hands it back</li>
         </ul>
       </section>
       <section>
@@ -243,7 +250,7 @@
         </ul>
       </section>
     </div>
-    <p class="note">Dates, heights and quantities from the tower’s official history; the leg sections, the arrangement of the bracing and the heights between the dated milestones are estimates. The city is simple massing.</p>
+    <p class="note">Dates, heights and quantities from the tower’s official history; the leg sections, the arrangement of the bracing and the heights between the dated milestones are estimates. The streets and buildings round about are typical of Paris, not its actual plan.</p>
   </div>
 </div>
 

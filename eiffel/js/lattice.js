@@ -67,7 +67,7 @@ export const BUILD = { uDay: { value: 0 }, uPaint: { value: 0 }, uLat: { value: 
 const VERT_PARS = `
   attribute float aBuild; attribute float aRemove; attribute vec3 aDims; attribute float aFace;
   uniform float uDay;
-  varying vec2 vLat; varying float vSolid; varying float vFresh;`;
+  varying vec2 vLat; varying float vSolid; varying float vFresh; varying vec3 vPl;`;
 const VERT_BUILD = `
   {
     float age = uDay - aBuild;
@@ -79,10 +79,20 @@ const VERT_BUILD = `
     float n = max(1.0, floor(fw / 1.15 + 0.5));
     vLat = vec2(uv.x * aDims.x / (fw / n), uv.y * n);
     vSolid = (aFace > 1.5 || fw < 0.45) ? 1.0 : 0.0;
+    vPl = vec3(uv.x * aDims.x, uv.y * fw, aFace);
   }`;
 const FRAG_PARS = `
   uniform sampler2D uLat; uniform float uPaint;
-  varying vec2 vLat; varying float vSolid; varying float vFresh;`;
+  varying vec2 vLat; varying float vSolid; varying float vFresh; varying vec3 vPl;`;
+// the restaurant pavilions: tall windows along their long sides
+const FRAG_WINDOWS = `
+  if (vPl.z > 0.5 && vPl.z < 1.5) {
+    float u = vPl.x / 3.5, bx = fract(u) - 0.5;
+    float win = step(abs(bx), 0.3) * step(abs(vPl.y - 3.0), 1.9);
+    win = mix(win, 0.42, smoothstep(0.25, 0.6, fwidth(u)));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.11, 0.12, 0.14), win);
+    diffuseColor.rgb *= 1.0 - 0.25 * step(2.7, abs(vPl.y - 3.0));
+  }`;
 const FRAG_ALPHA = `
   {
     float a = texture2D(uLat, vLat).a;
@@ -91,7 +101,7 @@ const FRAG_ALPHA = `
     diffuseColor.a = mix(a, 1.0, vSolid);
   }`;
 
-function patchMaterial(m, { lattice, paint, glow = 0.55 }) {
+function patchMaterial(m, { lattice, paint, glow = 0.55, windows = false }) {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, BUILD);
     sh.vertexShader = sh.vertexShader
@@ -101,11 +111,12 @@ function patchMaterial(m, { lattice, paint, glow = 0.55 }) {
       .replace('#include <common>', `#include <common>\n${FRAG_PARS}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         ${lattice ? FRAG_ALPHA : ''}
+        ${windows ? FRAG_WINDOWS : ''}
         ${paint ? `diffuseColor.rgb *= mix(vec3(${hex(PAINT.workshop)}), vec3(${hex(PAINT.final)}), uPaint);` : ''}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += vec3(1.0, 0.42, 0.12) * vFresh * vFresh * ${glow.toFixed(2)};`);
   };
-  m.customProgramCacheKey = () => `eiffel-${lattice}-${paint}-${glow}`;
+  m.customProgramCacheKey = () => `eiffel-${lattice}-${paint}-${glow}-${windows}`;
   return m;
 }
 const hex = (h) => { const c = new THREE.Color(h); return `${c.r.toFixed(3)}, ${c.g.toFixed(3)}, ${c.b.toFixed(3)}`; };
@@ -134,7 +145,7 @@ const MATS = {
   'solid/iron': () => patchMaterial(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0.2 }), { lattice: false, paint: true }),
   'solid/cast': () => patchMaterial(new THREE.MeshStandardMaterial({ color: 0x55504c, roughness: 0.5, metalness: 0.5 }), { lattice: false, paint: false }),
   'solid/deck': () => patchMaterial(new THREE.MeshStandardMaterial({ color: 0x6b5d50, roughness: 0.85, metalness: 0.05 }), { lattice: false, paint: false, glow: 0.2 }),
-  'solid/plaster': () => patchMaterial(new THREE.MeshStandardMaterial({ color: 0xe7dcc4, roughness: 0.85 }), { lattice: false, paint: false }),
+  'solid/plaster': () => patchMaterial(new THREE.MeshStandardMaterial({ color: 0xe7dcc4, roughness: 0.85 }), { lattice: false, paint: false, windows: true }),
   'solid/roof': () => patchMaterial(new THREE.MeshStandardMaterial({ color: 0x5d6168, roughness: 0.55, metalness: 0.3, side: THREE.DoubleSide }), { lattice: false, paint: false }),
   'glass/glass': () => patchMaterial(new THREE.MeshStandardMaterial({ color: 0xb9d4e0, roughness: 0.08, metalness: 0.4, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide }), { lattice: false, paint: false }),
   'solid/wood': () => patchMaterial(new THREE.MeshStandardMaterial({ color: 0x9a7a54, roughness: 0.9 }), { lattice: false, paint: false, glow: 0 }),

@@ -99,7 +99,7 @@ export const PLACES = [
   },
   {
     id: 'galerie', name: 'Galerie des Machines', group: 'around', kind: 'temple', prio: 2,
-    world: at(-815, 30, 0), view: { dist: 320, yaw: from(1, 0.4), pitch: 15 }, day: dayOf(1889, 5, 15),
+    world: at(-925, 30, 0), view: { dist: 330, yaw: from(1, 0.5), pitch: 15 }, day: dayOf(1889, 5, 15),
     desc: 'The other iron marvel of 1889: a hall 420 m long spanned by three-hinged arches 115 m wide, with no column inside. It stood at the far end of the Champ de Mars until it was demolished in 1910.',
   },
   {

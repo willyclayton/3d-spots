@@ -1,16 +1,16 @@
-// The build clock and its panel: a date from 26 January 1887 to 15 May 1889
+// The build clock and its dock: a date from 26 January 1887 to 15 May 1889
 // that drives everything keyed to the construction (the tower's members,
 // the site works, the Exposition buildings, the paint). Play, pause, three
 // speeds, a slider with the milestones marked on it, the height reached and
-// the parts in place, and a caption for what is happening.
-import { MILESTONES, END, FACTS, dateText, dayOf } from './data/site.js';
+// the stage of the work.
+import { MILESTONES, END, FACTS, dateText, dateShort, dayOf } from './data/site.js';
 import { BUILD, paintAt } from './lattice.js';
 
 const $ = (id) => document.getElementById(id);
 
 export class BuildClock {
   constructor({ members, onDay }) {
-    this.day = 0; this.playing = false; this.speed = 10; this.onDay = onDay;
+    this.day = 0; this.playing = false; this.speed = 10; this.onDay = onDay; this.onPlay = null;
     this.anim = null;
     // running totals by date: the highest point fixed, the share of the iron in place
     const ms = members.filter((m) => m.group === 'tower').slice().sort((p, q) => p.t - q.t);
@@ -33,7 +33,7 @@ export class BuildClock {
     this.onDay?.(this.day);
     this.render();
   }
-  play() { if (this.day >= END - 0.5) this.set(0); this.playing = true; this.anim = null; this.render(); }
+  play() { if (this.day >= END - 0.5) this.set(0); this.playing = true; this.anim = null; this.render(); this.onPlay?.(); }
   pause() { this.playing = false; this.anim = null; this.render(); }
   toggle() { this.playing ? this.pause() : this.play(); }
   // run the clock to `day` over `secs` seconds (the guided tour)
@@ -60,7 +60,13 @@ export class BuildClock {
     sl.max = END;
     sl.addEventListener('input', () => { this.playing = false; this.set(parseFloat(sl.value)); });
     $('bbPlay').addEventListener('click', () => this.toggle());
-    $('bbSpeed').addEventListener('change', (e) => { this.speed = parseFloat(e.target.value); });
+    const speeds = [[10, '1×', 'normal'], [30, '3×', 'fast'], [3.5, '⅓×', 'slow']];
+    let si = 0;
+    $('bbSpeed').addEventListener('click', (e) => {
+      si = (si + 1) % speeds.length;
+      const [v, t, n] = speeds[si];
+      this.speed = v; e.currentTarget.textContent = t; e.currentTarget.setAttribute('aria-label', `Speed: ${n}`);
+    });
     const marks = $('bbMarks');
     for (const m of MILESTONES) {
       const b = document.createElement('button');
@@ -87,13 +93,15 @@ export class BuildClock {
     const key = Math.floor(d);
     if (key === this._last) return;
     this._last = key;
-    $('bbDate').textContent = dateText(d);
+    $('bbDate').textContent = dateShort(d);
+    $('bbDate').title = dateText(d);
     const h = this.height(d);
-    $('bbStats').textContent = `${h < 0.5 ? 'Foundations' : `${h.toFixed(h < 100 ? 1 : 0)} m high`} · ${this.parts(d).toLocaleString('en-GB')} of ${FACTS.parts.toLocaleString('en-GB')} parts`;
+    $('bbHeight').textContent = `${Math.round(h)} m`;
+    $('bbStats').title = `${this.parts(d).toLocaleString('en-GB')} of ${FACTS.parts.toLocaleString('en-GB')} parts in place`;
     let cur = MILESTONES[0];
     for (const m of MILESTONES) if (m.day <= d + 0.5) cur = m;
-    $('bbLabel').textContent = cur.label + (cur.approx ? ' (about)' : '');
-    $('bbText').textContent = cur.text;
+    $('bbLabel').textContent = cur.label;
+    $('bbLabel').title = cur.text;
     document.querySelectorAll('.bb-mark').forEach((b, i) => b.classList.toggle('past', MILESTONES[i].day <= d + 0.5));
   }
 }

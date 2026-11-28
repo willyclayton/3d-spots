@@ -14,6 +14,7 @@ import { buildCity } from './city.js';
 import { BuildClock } from './timeline.js';
 import { eiffelTour } from './tour.js';
 
+const _d = new THREE.Vector3(), _off = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
 const V = (a, y, b) => { const [x, z] = toWorldT(a, b); return [x, y, z]; };
 
 const CONFIG = {
@@ -29,13 +30,18 @@ const CONFIG = {
     site: [V(-190, 62, 230), V(0, 8, 0)],                    // close on the work site (day 0)
     trocadero: [V(640, 95, 60), V(0, 130, 0)],
     base: [V(-95, 9, 70), V(0, 40, 0)],
-    top: [V(-60, 330, 50), V(0, 285, 0)],
+    top: [V(-62, 302, 52), V(0, 289, 0)],
+    floor1: [V(-104, 74, 58), V(0, 58, 0)],
+    below: [V(-40, 2.5, 31), V(0, 62, 0)],
+    aerial: [V(-520, 820, 760), V(-170, 0, 0)],
     portrait: [V(-470, 210, 560), V(0, 120, 0)],
   },
   places: PLACES, groups: GROUPS,
   eras: { today: { short: 'Today', long: 'Construction' }, built: { short: '1889', long: '1889' } },
   walkFallback: [0, 0],
-  reserved: ['buildBar'],
+  reserved: ['buildBar', 'viewChips'],
+  welcome: false,                 // straight into the build: it plays by itself
+  fogDensity: 0.00032,
 };
 
 class Eiffel extends SpotApp {
@@ -82,7 +88,16 @@ class Eiffel extends SpotApp {
     if (p.has('play') || !(p.has('day') || p.has('date') || p.has('place') || p.has('tour') || p.has('still'))) this.wantPlay = true;
     // starting from the beginning: look at the work site, and pull back as the tower rises
     if (start < 150 && !p.has('view')) { const [cp, ct] = CONFIG.views.site; this.startView = { cp, ct }; }
-    for (const ev of ['pointerdown', 'wheel']) renderer.domElement.addEventListener(ev, () => { this.lastUser = performance.now(); }, { passive: true });
+    // the camera follows the build while it plays, until the visitor takes over;
+    // pressing play (or Overview, or Home) hands it back
+    this.follow = !p.has('view');
+    this.clock.onPlay = () => { this.follow = true; };
+    const takeOver = () => { this.follow = false; this.markView(null); };
+    for (const ev of ['pointerdown', 'wheel']) renderer.domElement.addEventListener(ev, takeOver, { passive: true });
+    addEventListener('keydown', (e) => { if (/^(Key[WASDQE]|Arrow)/.test(e.code) && !/INPUT|SELECT|TEXTAREA/.test(e.target?.tagName || '')) takeOver(); });
+    // look up from below the arches, as well as down
+    this.controls.maxPolarAngle = THREE.MathUtils.degToRad(150);
+    this.bindViews();
     progress(0.95, 'Raising the flag'); await this.nextFrame();
   }
 
@@ -134,8 +149,30 @@ class Eiffel extends SpotApp {
   selectPlace(id, opts = {}) {
     const p = this.placeById(id);
     if (p && p.day !== undefined && this.clock && !opts.keepDay) { this.clock.pause(); this.clock.set(p.day); }
+    this.follow = false; this.markView(null);
     return super.selectPlace(id, opts);
   }
+
+  // ------------------------------------------------------- one-tap views --
+  bindViews() {
+    const bar = document.getElementById('viewChips');
+    if (!bar) return;
+    bar.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-view]');
+      if (!b) return;
+      const v = b.dataset.view;
+      if (this.tour.active) this.tour.stop?.();
+      if (this.state.mode !== 'orbit') this.setMode('orbit');
+      this.ui.hideInfo();
+      this.follow = v === 'default';
+      this.markView(v);
+      this.flyToView(v);
+    });
+  }
+  markView(v) {
+    for (const b of document.querySelectorAll('#viewChips button')) b.classList.toggle('on', b.dataset.view === v);
+  }
+  flyHome() { this.follow = true; this.markView('default'); return super.flyHome(); }
 
   pickables() { return [this.ground, ...this.tower.children.filter((m) => m.isMesh)]; }
 
@@ -144,16 +181,21 @@ class Eiffel extends SpotApp {
     if (this.wantPlay && this.time > 1.2 && !this.tour.active) { this.wantPlay = false; this.clock.play(); }
     this.clock.update(dt);
     this.works.update(this.clock.day, this.time);          // cranes swing, the flag flies
-    // while the clock plays, the view rises with the tower and backs off to
-    // keep it all in frame (unless the visitor has taken the controls)
-    if (this.startView) { const { cp, ct } = this.startView; this.startView = null; this.camera.position.set(...cp); this.controls.target.set(...ct); this.controls.update(); }
-    const idle = !this.lastUser || performance.now() - this.lastUser > 4000;
-    if (this.clock.playing && idle && this.state.mode === 'orbit' && !this.fly && !this.tour.active) {
+    // while the clock plays, the view rises with the tower, backs off to keep
+    // it all in frame and turns slowly round it
+    if (this.startView) {
+      const { cp, ct } = this.startView; this.startView = null;
+      this.controls.target.set(...ct);
+      this.camera.position.set(...cp).sub(this.controls.target).multiplyScalar(this.fitScale()).add(this.controls.target);
+      this.controls.update();
+    }
+    if (this.follow && this.clock.playing && this.state.mode === 'orbit' && !this.fly && !this.tour.active) {
       const h = this.clock.height();
       const t = this.controls.target, cam = this.camera.position, k = Math.min(1, dt * 0.7);
-      const dy = (THREE.MathUtils.clamp(h * 0.45, 8, 135) - t.y) * k;
-      t.y += dy; cam.y += dy;
-      const off = cam.clone().sub(t), d = off.length(), want = THREE.MathUtils.clamp(170 + h * 1.6, 200, 680);
+      _d.set(-t.x, THREE.MathUtils.clamp(h * 0.45, 8, 135) - t.y, -t.z).multiplyScalar(k);
+      t.add(_d); cam.add(_d);
+      const off = _off.subVectors(cam, t).applyAxisAngle(_up, dt * 0.05);
+      const d = off.length(), want = THREE.MathUtils.clamp(170 + h * 1.6, 200, 680) * this.fitScale();
       if (d > 1) cam.copy(t).addScaledVector(off.normalize(), d + (want - d) * k);
     }
   }

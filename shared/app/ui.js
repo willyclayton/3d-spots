@@ -65,7 +65,7 @@ export function createUI(app, act) {
   const groupName = Object.fromEntries(GROUPS.map((g) => [g.id, g.name]));
   // first sentence (or two short ones) as the summary; the rest behind "More"
   const summary = (t) => {
-    const parts = t.match(/[^.!?]+[.!?]+(\s|$)/g) || [t];
+    const parts = t.split(/(?<=[.!?])\s+/).map((x) => x + ' ');
     let out = parts[0];
     if (out.length < 70 && parts[1]) out += parts[1];
     return out.trim();

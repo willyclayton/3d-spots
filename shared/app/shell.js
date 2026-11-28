@@ -21,6 +21,8 @@
 //   walkFallback       [x, z] where to stand if the era change removes the floor
 //   toggles            { name: default } extra on/off settings (data-toggle checkboxes)
 //   reserved           ids of extra page panels that map labels must keep clear of
+//   welcome            false: no welcome screen on the first visit
+//   fogDensity         haze density (default 0.00017)
 //
 // Cutaway tool (this.section), built by the site:
 //   enabled, target, plane ('x' | 'z'), offset, flip, era    current cut
@@ -93,6 +95,7 @@ export class SpotApp {
 
     const { lat, lon, utcOffset, timeZone } = cfg.site;
     this.sky = new SkySystem(renderer, scene, { lat, lon, utcOffset, timeZone, shadowSize: quality === 'low' ? 2048 : 4096 });
+    if (cfg.fogDensity) this.sky.fog.density = cfg.fogDensity;
 
     this.state = {
       mode: 'orbit', era: 'today', xray: false, section: false, labels: true, selected: null, torch: false,
@@ -269,7 +272,7 @@ export class SpotApp {
     window.__ready = true;
     this.startLoop();
     if (params.has('tour')) this.tour.start(parseInt(params.get('tour'), 10) - 1 || 0);
-    else this.ui.maybeShowWelcome();
+    else if (cfg.welcome !== false) this.ui.maybeShowWelcome();
   }
 
   setupWorld() { this.configureWorld(this.world, this.state.era); }
@@ -354,7 +357,6 @@ export class SpotApp {
       const sp = this.walkSpawn();
       walk.enable(sp.pos, sp.yaw, 0);
       camera.near = 0.05; camera.updateProjectionMatrix();
-      this.ui.toast(sp.hint || (this.coarse ? 'Joystick to move, drag to look' : 'W A S D to move, click to look around'));
     } else if (mode === 'fly') {
       state.mode = mode;
       controls.enabled = false;
@@ -363,7 +365,6 @@ export class SpotApp {
         camera.position.y += 30;              // take off from where you stood
       }
       flyer.enable();
-      this.ui.toast(this.coarse ? 'Joystick to fly · drag to look · ▲▼ to climb' : 'W A S D to fly · Q / E down and up · drag to look · Shift faster');
     } else {
       state.mode = mode;
       controls.enabled = true;
@@ -599,8 +600,11 @@ export class SpotApp {
   // fly to one of the config's named views (portrait screens get the portrait one)
   flyToView(name) {
     const v = this.cfg.views;
-    const [p, t] = (this.camera.aspect < 0.8 && v.portrait) ? v.portrait : v[name];
-    return this.flyTo(new THREE.Vector3(...p), new THREE.Vector3(...t));
+    if (name === 'default' && this.camera.aspect < 0.8 && v.portrait) name = 'portrait';
+    const [p, t] = v[name] || v.default;
+    const pos = new THREE.Vector3(...p), tgt = new THREE.Vector3(...t);
+    if (name !== 'portrait') pos.sub(tgt).multiplyScalar(this.fitScale()).add(tgt);
+    return this.flyTo(pos, tgt);
   }
 
   flyHome() {
