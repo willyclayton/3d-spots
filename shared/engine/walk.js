@@ -93,6 +93,7 @@ export class WalkController {
     this.vy = 0;
     const r = this.world.resolve(this.feet, 0, 0);
     if (r) { this.feet.y = r.floor; this.eyeCur = this.eyeFor(r); this.ceiling = r.ceiling; this.inside = r.inside; }
+    this.viewY = this.feet.y;
     this.apply();
   }
 
@@ -182,6 +183,10 @@ export class WalkController {
         if (this.feet.y === r.floor) this.vy = 0;
       }
       this.ceiling = r.ceiling;
+      // the view follows the feet smoothly over steps and ledges (a jump of
+      // more than a storey is a teleport, and snaps)
+      if (this.viewY === undefined || Math.abs(this.feet.y - this.viewY) > 2.5) this.viewY = this.feet.y;
+      else this.viewY += (this.feet.y - this.viewY) * Math.min(1, dt * 9);
       const target = this.eyeFor(r);
       this.eyeCur += (target - this.eyeCur) * Math.min(1, dt * 8);
       this.inside = r.inside;
@@ -204,7 +209,9 @@ export class WalkController {
     if (this.ceiling !== undefined && isFinite(this.ceiling)) eye = Math.min(eye, this.ceiling - this.feet.y - 0.12);
     const bob = (this.bobAmp || 0) * (Math.abs(Math.sin(this.bobPhase || 0)) * 0.035 - 0.0175);
     const sway = (this.bobAmp || 0) * Math.sin((this.bobPhase || 0) * 0.5) * 0.004;
-    this.camera.position.set(this.feet.x, this.feet.y + Math.max(0.3, eye + bob), this.feet.z);
+    const fy = this.viewY ?? this.feet.y;
+    if (this.ceiling !== undefined && isFinite(this.ceiling)) eye = Math.min(eye, this.ceiling - fy - 0.12);
+    this.camera.position.set(this.feet.x, fy + Math.max(0.3, eye + bob), this.feet.z);
     this.camera.rotation.set(this.pitch, this.yaw, sway, 'YXZ');
   }
 }

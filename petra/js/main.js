@@ -11,6 +11,7 @@ import { buildRock } from './rockcut.js';
 import { rockMaterial, rockDepthMaterial, groundMaterial, groundDepthMaterial, setDoors } from './rock.js';
 import { buildMonuments } from './monuments.js';
 import { petraTour } from './tour.js';
+import { buildPlants } from './plants.js';
 
 const CONFIG = {
   id: 'petra', name: 'Petra',
@@ -20,7 +21,7 @@ const CONFIG = {
   fly: { margin: 500, yMax: 1400 },
   maxDistance: 3000,
   hour: 9.6,
-  fogDensity: 0.00022,
+  fogDensity: 0.00012,
   views: {
     default: [[640, 330, 420], [-260, 0, -330]],
     treasury: [[46, 9, 8], [0, 18, -4]],
@@ -53,7 +54,7 @@ class Petra extends SpotApp {
 
     progress(0.25, 'Cutting the Siq'); await this.nextFrame();
     const L = layoutPetra(terrain);
-    const rockMat = rockMaterial({ swirl: 0.8, doors: true });
+    const rockMat = rockMaterial({ swirl: 0.8, doors: true, ao: true, high: quality === 'high' });
     const floorMat = groundMaterial({ cut: false });
     const rock = buildRock(L.voids, L.regions, terrain, { rockMat, floorMat, quality });
     terrain.voids = L.voids; terrain.grids = rock.grids;
@@ -73,6 +74,10 @@ class Petra extends SpotApp {
     const mon = buildMonuments(L, terrain, quality);
     scene.add(mon.group);
 
+    progress(0.85, 'Planting the wadis'); await this.nextFrame();
+    const obs = mon.obstacles;
+    scene.add(buildPlants(terrain, quality, (x, z) => obs.some((o) => x > o.x0 - 4 && x < o.x1 + 4 && z > o.z0 - 4 && z < o.z1 + 4) || Math.hypot(x + 830, z + 770) < 140));
+
     Object.assign(this, { layout: L, rock, ground, skirt, monuments: mon });
     resolvePlaces(L, terrain);
     this.fitViews(L, terrain);
@@ -85,7 +90,7 @@ class Petra extends SpotApp {
     const v = CONFIG.views;
     const T = L.facades.treasury, M = L.facades.monastery, U = L.facades.urn;
     const out = (F, w, y, u = 0) => [F.cx + F.nx * w + F.nz * u, F.base + y, F.cz + F.nz * w - F.nx * u];
-    v.treasury = [out(T, 30, 6, 2), out(T, 0, 18)];
+    v.treasury = [out(T, 34, 3.5, 1.5), out(T, 0, 20)];
     v.monastery = [out(M, 110, 30, 30), out(M, 0, 24)];
     v.royal = [out(U, 230, 45, -120), out(L.facades.corinthian, 0, 14)];
     const m = L.siqMid;
@@ -107,6 +112,7 @@ class Petra extends SpotApp {
     return { pos, yaw: Math.atan2(-(f.cx - pos.x), -(f.cz - pos.z)) };
   }
   interiorDepth(inside) { return inside ? 0.85 : 0; }
+  keepOutOfStone(p, margin = 1.2) { this.terrain?.keepOut?.(p, Math.min(margin, 2)); }
   applyEra(era) { this.monuments.setEra(era); }
   pickables() { return [this.ground, ...this.rock.group.children, ...this.monuments.pickables]; }
 

@@ -167,8 +167,8 @@ function chamber(F, R, volumes, parts) {
 export function buildMonuments(L, terrain, quality) {
   const group = new THREE.Group(); group.name = 'monuments';
   const volumes = [], pickables = [];
-  const stone = rockMaterial({ swirl: 0.35, doors: true });
-  const inner = rockMaterial({ swirl: 1.0, doors: true, side: THREE.BackSide });
+  const stone = rockMaterial({ high: quality === 'high', swirl: 0.35, doors: true });
+  const inner = rockMaterial({ high: quality === 'high', swirl: 1.0, doors: true, side: THREE.BackSide });
   const depth = rockDepthMaterial();
   const add = (geo, mat, name) => { if (!geo) return null; const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; m.name = name; if (mat === stone) m.customDepthMaterial = depth; group.add(m); pickables.push(m); return m; };
 
@@ -242,12 +242,12 @@ export function buildMonuments(L, terrain, quality) {
 
   // the theatre and the High Place
   const th = theatre(L.theatre);
-  add(th.geo, rockMaterial({ swirl: 0.3, side: THREE.DoubleSide }), 'theatre');
+  add(th.geo, rockMaterial({ high: quality === 'high', swirl: 0.3, side: THREE.DoubleSide }), 'theatre');
   const hp = highPlace(L.facades.highplace);
   add(hp, stone, 'highplace');
 
   // the built city: differs between the eras
-  const city = buildCity(L, terrain, quality, { stone: rockMaterial({ swirl: 0.15, tint: 0xf0e2d0 }), ashlar: rockMaterial({ swirl: 0.05, tint: 0xf6e4d2 }), plaster: new THREE.MeshStandardMaterial({ color: 0xd9b99c, roughness: 0.85 }), dark: DARK() });
+  const city = buildCity(L, terrain, quality, { stone: rockMaterial({ high: quality === 'high', swirl: 0.15, tint: 0xf0e2d0 }), ashlar: rockMaterial({ high: quality === 'high', swirl: 0.05, tint: 0xf6e4d2 }), plaster: new THREE.MeshStandardMaterial({ color: 0xd9b99c, roughness: 0.85 }), dark: DARK() });
   group.add(city.group);
   volumes.push(...city.volumes);
 

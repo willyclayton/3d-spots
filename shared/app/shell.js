@@ -569,9 +569,9 @@ export class SpotApp {
     dTheta = Math.atan2(Math.sin(dTheta), Math.cos(dTheta));        // the short way round
     const travel = t0.distanceTo(t1);
     // long trips rise up and come back down, so the destination is seen coming
-    const bump = free ? 0 : Math.min(1.6, (travel / Math.max(o0.radius, o1.radius, 40)) * 0.35);
+    const bump = free ? 0 : Math.min(0.8, (travel / Math.max(o0.radius, o1.radius, 40)) * 0.2);
     const zoom = Math.abs(Math.log(o1.radius / o0.radius));
-    const dur = free ? ms : THREE.MathUtils.clamp(650 + 480 * Math.log2(1 + travel / 120) + 260 * zoom + Math.abs(dTheta) * 220, 700, Math.max(ms, 2900));
+    const dur = free ? ms : THREE.MathUtils.clamp(800 + 560 * Math.log2(1 + travel / 120) + 300 * zoom + Math.abs(dTheta) * 260, 900, Math.max(ms, 3600));
     return new Promise((resolve) => {
       this.fly = { t0, t1, o0, o1, dTheta, bump, ms: dur, start: performance.now(), free, done: resolve };
       if (this.STILL) { camera.position.copy(pos); controls.target.copy(target); this.fly = null; controls.update(); resolve(); }
@@ -686,11 +686,18 @@ export class SpotApp {
         await app.flyToView(name);
       },
       // walk a route: start (world Vector3), facing yawDeg, through world points
-      walkPath: (start, yawDeg, pts, { speed = 3.0, era } = {}) => async () => {
+      walkPath: (start, yawDeg, pts, { speed = 3.0, era, flyIn = false } = {}) => async () => {
         app.setSection(false); app.setXray(false);
         if (era && app.state.era !== era) app.setEra(era);
         const s = start;
         if (app.state.mode !== 'walk' || app.walk.feet.distanceTo(new THREE.Vector3(s.x, app.walk.feet.y, s.z)) > 3) {
+          // outdoors, glide down to eye level first, so the walk starts without a cut
+          if (flyIn) {
+            if (app.state.mode !== 'orbit') app.setMode('orbit');
+            const yaw = -THREE.MathUtils.degToRad(yawDeg);
+            const eye = new THREE.Vector3(s.x, app.terrain.heightAt(s.x, s.z) + 1.62, s.z);
+            await app.flyTo(eye, eye.clone().add(new THREE.Vector3(-Math.sin(yaw) * 12, 0, -Math.cos(yaw) * 12)));
+          }
           app.walkFrom(s.clone(), yawDeg);
         }
         await app.walk.autoWalk(pts, { speed });
