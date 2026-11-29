@@ -78,9 +78,9 @@ export class Terrain {
     const b = 1 - Math.abs(fbm2(x / 70, z / 70, 3, 11) * 2 - 1);
     let r = h + rocky * (9 * (b - 0.5) + 3 * (fbm2(x / 17, z / 17, 3, 23) - 0.5));
     // ledges: step the slope into near-vertical risers and sloping treads
-    const S = 11, q = r / S, k = Math.floor(q), f = q - k;
-    const stepped = (k + smoothstep(0.55, 0.9, f)) * S;
-    r += (stepped - r) * 0.5 * rocky;
+    const S = 8 + 7 * fbm2(x / 260, z / 260, 2, 31), q = r / S, k = Math.floor(q), f = q - k;
+    const stepped = (k + smoothstep(0.5, 0.9, f)) * S;
+    r += (stepped - r) * 0.4 * rocky;
     return r;
   }
 
@@ -91,27 +91,57 @@ export class Terrain {
     return h;
   }
 
-  // where one stands: the floor of a void, else the rock surface
-  heightAt(x, z) {
+  // where one stands: the floor of a void, else the rock surface. For the
+  // camera (detail = false) the floor reaches a little into the rock round
+  // a void: there the camera is pushed back sideways (keepOut) rather than
+  // thrown up on to the cliff top
+  heightAt(x, z, detail = true) {
+    const f = this.voidDist(x, z);
+    if (f !== null && f < (detail === false ? 9 : -0.25)) return this.voids.floor(x, z);
+    return this.heightMesh(x, z);
+  }
+  voidDist(x, z) {
     for (const G of this.grids) {
       if (x < G.x0 || z < G.z0 || x > G.x0 + (G.nx - 1) * G.res || z > G.z0 + (G.nz - 1) * G.res) continue;
-      const f = sampleGrid(G, x, z);
-      if (f !== null && f < -0.25) return this.voids.floor(x, z);
+      return sampleGrid(G, x, z);
     }
-    return this.heightMesh(x, z);
+    return null;
+  }
+  // a camera inside the rock near a void slides back into it
+  keepOut(p, margin = 1.2) {
+    const f = this.voidDist(p.x, p.z);
+    if (f === null || f < -margin || f > 9) return;
+    if (p.y > this.heightMesh(p.x, p.z) + 0.5) return;               // above the rim: in the open
+    const e = 0.7;
+    let gx = (this.voidDist(p.x + e, p.z) ?? f) - (this.voidDist(p.x - e, p.z) ?? f);
+    let gz = (this.voidDist(p.x, p.z + e) ?? f) - (this.voidDist(p.x, p.z - e) ?? f);
+    const l = Math.hypot(gx, gz) || 1; gx /= l; gz /= l;
+    const push = f + margin;
+    p.x -= gx * push; p.z -= gz * push;
   }
 
   build(quality = 'high') {
-    const fine = quality === 'low' ? 10 : quality === 'medium' ? 7 : 5;
-    const xs = gridLines(-3070, 3070, -2150, 2150, fine);
+    const fine = quality === 'low' ? 12 : quality === 'medium' ? 8 : 6;
+    const xs = gridLines(-3070, 3070, -2150, 1900, fine);
     const zs = gridLines(-3670, 2470, -2000, 400, fine);
     const g = gridGeometry(xs, zs, (x, z) => this.heightMesh(x, z));
     const sg = skirtGeometry(xs, zs, (x, z) => this.heightMesh(x, z), { center: [0, -600], yFar: () => 150 });
     const n = sg.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0);
     for (const geo of [g, sg]) {
-      const p = geo.attributes.position, a = new Float32Array(p.count);
+      const p = geo.attributes.position, a = new Float32Array(p.count), o = new Float32Array(p.count).fill(1);
       for (let i = 0; i < p.count; i++) a[i] = this.rockiness(p.getX(i), p.getZ(i), p.getY(i));
       geo.setAttribute('aRocky', new THREE.BufferAttribute(a, 1));
+      geo.setAttribute('aAO', new THREE.BufferAttribute(o, 1));
+    }
+    // hollows and the feet of slopes see less sky: compare each point with
+    // the ground two grid steps round it
+    {
+      const nx = xs.length, nz = zs.length, P = g.attributes.position.array, o = g.attributes.aAO.array;
+      const Y = (i, j) => P[(Math.min(nz - 1, Math.max(0, j)) * nx + Math.min(nx - 1, Math.max(0, i))) * 3 + 1];
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+        const h = Y(i, j), avg = (Y(i - 2, j) + Y(i + 2, j) + Y(i, j - 2) + Y(i, j + 2)) / 4;
+        o[j * nx + i] = Math.min(1, Math.max(0.5, 1 - 0.03 * Math.max(0, avg - h) + 0.01 * Math.max(0, h - avg)));
+      }
     }
     return { geometry: g, skirt: sg };
   }
@@ -137,10 +167,12 @@ export function domeLift({ cx, cz, nx, nz, width, base, height }, { niche = 0, o
     const dx = x - cx, dz = z - cz;
     const u = dx * nz - dz * nx, dep = niche - (dx * nx + dz * nz);
     if (dep < -1.5 || dep > back || Math.abs(u) > Ru) return -Infinity;
-    const q = (u / Ru) ** 2 + (Math.max(0, dep) / back) ** 2;
-    if (q >= 1) return -Infinity;
+    const q = (u / Ru) ** 2;
+    // the cliff climbs on back into the mountain (the model takes over where
+    // it is higher), and falls away to the sides
     const n = fbm2(x / 31, z / 31, 3, 7) - 0.5;
-    return base + H * Math.pow(1 - q, 0.55) * (1 + 0.35 * n * Math.min(1, q * 3)) + n * 8 * Math.min(1, q * 3);
+    const sideF = Math.pow(1 - q, 0.55), backF = 1 - smoothstep(back * 0.7, back, dep);
+    return base + (H + 0.32 * Math.max(0, dep)) * sideF * backF + n * 9 * Math.min(1, q * 3 + Math.max(0, dep) / 40);
   };
 }
 

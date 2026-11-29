@@ -15,16 +15,28 @@ const STRATA = /* glsl */`
     float k = fract(t / 13.0) * 6.0;
     float i = floor(k), f = smoothstep(0.2, 0.8, fract(k));
     vec3 pal0 = vec3(0.60, 0.31, 0.23), pal1 = vec3(0.72, 0.45, 0.35), pal2 = vec3(0.47, 0.23, 0.18),
-         pal3 = vec3(0.76, 0.62, 0.48), pal4 = vec3(0.68, 0.45, 0.27), pal5 = vec3(0.42, 0.22, 0.21);
+         pal3 = vec3(0.72, 0.55, 0.43), pal4 = vec3(0.68, 0.45, 0.27), pal5 = vec3(0.42, 0.22, 0.21);
     vec3 a = i < 0.5 ? pal0 : i < 1.5 ? pal1 : i < 2.5 ? pal2 : i < 3.5 ? pal3 : i < 4.5 ? pal4 : pal5;
     vec3 b = i < 0.5 ? pal1 : i < 1.5 ? pal2 : i < 2.5 ? pal3 : i < 3.5 ? pal4 : i < 4.5 ? pal5 : pal0;
     vec3 c = mix(a, b, f);
     // fine laminations within the bands
-    c *= 0.93 + 0.1 * sin(p.y * 5.3 + 3.0 * n3.r + 8.0 * n2.b);
+    float lam = p.y * 5.3 + 3.0 * n3.r + 8.0 * n2.b;
+    c *= 1.0 + 0.07 * sin(lam) * (1.0 - smoothstep(0.25, 0.9, fwidth(lam)));
     // the bands show strongly only in places (the "silk" rock); elsewhere the rock is a warm rose-brown
     vec3 rose = vec3(0.62, 0.34, 0.25) * (0.9 + 0.2 * n1.b);
-    float show = clamp(0.25 + 0.55 * swirl + 0.6 * (n1.g - 0.5), 0.12, 0.95);
+    float show = clamp(0.18 + 0.55 * swirl + 0.6 * (n1.g - 0.5), 0.08, 0.95);
+    show *= 1.0 - 0.5 * smoothstep(0.3, 1.2, fwidth(t / 13.0) * 6.0);           // calmer in the distance
     return mix(rose, c, show);
+  }`;
+
+// desert varnish (needs uNoise)
+const VARNISH = /* glsl */`
+  // desert varnish: dark streaks running down steep faces
+  float petraVarnish(vec3 p, vec3 n) {
+    float steep = smoothstep(0.55, 0.9, 1.0 - abs(n.y));
+    vec2 q = abs(n.x) > abs(n.z) ? vec2(p.z, p.y) : vec2(p.x, p.y);
+    float s = texture2D(uNoise, vec2(q.x / 9.0, q.y / 70.0)).g * 0.65 + texture2D(uNoise, vec2(q.x / 3.1, q.y / 31.0)).b * 0.35;
+    return steep * smoothstep(0.44, 0.74, s);
   }`;
 
 // triplanar detail: albedo luminance and a normal perturbation
@@ -41,8 +53,8 @@ const TRIPLANAR = /* glsl */`
   }`;
 
 const VERT = (sh) => sh.vertexShader
-  .replace('#include <common>', '#include <common>\nvarying vec3 vWPos; varying vec3 vWNrm; varying float vRocky;\n#ifdef USE_ROCKY\nattribute float aRocky;\n#endif')
-  .replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_ROCKY\nvRocky = aRocky;\n#else\nvRocky = 0.0;\n#endif')
+  .replace('#include <common>', '#include <common>\nvarying vec3 vWPos; varying vec3 vWNrm; varying float vRocky; varying float vAO;\n#ifdef USE_ROCKY\nattribute float aRocky;\n#endif\n#ifdef USE_AO\nattribute float aAO;\n#endif')
+  .replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_ROCKY\nvRocky = aRocky;\n#else\nvRocky = 0.0;\n#endif\n#ifdef USE_AO\nvAO = aAO;\n#else\nvAO = 1.0;\n#endif')
   .replace('#include <fog_vertex>', `#include <fog_vertex>
     #ifdef USE_INSTANCING
       vWPos = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
@@ -75,35 +87,43 @@ const DOOR_TEST = /* glsl */`
 
 // The cliffs, façades and chambers. `swirl` makes the bands wilder (the
 // colours of the Royal Tombs and the Siq), `doors` cuts the doorways.
-export function rockMaterial({ swirl = 0.5, tint = 0xffffff, doors = false, side = THREE.FrontSide, roughness = 0.92 } = {}) {
+export function rockMaterial({ swirl = 0.5, tint = 0xffffff, doors = false, side = THREE.FrontSide, roughness = 0.92, ao = false, high = true } = {}) {
   const m = new THREE.MeshStandardMaterial({ color: tint, roughness, metalness: 0, side });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { uNoise: { value: TEX.noise }, tRock: { value: TEX.rock }, tRockN: { value: TEX.rockN }, uSwirl: { value: swirl } }, doors ? DOORS : {});
     sh.vertexShader = VERT(sh);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vWPos; varying vec3 vWNrm;
+        varying vec3 vWPos; varying vec3 vWNrm; varying float vAO;
         uniform sampler2D uNoise, tRock, tRockN; uniform float uSwirl;
         ${doors ? `uniform vec4 uDoorA[${MAX_DOORS}]; uniform vec4 uDoorB[${MAX_DOORS}]; uniform int uDoorN;` : ''}
         ${STRATA}
+        ${VARNISH}
         ${TRIPLANAR}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         ${doors ? DOOR_TEST : ''}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         vec3 wn = normalize(vWNrm);
         vec3 tw = triW(wn);
-        float lum = triLum(tRock, vWPos, tw, 2.3) * 0.35 + triLum(tRock, vWPos, tw, 6.0) * 0.4 + triLum(tRock, vWPos, tw, 23.0) * 0.25;
-        diffuseColor.rgb *= petraStrata(vWPos, uSwirl) * (0.45 + 0.95 * lum) * 1.15;`)
+        ${high ? 'float lum = triLum(tRock, vWPos, tw, 2.3) * 0.35 + triLum(tRock, vWPos, tw, 6.0) * 0.4 + triLum(tRock, vWPos, tw, 23.0) * 0.25;' : 'float lum = triLum(tRock, vWPos, tw, 3.0) * 0.6 + triLum(tRock, vWPos, tw, 17.0) * 0.4;'}
+        diffuseColor.rgb *= petraStrata(vWPos, uSwirl) * (0.45 + 0.95 * lum) * 1.15;
+        diffuseColor.rgb *= 1.0 - 0.5 * petraVarnish(vWPos, wn);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         {
           vec3 wn2 = normalize(vWNrm);
           if (!gl_FrontFacing) wn2 = -wn2;
           vec3 pn = triNormal(tRockN, vWPos, wn2, triW(wn2), 2.4, 0.8);
-          pn = triNormal(tRockN, vWPos + 7.0, pn, triW(wn2), 8.5, 0.9);
+          ${high ? 'pn = triNormal(tRockN, vWPos + 7.0, pn, triW(wn2), 8.5, 0.9);' : ''}
           normal = normalize((viewMatrix * vec4(pn, 0.0)).xyz);
-        }`);
+        }`)
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+        // light bounced between sunlit sandstone walls: warm, and never black
+        reflectedLight.indirectDiffuse *= mix(vec3(1.25, 0.82, 0.62), vec3(1.0), vAO) * (0.5 + 0.5 * vAO);
+        reflectedLight.indirectSpecular *= 0.4 + 0.6 * vAO;
+        reflectedLight.directDiffuse *= 0.9 + 0.1 * vAO;`);
   };
-  m.customProgramCacheKey = () => `petra-rock-${swirl}-${doors}-${side}`;
+  if (ao) m.defines = { ...(m.defines || {}), USE_AO: '' };
+  m.customProgramCacheKey = () => `petra-rock-${swirl}-${doors}-${side}-${ao}-${high}`;
   return m;
 }
 
@@ -142,11 +162,12 @@ export function groundMaterial({ mask = null, cut = true, paths = null } = {}) {
     sh.vertexShader = VERT(sh);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vWPos; varying vec3 vWNrm; varying float vRocky;
+        varying vec3 vWPos; varying vec3 vWNrm; varying float vRocky; varying float vAO;
         uniform sampler2D uNoise, tRock, tRockN, tSand, tSandN, tGravel, tGravelN, uMask;
         uniform vec4 uRectW[${MAX_REGIONS}]; uniform vec4 uRectU[${MAX_REGIONS}]; uniform int uRectN;
         float gRockW = 0.0, gPathW = 0.0;
         ${STRATA}
+        ${VARNISH}
         ${TRIPLANAR}
         float voidDist(vec2 p) {
           for (int i = 0; i < ${MAX_REGIONS}; i++) {
@@ -177,6 +198,7 @@ export function groundMaterial({ mask = null, cut = true, paths = null } = {}) {
           vec3 rock = petraStrata(vWPos, 0.0) * (0.55 + 0.75 * lum) * 1.15;
           // the sand picks up the rock's colour
           sand *= mix(vec3(1.0), petraStrata(vWPos + vec3(0.0, 3.0, 0.0), 0.2) * 1.6, 0.35);
+          rock *= 1.0 - 0.48 * petraVarnish(vWPos, wn);
           diffuseColor.rgb *= mix(sand, rock, gRockW) * mix(0.9, 1.08, nz.g);
         }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -186,9 +208,14 @@ export function groundMaterial({ mask = null, cut = true, paths = null } = {}) {
           vec3 pr = triNormal(tRockN, vWPos, wn2, tw2, 7.0, 0.8);
           vec3 ps = normalize(wn2 + vec3(texture2D(tSandN, vWPos.xz / 4.0).x * 2.0 - 1.0, 0.0, texture2D(tSandN, vWPos.xz / 4.0).y * 2.0 - 1.0) * 0.35);
           normal = normalize((viewMatrix * vec4(normalize(mix(ps, pr, gRockW)), 0.0)).xyz);
-        }`);
+        }`)
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+        // light bounced between sunlit sandstone walls: warm, and never black
+        reflectedLight.indirectDiffuse *= mix(vec3(1.25, 0.82, 0.62), vec3(1.0), vAO) * (0.5 + 0.5 * vAO);
+        reflectedLight.indirectSpecular *= 0.4 + 0.6 * vAO;
+        reflectedLight.directDiffuse *= 0.9 + 0.1 * vAO;`);
   };
-  m.defines = { ...(m.defines || {}), USE_ROCKY: '' };
+  m.defines = { ...(m.defines || {}), USE_ROCKY: '', USE_AO: '' };
   m.customProgramCacheKey = () => `petra-ground-${cut}`;
   return m;
 }

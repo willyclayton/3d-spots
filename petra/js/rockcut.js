@@ -173,7 +173,7 @@ export function buildRock(voids, regions, terrain, { res = 1, rockMat, floorMat,
     grids.push(G);
     const walls = buildWalls(G, voids, terrain, quality);
     if (walls) { const m = new THREE.Mesh(walls, rockMat); m.castShadow = m.receiveShadow = true; m.name = `walls-${R.id}`; group.add(m); }
-    const floor = buildFloor(G, voids);
+    const floor = buildFloor(G, voids, terrain);
     if (floor) { const m = new THREE.Mesh(floor, floorMat); m.receiveShadow = true; m.name = `floor-${R.id}`; group.add(m); }
   }
   return { group, grids, mask: buildMask(grids) };
@@ -245,7 +245,7 @@ const HIGH_ROWS = 13;
 function buildWalls(G, voids, terrain, quality) {
   const loops = contours(G);
   if (!loops.length) return null;
-  const pos = [], idx = [];
+  const pos = [], idx = [], ao = [];
   const ds = quality === 'low' ? 2.2 : 1.3;
   const grad = (x, z) => {
     const e = 0.6;
@@ -285,9 +285,13 @@ function buildWalls(G, voids, terrain, quality) {
           if (h > 0.5 && h < 1.0 && voids.grooveAt?.(x, z)) d += 0.32 * smoothstep(0.5, 0.6, h) * (1 - smoothstep(0.95, 1.0, h));
         }
         pos.push(x + gx * d, y, z + gz * d);
+        // how much sky this point sees, between the walls: dark low in a narrow gorge
+        const open = Math.atan2(across, Math.max(0.1, H - h)) / (Math.PI / 2);
+        ao.push(0.25 + 0.75 * Math.pow(open, 0.7));
       }
       // the lip: over the edge of the cut in the terrain
       pos.push(x + gx * 3.2, top + 0.04, z + gz * 3.2);
+      ao.push(1);
     }
     const R = rows + 1;
     // wind the quads to face the void: test the first one
@@ -307,6 +311,7 @@ function buildWalls(G, voids, terrain, quality) {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aAO', new THREE.Float32BufferAttribute(ao, 1));
   g.setIndex(idx);
   g.computeVertexNormals();
   g.computeBoundingSphere();
@@ -314,16 +319,20 @@ function buildWalls(G, voids, terrain, quality) {
 }
 
 // the floor: grid cells inside (or just outside) the void
-function buildFloor(G, voids) {
+function buildFloor(G, voids, terrain) {
   const { nx, nz, F, x0, z0, res } = G;
   const step = 2;                                 // cells of 2 m
-  const pos = [], idx = [], ids = new Map();
+  const pos = [], idx = [], ids = new Map(), ao = [];
   const vid = (i, j) => {
     const k = j * nx + i;
     if (ids.has(k)) return ids.get(k);
     const x = x0 + i * res, z = z0 + j * res;
     ids.set(k, pos.length / 3);
-    pos.push(x, voids.floor(x, z), z);
+    const fl = voids.floor(x, z);
+    pos.push(x, fl, z);
+    // sky seen from the floor: the gap's width against the height of its walls
+    const H = Math.max(0.1, terrain.heightMesh(x, z) - fl), w = Math.max(0, -F[k]) * 2 + 1;
+    ao.push(0.28 + 0.72 * Math.pow(Math.atan2(w, H) / (Math.PI / 2), 0.7));
     return ids.get(k);
   };
   for (let j = 0; j + step < nz; j += step) for (let i = 0; i + step < nx; i += step) {
@@ -336,6 +345,7 @@ function buildFloor(G, voids) {
   if (!idx.length) return null;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aAO', new THREE.Float32BufferAttribute(ao, 1));
   g.setIndex(idx);
   g.computeVertexNormals();
   return g;
