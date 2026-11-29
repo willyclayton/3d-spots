@@ -34,6 +34,7 @@ export function buildRoads(osm, terrain, nearYear = () => 0) {
     for (const p of r.p) count.set(key(p), (count.get(key(p)) || 0) + 1);
   }
   const pos = [], uvs = [], rd = [], yr = [], idx = [];
+  const kPos = [], kIdx = [];          // kerbs
   for (const r of osm.roads) {
     const c = CLS[r.c];
     if (!c || r.tunnel) continue;
@@ -73,6 +74,20 @@ export function buildRoads(osm, terrain, nearYear = () => 0) {
       }
       const dj = Math.min(...js.map((x) => Math.abs(x - s[i])));
       const y0 = isWalk ? nearYear(P[i][0], P[i][1]) : 0;
+      // kerbs along the streets: a 15 cm face and an 18 cm top
+      if (code === 0 && !r.bridge) {
+        const kb = kPos.length / 3;
+        for (const side of [-1, 1]) {
+          for (const [o, dy] of [[0, 0], [0, 0.15], [0.18, 0.15]]) {
+            const x = P[i][0] + nx * side * (w / 2 + o) * k, z = P[i][1] + nz * side * (w / 2 + o) * k;
+            kPos.push(x, terrain.heightAt(x, z) + lift + dy, z);
+          }
+        }
+        if (i > 0) for (const base6 of [0, 3]) for (const q of [0, 1]) {
+          const a = kb + base6 + q, b = a + 1, a0 = a - 6, b0 = b - 6;
+          kIdx.push(a0, a, b0, b0, a, b);
+        }
+      }
       for (const side of [-1, 1]) {
         const x = P[i][0] + nx * side * (w / 2) * k, z = P[i][1] + nz * side * (w / 2) * k;
         pos.push(x, terrain.heightAt(x, z) + lift, z);
@@ -96,6 +111,21 @@ export function buildRoads(osm, terrain, nearYear = () => 0) {
   mesh.receiveShadow = true;
   mesh.frustumCulled = false;
   mesh.name = 'roads';
+  // the kerbs, from the 1920s (dirt streets had none)
+  const kg = new THREE.BufferGeometry();
+  kg.setAttribute('position', new THREE.Float32BufferAttribute(kPos, 3));
+  kg.setIndex(kIdx);
+  kg.computeVertexNormals();
+  const km = new THREE.MeshStandardMaterial({ color: 0xb4afa6, roughness: 0.9, side: THREE.DoubleSide });
+  km.onBeforeCompile = (sh) => {
+    sh.uniforms.uYear = BUILD.uYear;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uYear;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  if (uYear < 1922.0) transformed.y -= 0.3;');
+  };
+  km.customProgramCacheKey = () => 'gt-kerb';
+  const kerbs = new THREE.Mesh(kg, km);
+  kerbs.receiveShadow = true; kerbs.castShadow = false; kerbs.frustumCulled = false; kerbs.name = 'kerbs';
+  mesh.add(kerbs);
   return mesh;
 }
 

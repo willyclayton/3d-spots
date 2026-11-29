@@ -244,6 +244,10 @@ The Georgia Tech campus in Atlanta in any year from the charter of 1885 to today
   are yards until the 1940s, walks spread after the war and the Downtown Connector cuts through
   in the mid-1950s. Trees from the map and planted at today's density on lawns, woods and streets,
   thinner in the early years.
+- **Fly like a block game**: click to look with the mouse, W A S D, Space up, Shift down, double-tap W
+  to sprint, wheel for speed; walls stop you. Walk at eye level in any year: period cars at the
+  kerbs and in the lots, cast-iron globe lamps or modern lanterns, dirt streets before the 1920s,
+  rooms visible behind the windows, lit at dusk.
 - **Click any building** for its name, years and history; Places lists every named campus
   building by era, with the lost buildings and the neighbours. Walk among the buildings that
   stand in the year on the clock. A guided tour of 15 stops runs the clock from 1885 to today.

@@ -73,6 +73,20 @@ body.clean .yearbar, body.clean .view-chips { display: none !important; }
   body.touring .tour { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 140px); }
   #info { bottom: 150px; max-height: 44vh; }
 }
+/* walking or flying on a phone: a compact year control at the top, clear of the joystick */
 @media (pointer: coarse) {
-  body.walking .yearbar, body.flying .yearbar { display: none; }
+  body.walking .yearbar, body.flying .yearbar { top: calc(env(safe-area-inset-top) + 112px); bottom: auto; width: auto; grid-template-columns: auto auto; padding: 4px 8px 4px 4px; }
+  body.walking .yb-track, body.flying .yb-track, body.walking .yb-news, body.flying .yb-news, body.walking .yb-stats, body.flying .yb-stats, body.walking .yb-speed, body.flying .yb-speed { display: none; }
+  body.walking .view-chips, body.flying .view-chips { display: none; }
 }
+
+/* first-visit hint: flying is the easiest way round */
+.fly-tip { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 150px); z-index: 21;
+  display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(201,176,107,.6);
+  background: rgba(20, 24, 32, .86); color: var(--text); font: 500 13px var(--sans); cursor: pointer; box-shadow: var(--shadow); white-space: nowrap; }
+.fly-tip svg { width: 16px; height: 16px; fill: var(--accent); }
+.fly-tip b { color: var(--accent); }
+.fly-tip .ft-touch { display: none; }
+@media (pointer: coarse) { .fly-tip .ft-touch { display: inline; } .fly-tip .ft-desk { display: none; } }
+body.touring .fly-tip, body.walking .fly-tip, body.flying .fly-tip, body.clean .fly-tip { display: none; }
+@media (pointer: coarse) { body.walking .walk-hint, body.flying .walk-hint { top: 168px; } }

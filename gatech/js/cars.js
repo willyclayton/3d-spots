@@ -1,48 +1,81 @@
-// Parked cars in the surface lots, in rows of stalls fitted to each lot,
-// from the 1950s on (when the lots are paved). One low-poly car, instanced,
-// in the colours cars come in (mostly white, black, silver and grey).
+// Street life on the clock: parked cars of their era (tall black sedans of
+// the 1920s–40s, long two-tone cars of the 1950s–70s, today's cars), in the
+// surface lots and along the kerbs, and lamp posts along the walks (cast-iron
+// globes before the 1960s, modern post lanterns after). Each appears with the
+// dated buildings near it (nearYear), like the walks and lots.
 import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../../shared/engine/util.js';
 import { BUILD, obb } from './buildings.js';
 import { inRing } from './catalog.js';
 
-function carGeometry() {
-  const parts = [];
-  const add = (g, dark) => {
-    g = g.toNonIndexed();
+// vertex colour 1 = paint (instance colour), 0.04 = black, 0.55 = chrome, 0.08 = glass
+function partsGeometry(parts) {
+  const out = parts.map(([g, c]) => {
+    g = g.index ? g.toNonIndexed() : g;
     const n = g.attributes.position.count;
-    g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(dark ? 0.04 : 1), 3));
-    parts.push(g);
-  };
-  // body: a lower box and a tapered cabin, wheels, windows
-  const body = new THREE.BoxGeometry(4.5, 0.72, 1.8); body.translate(0, 0.62, 0);
-  add(body, false);
-  const cab = new THREE.CylinderGeometry(0.88, 1.18, 0.58, 4, 1, true); cab.rotateY(Math.PI / 4); cab.scale(1.45, 1, 0.98); cab.translate(-0.25, 1.27, 0);
-  add(cab, false);
-  const glass = new THREE.CylinderGeometry(0.9, 1.2, 0.42, 4, 1); glass.rotateY(Math.PI / 4); glass.scale(1.47, 1, 1.0); glass.translate(-0.25, 1.25, 0);
-  add(glass, true);
-  // wheels: one dark block per axle, enough at this size
-  for (const x of [1.4, -1.45]) { const w = new THREE.BoxGeometry(0.66, 0.6, 1.86); w.translate(x, 0.3, 0); add(w, true); }
-  return BufferGeometryUtils.mergeGeometries(parts);
+    g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(c), 3));
+    return g;
+  });
+  return BufferGeometryUtils.mergeGeometries(out);
 }
+const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+const wheel = (r, w, x, z) => new THREE.CylinderGeometry(r, r, w, 8).rotateX(Math.PI / 2).translate(x, r, z);
 
-const PALETTE = [[0.92, 0.92, 0.92, 26], [0.08, 0.08, 0.09, 22], [0.62, 0.63, 0.65, 18], [0.36, 0.37, 0.39, 14], [0.55, 0.08, 0.07, 7], [0.1, 0.2, 0.42, 8], [0.3, 0.42, 0.55, 3], [0.82, 0.78, 0.66, 2]];
+const MODELS = {
+  // a 1920s–40s sedan: narrow, tall, running boards, big wheels
+  old: () => partsGeometry([
+    [box(2.0, 0.75, 1.5, 0.15, 1.05, 0), 1], [box(1.3, 0.7, 1.0, 1.55, 0.9, 0), 1],           // body, bonnet
+    [box(1.75, 0.75, 1.42, -0.05, 1.78, 0), 1], [box(1.6, 0.5, 1.46, -0.05, 1.75, 0), 0.08],  // cabin, windows
+    [box(3.6, 0.06, 1.9, 0, 0.55, 0), 0.04],                                                  // running boards
+    [box(0.1, 0.55, 0.9, 2.22, 0.95, 0), 0.55],                                               // radiator
+    [wheel(0.38, 0.18, 1.35, 0.78), 0.04], [wheel(0.38, 0.18, 1.35, -0.78), 0.04], [wheel(0.38, 0.18, -1.2, 0.78), 0.04], [wheel(0.38, 0.18, -1.2, -0.78), 0.04],
+  ]),
+  // a 1950s–70s car: long, low, wide, chrome bumpers, a thin roof
+  mid: () => partsGeometry([
+    [box(5.3, 0.62, 1.98, 0, 0.62, 0), 1], [box(2.3, 0.5, 1.8, -0.3, 1.18, 0), 1], [box(2.36, 0.4, 1.82, -0.3, 1.13, 0), 0.08],
+    [box(0.12, 0.2, 2.0, 2.68, 0.45, 0), 0.55], [box(0.12, 0.2, 2.0, -2.68, 0.45, 0), 0.55],
+    [box(0.75, 0.5, 2.02, 1.7, 0.33, 0), 0.04], [box(0.75, 0.5, 2.02, -1.75, 0.33, 0), 0.04],
+  ]),
+  // today's car
+  now: () => {
+    const cab = new THREE.CylinderGeometry(0.88, 1.18, 0.58, 4, 1, true).rotateY(Math.PI / 4).scale(1.45, 1, 0.98).translate(-0.25, 1.27, 0);
+    const glass = new THREE.CylinderGeometry(0.9, 1.2, 0.42, 4, 1, true).rotateY(Math.PI / 4).scale(1.47, 1, 1.0).translate(-0.25, 1.25, 0);
+    return partsGeometry([[box(4.5, 0.72, 1.8, 0, 0.62, 0), 1], [cab, 1], [glass, 0.08], [box(0.66, 0.6, 1.86, 1.4, 0.3, 0), 0.04], [box(0.66, 0.6, 1.86, -1.45, 0.3, 0), 0.04]]);
+  },
+};
+const ERAS = [
+  { model: 'old', from: 1915, to: 1950, palette: [[0.04, 0.04, 0.05, 60], [0.1, 0.16, 0.1, 10], [0.2, 0.08, 0.07, 10], [0.12, 0.13, 0.2, 10], [0.3, 0.28, 0.24, 6]] },
+  { model: 'mid', from: 1950, to: 1985, palette: [[0.45, 0.72, 0.7, 10], [0.9, 0.87, 0.76, 14], [0.66, 0.1, 0.1, 12], [0.06, 0.06, 0.07, 14], [0.95, 0.95, 0.93, 12], [0.25, 0.35, 0.6, 12], [0.5, 0.55, 0.35, 8], [0.75, 0.55, 0.2, 8], [0.55, 0.56, 0.58, 10]] },
+  { model: 'now', from: 1985, to: 99999, palette: [[0.92, 0.92, 0.92, 26], [0.08, 0.08, 0.09, 22], [0.62, 0.63, 0.65, 18], [0.36, 0.37, 0.39, 14], [0.55, 0.08, 0.07, 7], [0.1, 0.2, 0.42, 8], [0.3, 0.42, 0.55, 3], [0.82, 0.78, 0.66, 2]] },
+];
+
+function eraMaterial(from, to, extra = '') {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.5 });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uYear = BUILD.uYear; sh.uniforms.uNight = BUILD.uNight;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uYear; attribute float aYear;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n  if (uYear < max(aYear, ${from.toFixed(1)}) || uYear >= ${to.toFixed(1)}) transformed *= 0.0;`);
+    if (extra) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + extra);
+  };
+  m.customProgramCacheKey = () => `gt-era-${from}-${to}-${extra.length}`;
+  return m;
+}
 
 export function buildCars({ osm, terrain, blocked, quality, nearYear = () => 1955 }) {
   const S = osm.scale, rnd = mulberry32(1955);
   const fill = quality === 'low' ? 0.3 : quality === 'medium' ? 0.5 : 0.62;
-  const spots = [];
+  const spots = [];        // [x, z, yaw, firstYear]
+  // the surface lots: rows of stalls fitted to each lot
   for (const a of osm.areas) {
     if (a.c !== 'parking') continue;
     const ring = a.p[0].map(([x, z]) => [x / S, z / S]);
     if (ring.length < 3) continue;
     const O = obb(ring);
     if (O.W < 4) continue;
-    const lotYear = Math.max(1955, nearYear(O.cx, O.cz, 60));
-    // rows across the short side: stall, stall, aisle
-    const period = 18.5;
-    for (let v = -O.W + 3; v < O.W - 2.6; v += period) {
+    const lotYear = Math.max(1945, nearYear(O.cx, O.cz, 60));
+    for (let v = -O.W + 3; v < O.W - 2.6; v += 18.5) {
       for (const dv of [0, 5.6]) {
         const vv = v + dv;
         if (vv > O.W - 2.6) continue;
@@ -50,41 +83,98 @@ export function buildCars({ osm, terrain, blocked, quality, nearYear = () => 195
           if (rnd() > fill) continue;
           const cx = O.cx + O.ex * u - O.ez * vv, cz = O.cz + O.ez * u + O.ex * vv;
           const corners = [[-1.2, -2.6], [1.2, -2.6], [1.2, 2.6], [-1.2, 2.6]].map(([p, q]) => [cx + O.ex * p - O.ez * q, cz + O.ez * p + O.ex * q]);
-          if (!corners.every(([x, z]) => inRing(ring, x, z))) continue;
-          if (blocked(cx, cz)) continue;
-          // the car's long axis across the row; nose to the aisle
-          const yaw = Math.atan2(-O.ex, -O.ez) + (dv ? Math.PI : 0) + (rnd() - 0.5) * 0.08;
-          spots.push([cx, cz, yaw, lotYear]);
+          if (!corners.every(([x, z]) => inRing(ring, x, z)) || blocked(cx, cz)) continue;
+          spots.push([cx, cz, Math.atan2(-O.ex, -O.ez) + (dv ? Math.PI : 0) + (rnd() - 0.5) * 0.08, lotYear]);
         }
       }
     }
   }
-  const geo = carGeometry();
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.55 });
-  mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uYear = BUILD.uYear;
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uYear; attribute float aYear;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  if (uYear < aYear) transformed *= 0.0;');
+  // along the kerbs of the neighbourhood and campus streets
+  const KERB = { residential: 4.25, tertiary: 5.25, unclassified: 3.75, secondary: 6.25 };
+  for (const r of osm.roads) {
+    const hw = KERB[r.c];
+    if (!hw || r.bridge || r.tunnel) continue;
+    const p = r.p.map(([x, z]) => [x / S, z / S]);
+    for (let i = 0; i < p.length - 1; i++) {
+      const [ax, az] = p[i], [bx, bz] = p[i + 1];
+      const L = Math.hypot(bx - ax, bz - az);
+      if (L < 20) continue;
+      const dx = (bx - ax) / L, dz = (bz - az) / L;
+      for (let s = 9; s < L - 9; s += 6.3) {
+        for (const side of [-1, 1]) {
+          if (rnd() > fill * 0.6) continue;
+          const off = hw - 1.15;
+          const x = ax + dx * s - dz * off * side, z = az + dz * s + dx * off * side;
+          if (blocked(x, z)) continue;
+          spots.push([x, z, Math.atan2(-dz, dx) + (side > 0 ? Math.PI : 0), Math.max(1915, nearYear(x, z, 50))]);
+        }
+      }
+    }
+  }
+  const group = new THREE.Group(); group.name = 'cars';
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), sc = new THREE.Vector3(), col = new THREE.Color();
+  for (const era of ERAS) {
+    const geo = MODELS[era.model]();
+    const im = new THREE.InstancedMesh(geo, eraMaterial(era.from, era.to), spots.length);
+    const years = new Float32Array(spots.length);
+    const total = era.palette.reduce((s, c) => s + c[3], 0);
+    spots.forEach(([x, z, yaw, y0], i) => {
+      years[i] = y0;
+      q.setFromAxisAngle(up, yaw + (rnd() - 0.5) * 0.04);
+      const s = 0.95 + rnd() * 0.1;
+      m4.compose(new THREE.Vector3(x, terrain.heightAt(x, z) + 0.05, z), q, sc.set(s, 1, s));
+      im.setMatrixAt(i, m4);
+      let r = rnd() * total, c = era.palette[0];
+      for (const p of era.palette) { if ((r -= p[3]) <= 0) { c = p; break; } }
+      im.setColorAt(i, col.setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace));
+    });
+    im.geometry.setAttribute('aYear', new THREE.InstancedBufferAttribute(years, 1));
+    im.castShadow = quality !== 'low'; im.receiveShadow = true;
+    im.frustumCulled = false;
+    group.add(im);
+  }
+  return group;
+}
+
+// Lamp posts along the walks: cast-iron posts with a globe until the
+// mid-1960s, then lantern posts; lit at dusk.
+export function buildLamps({ osm, terrain, blocked, nearYear = () => 1900 }) {
+  const S = osm.scale, rnd = mulberry32(1910);
+  const pts = [];
+  for (const r of osm.roads) {
+    if (!['footway', 'path', 'pedestrian'].includes(r.c) || r.fw === 'crossing' || r.tunnel) continue;
+    const p = r.p.map(([x, z]) => [x / S, z / S]);
+    let next = 12 + rnd() * 10;          // distance along the walk to the next lamp
+    let walked = 0;
+    for (let i = 0; i < p.length - 1; i++) {
+      const [ax, az] = p[i], [bx, bz] = p[i + 1];
+      const L = Math.hypot(bx - ax, bz - az);
+      while (next <= walked + L) {
+        const t = (next - walked) / L, nx = -(bz - az) / L, nz = (bx - ax) / L;
+        const x = ax + (bx - ax) * t + nx * 1.6, z = az + (bz - az) * t + nz * 1.6;
+        if (!blocked(x, z)) pts.push([x, z, Math.max(1905, nearYear(x, z, 40))]);
+        next += 28;
+      }
+      walked += L;
+    }
+  }
+  const glow = 'totalEmissiveRadiance += vec3(1.0, 0.82, 0.55) * 2.2 * uNight * step(0.9, vColor.r);';
+  const make = (parts, from, to) => {
+    const geo = partsGeometry(parts);
+    const mat = eraMaterial(from, to, glow);
+    mat.metalness = 0.35; mat.roughness = 0.5;
+    const im = new THREE.InstancedMesh(geo, mat, pts.length);
+    const years = new Float32Array(pts.length);
+    const m4 = new THREE.Matrix4();
+    pts.forEach(([x, z, y0], i) => { years[i] = y0; im.setMatrixAt(i, m4.makeTranslation(x, terrain.heightAt(x, z), z)); });
+    im.geometry.setAttribute('aYear', new THREE.InstancedBufferAttribute(years, 1));
+    im.castShadow = false; im.receiveShadow = true; im.frustumCulled = false;
+    return im;
   };
-  mat.customProgramCacheKey = () => 'gt-cars';
-  const im = new THREE.InstancedMesh(geo, mat, spots.length);
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), col = new THREE.Color();
-  const total = PALETTE.reduce((s, c) => s + c[3], 0);
-  const years = new Float32Array(spots.length);
-  spots.forEach(([x, z, yaw, y0], i) => {
-    years[i] = y0;
-    q.setFromAxisAngle(up, yaw);
-    const s = 0.94 + rnd() * 0.12;
-    m4.compose(new THREE.Vector3(x, terrain.heightAt(x, z) + 0.05, z), q, one.set(s, 1, s));
-    im.setMatrixAt(i, m4);
-    let r = rnd() * total, c = PALETTE[0];
-    for (const p of PALETTE) { if ((r -= p[3]) <= 0) { c = p; break; } }
-    im.setColorAt(i, col.setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace));
-  });
-  im.geometry.setAttribute('aYear', new THREE.InstancedBufferAttribute(years, 1));
-  im.castShadow = quality === 'high'; im.receiveShadow = true;
-  im.frustumCulled = false;
-  im.name = 'cars';
-  return im;
+  const cyl = (r0, r1, h, y) => new THREE.CylinderGeometry(r0, r1, h, 8).translate(0, y + h / 2, 0);
+  const group = new THREE.Group(); group.name = 'lamps';
+  // vertex colour > 0.9 glows (the globe, the lantern); the rest is painted iron
+  group.add(make([[cyl(0.16, 0.24, 0.5, 0), 0.12], [cyl(0.06, 0.08, 3.1, 0.5), 0.12], [new THREE.SphereGeometry(0.26, 12, 8).translate(0, 3.85, 0), 1]], 1905, 1966));
+  group.add(make([[cyl(0.12, 0.18, 0.4, 0), 0.12], [cyl(0.055, 0.055, 3.4, 0.4), 0.12], [cyl(0.22, 0.12, 0.45, 3.8), 1], [new THREE.ConeGeometry(0.3, 0.3, 8).translate(0, 4.4, 0), 0.12]], 1966, 99999));
+  return group;
 }

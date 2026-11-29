@@ -242,6 +242,12 @@ export function createUI(app, act) {
   // ---------------------------------------------------------- walk HUD ---
   function setWalkHint(locked) {
     if (state.mode === 'fly') {
+      if (cfg.fly?.style === 'block') {
+        $('walkHint').textContent = coarse ? 'Joystick to fly · drag to look · ▲▼ up and down'
+          : locked ? 'W A S D fly · Space up · Shift down · double-tap W to sprint · wheel: speed · Esc frees the mouse'
+            : 'Click the view to look with the mouse · W A S D fly · Space up · Shift down';
+        return;
+      }
       $('walkHint').textContent = coarse ? 'Joystick to fly · drag to look · ▲▼ climb' : 'W A S D fly · Q / E down, up · drag to look · Shift faster';
       return;
     }

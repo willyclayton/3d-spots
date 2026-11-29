@@ -9,11 +9,19 @@
 // high up is quick while skimming the stones stays controllable. Motion is
 // smoothed (velocity eases in and out). `limit(pos)` keeps the camera clear
 // of the ground and the monuments.
+//
+// style: 'block' flies like creative mode in a block game instead: click to
+// capture the mouse and look with it, W A S D move level whatever the pitch,
+// Space rises, Shift sinks, a double tap of W (or holding R) sprints, the wheel
+// sets the speed; starts and stops are quick, and `solid(x, y, z)` stops you
+// at walls (you slide along them).
 import * as THREE from 'three';
 
 export class FlyController {
-  constructor(camera, dom, { groundAt, limit, joystickEl, upEl, downEl, bounds } = {}) {
+  constructor(camera, dom, { groundAt, limit, joystickEl, upEl, downEl, bounds, style = 'drone', solid = null, onLockChange = null } = {}) {
     this.camera = camera; this.dom = dom;
+    this.style = style; this.solid = solid; this.onLockChange = onLockChange;
+    this.speedMul = 1; this.sprint = false; this.lastW = 0;
     this.groundAt = groundAt; this.limit = limit; this.bounds = bounds;
     this.enabled = false;
     this.yaw = 0; this.pitch = 0;
@@ -29,14 +37,33 @@ export class FlyController {
     addEventListener('keydown', (e) => {
       if (!this.enabled) return;
       if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+      if (this.style === 'block' && e.code === 'KeyW' && !e.repeat) {
+        const now = performance.now();
+        if (now - this.lastW < 300) this.sprint = true;
+        this.lastW = now;
+      }
       this.keys.add(e.code);
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
     });
-    addEventListener('keyup', (e) => this.keys.delete(e.code));
+    addEventListener('keyup', (e) => { this.keys.delete(e.code); if (e.code === 'KeyW') this.sprint = false; });
     addEventListener('blur', () => this.keys.clear());
+    if (this.style === 'block') {
+      // capture the mouse on click and look with it, as in a game
+      this.dom.addEventListener('click', () => {
+        if (this.enabled && !this.touch && document.pointerLockElement !== this.dom) this.dom.requestPointerLock?.();
+      });
+      document.addEventListener('pointerlockchange', () => { if (this.enabled) this.onLockChange?.(document.pointerLockElement === this.dom); });
+      document.addEventListener('mousemove', (e) => {
+        if (!this.enabled || document.pointerLockElement !== this.dom) return;
+        this.yaw -= e.movementX * 0.0022;
+        this.pitch = THREE.MathUtils.clamp(this.pitch - e.movementY * 0.0022, -1.55, 1.55);
+      });
+    }
     let drag = null;
     this.dom.addEventListener('pointerdown', (e) => {
       if (!this.enabled) return;
+      if (e.pointerType === 'touch') this.touch = true;
+      if (document.pointerLockElement === this.dom) return;
       drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
     });
     addEventListener('pointermove', (e) => {
@@ -52,6 +79,7 @@ export class FlyController {
     this.dom.addEventListener('wheel', (e) => {
       if (!this.enabled) return;
       e.preventDefault();
+      if (this.style === 'block') { this.speedMul = THREE.MathUtils.clamp(this.speedMul * (e.deltaY > 0 ? 1 / 1.25 : 1.25), 0.25, 12); this.onSpeed?.(this.speedMul); return; }
       this.glide = THREE.MathUtils.clamp(this.glide - Math.sign(e.deltaY) * 0.6, -3, 3);
     }, { passive: false });
     if (joyEl) {
@@ -99,13 +127,17 @@ export class FlyController {
     this.vel.set(0, 0, 0); this.glide = 0; this.climb = 0;
   }
 
-  disable() { this.enabled = false; this.keys.clear(); this.vel.set(0, 0, 0); }
+  disable() {
+    this.enabled = false; this.keys.clear(); this.vel.set(0, 0, 0); this.sprint = false;
+    if (document.pointerLockElement === this.dom) document.exitPointerLock?.();
+  }
 
   height() { return this.camera.position.y - this.groundAt(this.camera.position.x, this.camera.position.z); }
 
   update(dt) {
     if (!this.enabled) return;
     dt = Math.min(dt, 0.05);
+    if (this.style === 'block') return this.updateBlock(dt);
     const k = this.keys;
     let f = 0, s = 0, u = this.climb;
     if (k.has('KeyW') || k.has('ArrowUp')) f += 1;
@@ -141,6 +173,50 @@ export class FlyController {
       p.y = Math.min(p.y, b.yMax);
     }
     this.limit?.(p);
+    this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
+  }
+
+  // creative-mode flight: level moves, Space / Shift for up and down, quick starts and stops
+  updateBlock(dt) {
+    const k = this.keys;
+    let f = 0, s = 0, u = this.climb;
+    if (k.has('KeyW') || k.has('ArrowUp')) f += 1;
+    if (k.has('KeyS') || k.has('ArrowDown')) f -= 1;
+    if (k.has('KeyA') || k.has('ArrowLeft')) s -= 1;
+    if (k.has('KeyD') || k.has('ArrowRight')) s += 1;
+    if (k.has('Space') || k.has('KeyE') || k.has('PageUp')) u += 1;
+    if (k.has('ShiftLeft') || k.has('ShiftRight') || k.has('KeyQ') || k.has('PageDown')) u -= 1;
+    if (this.joy.active) { f -= this.joy.y; s += this.joy.x; }
+    const run = this.sprint || k.has('KeyR') ? 2.6 : 1;      // not Ctrl: Ctrl+W closes the browser tab
+    // 11 m/s near the ground, as a game's flight; faster when high up, so the whole campus is minutes away
+    const h = Math.max(1, this.height());
+    const speed = 11 * this.speedMul * run * Math.max(1, h / 45);
+    const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
+    const fwd = new THREE.Vector3(-sy, 0, -cy), right = new THREE.Vector3(cy, 0, -sy);
+    const want = new THREE.Vector3().addScaledVector(fwd, f).addScaledVector(right, s);
+    if (want.lengthSq() > 1) want.normalize();
+    want.multiplyScalar(speed);
+    want.y = u * 9 * this.speedMul * Math.max(1, h / 60);
+    this.vel.lerp(want, 1 - Math.exp(-dt * 12));
+    const p = this.camera.position;
+    const step = this.vel.clone().multiplyScalar(dt);
+    // move axis by axis so walls stop you and you slide along them
+    const tryMove = (dx, dy, dz) => {
+      const x = p.x + dx, y = p.y + dy, z = p.z + dz;
+      if (this.solid && (this.solid(x, y, z) || this.solid(x, y - 1.2, z))) return false;
+      p.set(x, y, z); return true;
+    };
+    if (!tryMove(step.x, 0, 0)) this.vel.x = 0;
+    if (!tryMove(0, 0, step.z)) this.vel.z = 0;
+    if (!tryMove(0, step.y, 0)) this.vel.y = 0;
+    const g = this.groundAt(p.x, p.z) + 1.7;
+    if (p.y < g) { p.y = g; if (this.vel.y < 0) this.vel.y = 0; }
+    if (this.bounds) {
+      const b = this.bounds;
+      p.x = THREE.MathUtils.clamp(p.x, b.x0, b.x1);
+      p.z = THREE.MathUtils.clamp(p.z, b.z0, b.z1);
+      p.y = Math.min(p.y, b.yMax);
+    }
     this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
   }
 }

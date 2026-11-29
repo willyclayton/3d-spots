@@ -89,8 +89,26 @@ What made the biggest difference, in order:
 7. Light haze only (`fogDensity` ~0.0002): heavy haze reads as blur. Beyond the mapped area,
    paint the ground as tree canopy with roofs showing through, not flat green.
 
+8. **Rooms behind the windows** (interior mapping): each pane shows a box room in perspective
+   (back wall, side walls, floor, ceiling with light panels), dim by day and lit at night. At street
+   level this is what makes a facade stop looking painted.
+9. **Things of the period at street level**: parked cars of their era (1920s–40s sedans, 1950s–70s
+   long two-tones, modern), cast-iron globe lamps before the 1960s and lanterns after, kerbs from
+   the 1920s, dirt streets before. Each appears with the dated buildings near it.
+10. **Entrances**: a door in the middle bay of each building's longest wall.
+
 Keep it fast: on a phone, ~1.5 M triangles is fine. Trees are the cost: reduce cards on medium
 quality; cars need no wheels detail; the terrain grid need not be finer than the elevation model.
+
+## 5. Exploring
+
+- **Fly like a block game** (`style: 'block'` in the shared `FlyController`, set by `cfg.fly`):
+  click to capture the mouse, W A S D move level whatever the pitch, Space up, Shift down,
+  double-tap W (or hold R) to sprint, the wheel sets the speed, quick starts and stops, and walls
+  stop you (you slide along them). Not Ctrl to sprint: Ctrl+W closes the browser tab.
+- On phones: joystick, drag to look, ▲▼; the year stays on screen as a compact control while
+  walking or flying, so you can change the year from the street.
+- A one-time hint on the page points first-time visitors at Fly.
 
 ## 5. Process checklist for a new campus
 

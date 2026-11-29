@@ -64,7 +64,7 @@ function treeGeometry({ trunkH, trunkR, crown, cards, cardSize, branches, seed, 
 const SPECIES = {
   oak: { trunkH: 5.5, trunkR: 0.42, crown: { y: 9.5, r: 5.2, h: 4.4 }, cards: 64, cardSize: 3.3, branches: 3, flat: 0.75, tint: [0.22, 0.32, 0.62] },
   pine: { trunkH: 13, trunkR: 0.3, crown: { y: 15.5, r: 3.0, h: 3.8 }, cards: 48, cardSize: 2.6, branches: 4, flat: 0.6, tint: [0.25, 0.4, 0.42] },
-  small: { trunkH: 2.2, trunkR: 0.16, crown: { y: 4.0, r: 2.6, h: 2.1 }, cards: 30, cardSize: 2.0, branches: 3, flat: 0.8, tint: [0.2, 0.38, 0.6] },
+  small: { trunkH: 2.8, trunkR: 0.16, crown: { y: 5.0, r: 2.6, h: 2.0 }, cards: 30, cardSize: 2.0, branches: 3, flat: 0.8, tint: [0.2, 0.38, 0.6] },
 };
 
 export function buildTrees({ osm, terrain, blocked, quality, leafTex }) {

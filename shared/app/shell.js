@@ -198,6 +198,8 @@ export class SpotApp {
       },
       joystickEl: $('joystick'),
       upEl: $('flyUp'), downEl: $('flyDown'),
+      style: cfg.fly?.style, solid: cfg.fly?.style === 'block' ? (x, y, z) => this.solidAt(new THREE.Vector3(x, y, z)) : null,
+      onLockChange: (locked) => this.ui?.setWalkHint(locked),
       bounds: { x0: B.x0 - m, x1: B.x1 + m, z0: B.z0 - m, z1: B.z1 + m, yMax: cfg.fly?.yMax ?? 2600 },
     });
     this.setupWorld();
@@ -363,7 +365,7 @@ export class SpotApp {
       controls.enabled = false;
       if (prev === 'walk') {
         walk.disable(); walk.inside = null; this.sky.setInterior(0);
-        camera.position.y += 30;              // take off from where you stood
+        camera.position.y += this.flyer.style === 'block' ? 2 : 30;   // take off from where you stood
       }
       flyer.enable();
     } else {
@@ -814,7 +816,7 @@ export class SpotApp {
       } else if (state.mode === 'fly') {
         this.flyer.update(dt);
         const h = Math.max(2, this.flyer.height());
-        camera.near = THREE.MathUtils.clamp(h * 0.004, 0.1, 2.5);
+        camera.near = THREE.MathUtils.clamp(h * 0.004, this.flyer.style === 'block' ? 0.08 : 0.1, 2.5);
         camera.updateProjectionMatrix();
         const fwd = _fwd.set(0, 0, -1).applyQuaternion(camera.quaternion);
         focus = _focus.copy(camera.position).addScaledVector(fwd, Math.min(h * 2, 400));

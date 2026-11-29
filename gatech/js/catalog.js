@@ -56,7 +56,7 @@ function guessLook(b, year, campus) {
   return lv >= 6 ? 'glass' : 'modern';
 }
 
-const STOREY = { oldbrick: 4.3, brick: 3.8, buff: 3.8, concrete: 4.0, modern: 4.0, glass: 4.0, house: 3.1, deck: 3.0, shed: 4.5 };
+const STOREY = { oldbrick: 4.3, brick: 3.8, buff: 3.8, concrete: 4.0, modern: 4.0, glass: 4.0, brickglass: 4.0, house: 3.1, deck: 3.0, shed: 4.5 };
 
 export function buildCatalog(osm, terrain) {
   const S = osm.scale;
@@ -105,6 +105,8 @@ export function buildCatalog(osm, terrain) {
     const built = undated ? TODAY : year;
     const approx = false;
     const look = H?.look || guessLook(b, undated ? (campus ? 1990 : 2000) : built, campus);
+    // Georgia Tech's newer buildings are red brick with large windows, not glass boxes
+    const look2 = campus && look === 'brick' && !undated && built >= 1985 ? 'brickglass' : look;
     const lv = H?.lv ?? b.levels ?? (b.h ? Math.max(1, Math.round(b.h / 3.5)) : campus ? 3 : look === 'house' ? 2 : 2);
     const storey = STOREY[look] || 3.6;
     const roofTag = b.roof;
@@ -114,7 +116,7 @@ export function buildCatalog(osm, terrain) {
     out.push({
       id: b.id, name: H?.nm || b.short || b.name || '', fullName: b.name || '', num: b.num || '', campus,
       built, gone: H?.g ?? FOREVER, approx, undated, yt: H?.yt || '', src: H?.src || (b.year && !H?.y ? 'OpenStreetMap' : ''), polys, minH: b.minH ?? (b.minLevel ? b.minLevel * storey : 0), h,
-      levels: lv, storey, look, roof: roof || 'flat', note: H?.note || '', arch: H?.arch || '', src: 'osm', type: b.type,
+      levels: lv, storey, look: look2, roof: roof || 'flat', note: H?.note || '', arch: H?.arch || '', src: 'osm', type: b.type,
       cx: b.cx, cz: b.cz, area: b.area, base: 0, ...extra,
     });
     return out[out.length - 1];

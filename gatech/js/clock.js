@@ -110,7 +110,7 @@ export class YearClock {
     }
     addEventListener('keydown', (e) => {
       if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
-      if (e.code === 'KeyP' || (e.code === 'Space' && !document.body.classList.contains('walking'))) { e.preventDefault(); this.toggle(); }
+      if (e.code === 'KeyP' || (e.code === 'Space' && !document.body.classList.contains('walking') && !document.body.classList.contains('flying'))) { e.preventDefault(); this.toggle(); }
       if (e.code === 'BracketRight' || e.code === 'Period') this.step(1);
       if (e.code === 'BracketLeft' || e.code === 'Comma') this.step(-1);
     });

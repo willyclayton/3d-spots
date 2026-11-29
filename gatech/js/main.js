@@ -11,7 +11,7 @@ import { buildCatalog, inPolys, standing } from './catalog.js';
 import { Terrain } from './ground.js';
 import { buildBuildings, buildSkirts, BUILD } from './buildings.js';
 import { buildRoads } from './roads.js';
-import { buildCars } from './cars.js';
+import { buildCars, buildLamps } from './cars.js';
 import { buildLandmarks } from './landmarks.js';
 import { buildTrees } from './trees.js';
 import { YearClock } from './clock.js';
@@ -22,7 +22,7 @@ const CONFIG = {
   site: { lat: SITE.lat, lon: SITE.lon, utcOffset: SITE.utcOffset, timeZone: SITE.timeZone },
   atmosphere: { groundY: -40, scaleHeight: 260, sunGlow: 0.45 },
   bounds: { x0: -1450, x1: 1050, z0: -1450, z1: 650 },
-  fly: { margin: 500, yMax: 1800 },
+  fly: { margin: 500, yMax: 1800, style: 'block' },          // creative-mode flight
   maxDistance: 3400,
   hour: 15.2,
   fogDensity: 0.00023,
@@ -101,6 +101,8 @@ class GaTech extends SpotApp {
     scene.add(this.trees);
     this.cars = buildCars({ osm, terrain, quality, blocked: (x, z) => this.anyFootprint(x, z), nearYear });
     scene.add(this.cars);
+    this.lampPosts = buildLamps({ osm, terrain, blocked: (x, z) => this.anyFootprint(x, z), nearYear });
+    scene.add(this.lampPosts);
 
     // places
     const S = osm.scale;
@@ -127,6 +129,17 @@ class GaTech extends SpotApp {
     addEventListener('keydown', (e) => { if (/^(Key[WASDQE]|Arrow)/.test(e.code) && !/INPUT|SELECT|TEXTAREA/.test(e.target?.tagName || '')) takeOver(); });
     this.bindViews();
     this.bindPicking();
+    // a hint, once per visitor: flying is the easiest way to explore
+    const tip = document.getElementById('flyTip');
+    let seen = false;
+    try { seen = localStorage.getItem('gatech-flytip') === '1'; } catch (e) { /* private mode */ }
+    if (tip && !seen && !p.has('still') && !p.has('tour')) {
+      setTimeout(() => tip.classList.remove('hidden'), 2500);
+      const done = () => { tip.classList.add('hidden'); try { localStorage.setItem('gatech-flytip', '1'); } catch (e) { /* ignore */ } };
+      tip.addEventListener('click', () => { done(); this.setMode('fly'); });
+      addEventListener('keydown', (e) => { if (e.code === 'KeyG') done(); });
+      setTimeout(done, 25000);
+    }
     progress(0.95, 'Opening the campus'); await this.nextFrame();
   }
 
