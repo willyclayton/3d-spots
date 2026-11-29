@@ -25,9 +25,27 @@ const ORDER = ['footway', 'path', 'cycleway', 'steps', 'pedestrian', 'track', 's
 export class Terrain {
   constructor() {
     this.hf = new HeightField({ cx: HEIGHTMAP.cx, cz: HEIGHTMAP.cz, size: HEIGHTMAP.size, baseASL: SITE.baseASL, enc: HEIGHTMAP.enc });
+    // level platforms cut into the slope (the stadium bowl): { cx, cz, ex, ez, L, W, h, blend }
+    this.flats = [];
   }
   async load(url) { await this.hf.load(url); return this; }
-  heightAt(x, z) { return this.hf.at(x, z); }
+  heightAt(x, z) {
+    let h = this.hf.at(x, z);
+    for (const f of this.flats) {
+      const dx = x - f.cx, dz = z - f.cz;
+      const u = Math.abs(dx * f.ex + dz * f.ez) - f.L, v = Math.abs(-dx * f.ez + dz * f.ex) - f.W;
+      const d = Math.hypot(Math.max(u, 0), Math.max(v, 0));
+      if (d >= f.blend) continue;
+      const t = d / f.blend, w = 1 - t * t * (3 - 2 * t);
+      h += (f.h - h) * w;
+    }
+    return h;
+  }
+  // level the ground round a rectangle (centre, axis, half sizes) at the height of its centre
+  addFlat(O, padL, padW, blend) {
+    const h = this.hf.at(O.cx, O.cz);
+    this.flats.push({ cx: O.cx, cz: O.cz, ex: O.ex, ez: O.ez, L: O.L + padL, W: O.W + padW, h, blend });
+  }
 
   build(quality = 'high') {
     const fine = quality === 'low' ? 10 : quality === 'medium' ? 8 : 6;     // the elevation model is 8 m

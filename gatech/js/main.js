@@ -9,7 +9,7 @@ import { SITE, HEIGHTMAP, YEAR1 } from './data/site.js';
 import { GROUPS, makePlaces, placeFor } from './data/places.js';
 import { buildCatalog, inPolys, standing } from './catalog.js';
 import { Terrain } from './ground.js';
-import { buildBuildings, buildSkirts, BUILD } from './buildings.js';
+import { buildBuildings, buildSkirts, BUILD, obb } from './buildings.js';
 import { buildRoads } from './roads.js';
 import { buildCars, buildLamps } from './cars.js';
 import { buildLandmarks } from './landmarks.js';
@@ -68,6 +68,10 @@ class GaTech extends SpotApp {
     this.terrain = terrain;
 
     progress(0.3, 'Dating 1,200 buildings'); await this.nextFrame();
+    // Grant Field lies level in a bowl cut into the slope (the ground here falls ~8 m west to east):
+    // level the pitch and the stands' footprint before anything is placed on the ground
+    const pitch = osm.areas.find((ar) => ar.name && /Grant Field/.test(ar.name));
+    if (pitch) terrain.addFlat(obb(pitch.p[0].map(([x, z]) => [x / osm.scale, z / osm.scale])), 34, 42, 26);
     const records = buildCatalog(osm, terrain);
     this.records = records;
     this.index = this.makeIndex(records);

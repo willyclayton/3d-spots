@@ -7,11 +7,16 @@
 import { BY_NUM, BY_NAME, LOST, TECHWOOD } from './data/history.js';
 
 const BY_ID = {
-  r3156682: { y: 2002, a: 1, h: 11, look: 'concrete', nm: 'Russ Chandler Stadium', note: 'Baseball has been played here since 1930; the stadium was rebuilt in 2002.' },
+  r3156682: { h: 11, look: 'concrete', nm: 'Russ Chandler Stadium', note: 'The baseball stadium.' },
+  r4578450: { y: 1939, lv: 2, look: 'brick', nm: 'Hinman Research Building', note: 'Built in 1939, paid for in part by the Works Progress Administration; designed by Paul M. Heffernan; enlarged in 1951.', src: 'Living New Deal; GT Campus Historic Preservation Plan, 2009' },
+  r4578449: { y: 1955, lv: 2, look: 'buff', nm: 'Rich Computer Center', note: 'The Rich Electronic Computer Center, dedicated in 1955 as a wing of the Hinman building; the first of its kind in the South.', src: 'Georgia Tech Archives; GTRI history' },
 };
 export const FOREVER = 99999;
 // buildings with no confirmed year appear from today
 export const TODAY = 2026;
+// Home Park, north of Tenth Street between Hemphill Avenue and Atlantic Drive
+const HOME_PARK = { x0: -1060, x1: -265, z0: -1360, z1: -990 };
+const inRect = (R, x, z) => x > R.x0 && x < R.x1 && z > R.z0 && z < R.z1;
 
 export function ringArea(r) { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]); return a / 2; }
 export function inRing(r, x, z) {
@@ -115,9 +120,13 @@ export function buildCatalog(osm, terrain) {
     let roof = H?.roof || (roofTag && /gabled|hipped|pyramidal|half-hipped|gambrel|mansard/.test(roofTag) ? (roofTag === 'gabled' ? 'gable' : 'hip') : null);
     if (!roof && look === 'house') roof = (b.cx * 7 + b.cz * 13) % 2 > 1 ? 'gable' : 'hip';
     const h = H?.h ?? b.h ?? lv * storey + (look === 'deck' ? 0.8 : 1.2);
+    // Home Park's houses: the neighbourhood was built up from 1901 for Atlantic Steel's workers
+    // (houses of the 1910s–20s); single houses there have no recorded dates of their own
+    let nbhd = '';
+    if (!campus && undated && look === 'house' && inRect(HOME_PARK, b.cx, b.cz)) { nbhd = 'homepark'; }
     out.push({
       id: b.id, name: H?.nm || b.short || b.name || '', fullName: b.name || '', num: b.num || '', campus,
-      built, gone: H?.g ?? FOREVER, approx, undated, seenBy, yt: H?.yt || '', src: H?.src || (b.year && !H?.y ? 'OpenStreetMap (start date)' : seenBy ? 'first mapped in OpenStreetMap' : ''), polys, minH: b.minH ?? (b.minLevel ? b.minLevel * storey : 0), h,
+      built: nbhd ? 1925 : built, gone: H?.g ?? FOREVER, approx, undated, seenBy: nbhd ? 1925 : seenBy, nbhd, yt: H?.yt || '', src: H?.src || (b.year && !H?.y ? 'OpenStreetMap (start date)' : seenBy ? 'first mapped in OpenStreetMap' : ''), polys, minH: b.minH ?? (b.minLevel ? b.minLevel * storey : 0), h,
       levels: lv, storey, look: look2, roof: roof || 'flat', note: H?.note || '', arch: H?.arch || '', from: 'osm', type: b.type,
       cx: b.cx, cz: b.cz, area: b.area, base: 0, ...extra,
     });
@@ -185,6 +194,36 @@ export function buildCatalog(osm, terrain) {
           cx: x, cz: z, area: w * d, base: 0,
         });
         k++;
+      }
+    }
+  }
+
+  // The neighbourhood west of Hemphill Avenue: homes, churches and schools between Tenth Street,
+  // Hemphill, North Avenue and Marietta Street, cleared by Georgia Tech's urban renewal projects
+  // (R-85, R-111) of the 1960s for West Campus (the first new halls opened in 1969). Drawn
+  // schematically: rows of one- and two-storey houses on lots; its street plan and the houses'
+  // dates are not recorded here (shown from 1905 to 1965).
+  {
+    const poly = [[-575, 120], [-575, -640], [-815, -980], [-1215, -980], [-1215, 120]];
+    const rnd = (() => { let a = 1965; return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
+    const earlier = out.filter((r) => !r.undated && r.built < 1966);
+    const clash = (x, z) => earlier.some((r) => Math.abs(r.cx - x) < 80 && Math.abs(r.cz - z) < 80 && inPolys(r.polys, x, z));
+    let k = 0;
+    for (let z = 100; z > -975; z -= 46) {
+      for (const side of [-1, 1]) {
+        const zz = z + side * 12;
+        for (let x = -1205 + rnd() * 6; x < -585; x += 15 + rnd() * 5) {
+          if (!inRing(poly, x, zz) || rnd() < 0.12 || clash(x, zz)) continue;
+          const w = 8 + rnd() * 3, d = 10 + rnd() * 4, two = rnd() < 0.25;
+          const ring = rectRing(x, zz + side * (d / 2 - 2), w, d, 0);
+          out.push({
+            id: 'hemphill-' + k++, name: 'West Hemphill neighbourhood', fullName: 'West Hemphill neighbourhood', num: '', campus: false,
+            built: 1905, gone: 1965, approx: false, undated: false, yt: 'schematic: shown 1905–1965', polys: [[ring]], minH: 0,
+            h: two ? 6.6 : 3.4, levels: two ? 2 : 1, storey: 3.1, look: 'house', roof: rnd() < 0.6 ? 'gable' : 'hip', from: 'schematic', schematic: true,
+            note: 'A multi-racial, working-class neighbourhood of homes, churches and schools between Tenth Street, Hemphill Avenue, North Avenue and Marietta Street, cleared by Georgia Tech’s urban renewal projects of the 1960s (more than doubling the campus); West Campus stands here now. The houses here are drawn schematically: the old street plan and their dates are not recorded in this map.',
+            cx: x, cz: zz, area: w * d, base: 0,
+          });
+        }
       }
     }
   }

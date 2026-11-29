@@ -43,6 +43,8 @@ export function buildRoads(osm, terrain, nearYear = () => 0) {
     if (r.lanes && code === 0) w = Math.max(w * 0.7, Math.min(w * 1.7, r.lanes * 3.4 + 1.2));
     const lanes = r.lanes || (code === 1 ? 4 : major ? 2 : 2);
     const isWalk = (code === 2 || code === 4) && r.fw !== 'sidewalk';
+    // the streets of West Campus came with it (the old neighbourhood's grid is gone)
+    const westCampus = (x, z) => x < -575 && x > -1215 && z < 120 && z > -980 && !(x > -815 && z < -640 && (z + 640) / -340 > (x + 575) / -240);
     const pts = r.p.map(([x, z]) => [x / S, z / S]);
     // subdivide so the ribbon follows the ground
     const P = [], J = [];
@@ -73,7 +75,7 @@ export function buildRoads(osm, terrain, nearYear = () => 0) {
         k = 1 / Math.max(0.5, m);
       }
       const dj = Math.min(...js.map((x) => Math.abs(x - s[i])));
-      const y0 = isWalk ? nearYear(P[i][0], P[i][1]) : 0;
+      const y0 = isWalk || code === 5 ? nearYear(P[i][0], P[i][1]) : (code === 0 || code === 5) && westCampus(P[i][0], P[i][1]) && !['primary', 'secondary', 'trunk'].includes(r.c) && r.name !== 'Hemphill Avenue Northwest' ? 1966 : 0;
       // kerbs along the streets: a 15 cm face and an 18 cm top
       if (code === 0 && !r.bridge) {
         const kb = kPos.length / 3;

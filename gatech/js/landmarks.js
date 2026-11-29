@@ -246,7 +246,7 @@ export function buildLandmarks({ terrain, osm, records, ground }) {
     const cx = 3.9, cz = -61.3, y = terrain.heightAt(cx, cz);
     const ch = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.3, 38, 16), new THREE.MeshStandardMaterial({ color: 0x8a4a35, roughness: 0.9 }));
     ch.position.set(cx, y + 19, cz);
-    add(ch, 1927, 99999);
+    add(ch, 1914, 99999);
   }
 
   function update(year) {

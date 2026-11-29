@@ -34,6 +34,34 @@ function tri(B, a, b, c, wa, wb, wc, life, look, out) {
   }
 }
 
+// a ring pushed outward by d metres (mitred, limited at sharp corners)
+function offsetRing(ring, d) {
+  const n = ring.length, o = ringOrientation(ring);
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const a = ring[(i - 1 + n) % n], b = ring[i], c = ring[(i + 1) % n];
+    const l1 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, l2 = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1;
+    const n1 = [((b[1] - a[1]) / l1) * o, (-(b[0] - a[0]) / l1) * o], n2 = [((c[1] - b[1]) / l2) * o, (-(c[0] - b[0]) / l2) * o];
+    let mx = n1[0] + n2[0], mz = n1[1] + n2[1];
+    const ml = Math.hypot(mx, mz) || 1; mx /= ml; mz /= ml;
+    const k = 1 / Math.max(0.5, mx * n1[0] + mz * n1[1]);
+    out.push([b[0] + mx * d * k, b[1] + mz * d * k]);
+  }
+  return out;
+}
+
+// a band between two rings at the same height (soffits, cornice tops): fan of quads
+function bandFlat(B, inner, outer, y, kind, life, look, wallV) {
+  const n = inner.length, up = kind === KIND.under ? [0, -1, 0] : [0, 1, 0];
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const A = [inner[i][0], y, inner[i][1]], Bq = [inner[j][0], y, inner[j][1]], C = [outer[j][0], y, outer[j][1]], D = [outer[i][0], y, outer[i][1]];
+    const w = (P) => [P[0], wallV ?? P[2], 1, kind];
+    tri(B, A, Bq, C, w(A), w(Bq), w(C), life, look, up);
+    tri(B, A, C, D, w(A), w(C), w(D), life, look, up);
+  }
+}
+
 function inRingB(r, x, z) {
   let c = false;
   for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
@@ -160,13 +188,35 @@ function addRecord(B, r, idx) {
     poly.forEach((ring, k) => walls(B, ring, k > 0, y0, y1, r.base, life, look, k === 0 && !r.minH && r.look !== 'deck' && r.look !== 'mech' && r.area > 40));
     if (r.minH > 0) flatCap(B, poly, y0, KIND.under, life, look, true);
     const pitched = ['hip', 'gable', 'pyramid'].includes(r.roof) && !holes && poly[0].length <= 60;
+    const corniced = ['oldbrick', 'brick', 'buff', 'brickglass', 'concrete'].includes(r.look) && r.area > 80 && !holes && poly[0].length <= 80;
     if (pitched) {
       const O = obb(poly[0]);
       let rise = r.roof === 'pyramid' ? (r.tower ? 9 : Math.min(O.W * 1.1, 9)) : Math.min(O.W * (r.look === 'house' ? 0.62 : 0.5), r.look === 'house' ? 4.2 : r.num === '35' ? 4.5 : 6);
       flatCap(B, poly, y1, KIND.flat, life, look);           // the ceiling, in case the roof leaves gaps
-      pitchedRoof(B, poly[0], y1 + 0.02, r.roof, r.base, [life[0], life[1], life[2], y1 + rise], look, rise, r.look);
+      // the roof overhangs the walls (eaves), with a soffit under it
+      const eave = r.tower ? 0.35 : r.look === 'house' ? 0.45 : 0.6;
+      const ringE = offsetRing(poly[0], eave);
+      bandFlat(B, poly[0], ringE, y1 - 0.02, KIND.under, life, look);
+      pitchedRoof(B, ringE, y1 + 0.02, r.roof, r.base, [life[0], life[1], life[2], y1 + rise], look, rise, r.look);
     } else {
       flatCap(B, poly, y1, r.roof === 'green' ? KIND.green : r.roof === 'solar' ? KIND.solar : KIND.flat, life, look);
+      // a projecting cornice at the roof line: a lit face, a shadowed underside
+      if (corniced) {
+        const proj = r.look === 'oldbrick' ? 0.42 : r.look === 'concrete' ? 0.5 : 0.3;
+        const ringC = offsetRing(poly[0], proj);
+        const c0 = y1 - (r.look === 'oldbrick' ? 0.55 : 0.35), c1 = y1 + 0.12;
+        const lifeC = [life[0], life[1], life[2], y1];
+        for (let i = 0; i < ringC.length; i++) {
+          const a = ringC[i], b = ringC[(i + 1) % ringC.length];
+          const A0 = [a[0], c0, a[1]], B0 = [b[0], c0, b[1]], B1 = [b[0], c1, b[1]], A1 = [a[0], c1, a[1]];
+          const out = [(b[1] - a[1]) * ringOrientation(poly[0]), 0, -(b[0] - a[0]) * ringOrientation(poly[0])];
+          const w = () => [0, r.h, 1, KIND.wall];
+          tri(B, A0, B0, B1, w(), w(), w(), lifeC, look, out);
+          tri(B, A0, B1, A1, w(), w(), w(), lifeC, look, out);
+        }
+        bandFlat(B, poly[0], ringC, c0, KIND.under, lifeC, look);
+        bandFlat(B, poly[0], ringC, c1, KIND.wall, lifeC, look, r.h);
+      }
       // a parapet round the roof: the outer wall carried up, faced inside too
       if (r.look !== 'house' && r.area > 60) {
         const para = r.look === 'deck' ? 1.1 : 0.9;

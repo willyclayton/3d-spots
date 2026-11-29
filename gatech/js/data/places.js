@@ -29,10 +29,10 @@ const STORIES = {
   'n:36': { prio: 2, kind: 'temple', view: { dist: 90, yaw: 160, pitch: 18 },
     desc: 'Georgia Tech’s first library, paid for by Andrew Carnegie and finished in 1907 (begun in 1906). It was the library until the Price Gilbert Library opened in 1953; it now holds the President’s office.' },
   'n:29A': { prio: 3, kind: 'temple', desc: 'The Lyman Hall Laboratory of Chemistry, a two-storey red brick building of 1905–1906, named for Lyman Hall, president of the school from 1896 to 1905. The Emerson Building was added to it in 1925.' },
-  'n:45': { prio: 3, kind: 'temple', desc: 'Finished in 1912 as the Mechanical Engineering Building, the home of the school’s first discipline; now the Coon Building.' },
+  'n:45': { prio: 3, kind: 'temple', desc: 'Built in 1920 as the Mechanical Engineering Building, the home of the school’s first discipline; now the Coon Building.' },
   'n:25': { prio: 3, kind: 'temple', desc: 'Built in 1910 as Georgia Tech’s first infirmary; now the Chapin Building.' },
   'stadium': { prio: 1, kind: 'pyramid', name: 'Grant Field', view: { dist: 300, yaw: 120, pitch: 24 },
-    desc: 'Football has been played here since 1913. That year the trustee John W. Grant gave $15,000 for concrete stands on the west side, and the field was named for his son Hugh Inman Grant, who had died in 1906 aged ten. From 1913 to 1919 the stadium grew from 7,000 seats to 25,000, and the south stands of 1925 took it to 30,000. Here Tech beat Cumberland 222–0 in 1916, and here President Roosevelt dedicated Techwood Homes in 1935. Steel north stands followed in 1958, the east upper deck in 1962 and the west upper deck in 1967; the south stands came down for the Wardlaw Center in 1985. Renamed Bobby Dodd Stadium at Historic Grant Field in 1988, it got new two-deck north stands in 2003; the field has been Hyundai Field since 2023.',
+    desc: 'Football has been played here since 1913. That year the trustee John W. Grant gave $15,000 for concrete stands on the west side, and the field was named for his son Hugh Inman Grant, who had died in 1906 aged ten. From 1913 to 1919 the stadium grew from 7,000 seats to 25,000; the east stands were completed in 1924 and the south stands of 1925 took it to 30,000. Here Tech beat Cumberland 222–0 in 1916, and here President Roosevelt dedicated Techwood Homes in 1935. Steel north stands followed in 1958, the east upper deck in 1962 and the west upper deck in 1967; the south stands came down for the Wardlaw Center in 1985. Renamed Bobby Dodd Stadium at Historic Grant Field in 1988, it got new two-deck north stands in 2003; the field has been Hyundai Field since 2023.',
     facts: [['First stands', '1913, west side, given by John W. Grant'], ['Capacity', '7,000 (1913), 25,000 (1919), 30,000 (1925), 55,000 (2003), 51,913 (2024)'], ['Names', 'Grant Field (1913–1988); Bobby Dodd Stadium at Historic Grant Field (1988–)']] },
   'n:12': { prio: 3, kind: 'temple', desc: 'The Collegiate Gothic dining hall of East Campus, built in 1928 to designs by Bush-Brown & Gailey.' },
   'n:7': { prio: 3, kind: 'temple', desc: 'Built in 1925, Brown is the oldest residence hall still in use at Georgia Tech.' },
@@ -42,7 +42,7 @@ const STORIES = {
   'lost-heisman': { prio: 3, kind: 'tomb' },
   'lost-armory': { prio: 3, kind: 'tomb' },
   'n:16': { prio: 3, kind: 'temple', desc: 'Glenn and Towers halls went up in 1947 for the students who came back from the war; restored to their 1947 character in 2014.' },
-  'n:75': { prio: 2, kind: 'temple', view: { dist: 110, yaw: 200, pitch: 20 },
+  'n:76': { prio: 2, kind: 'temple', view: { dist: 110, yaw: 200, pitch: 20 },
     desc: 'The Architecture Building of 1952, designed by Paul Heffernan: glass, steel and brick in the International Style.' },
   'n:77': { prio: 2, kind: 'temple', view: { dist: 150, yaw: 210, pitch: 22 },
     desc: 'The Price Gilbert Memorial Library opened in 1953, with the Graduate Addition behind it in 1968, renamed Crosland Tower in 1985. Both were rebuilt inside between 2016 and 2020.' },
@@ -80,13 +80,14 @@ const STORIES = {
 };
 
 const groupFor = (r) => {
-  if (r.lost || r.techwood) return 'lost';
+  if (r.lost || r.techwood || r.schematic) return 'lost';
   if (!r.campus) return 'around';
   const y = r.built;
   return y < 1920 ? 'hill' : y < 1946 ? 'growth' : y < 1980 ? 'postwar' : y < 2000 ? 'olympic' : 'now';
 };
 
 export function yearText(r) {
+  if (r.nbhd === 'homepark') return 'not recorded (Home Park was built up from 1901; shown from 1925)';
   if (r.undated) return r.seenBy ? `not recorded; standing by ${r.seenBy}` : 'not confirmed';
   return r.yt || String(r.built);
 }
@@ -99,7 +100,9 @@ export function placeFor(r, terrain) {
   if (r.num) facts.push(['Building no.', r.num]);
   if (r.fullName && r.fullName !== r.name) facts.push(['Full name', r.fullName]);
   if (r.src) facts.push(['Date from', r.src]);
-  const undated = r.seenBy
+  const undated = r.nbhd === 'homepark'
+    ? 'A house in Home Park, the neighbourhood laid out from 1901 for the workers of the Atlantic Steel mill (incorporated 1909; its school opened in 1911; bungalows and cottages of the 1910s–20s). This house’s own date is not recorded; it is shown from 1925.'
+    : r.seenBy
     ? `The year this building went up is not recorded; it appears from ${r.seenBy}, when it was first mapped in OpenStreetMap (it stood by then, and may be much older).`
     : 'The year this building went up is not confirmed yet, so it appears only in today’s view.';
   const desc = r.undated ? (r.note ? r.note + ' ' + undated : undated)
@@ -139,6 +142,12 @@ export function makePlaces(records, terrain, extras) {
   if (tw) {
     const cx = (TECHWOOD.x0 + TECHWOOD.x1) / 2, cz = (TECHWOOD.z0 + TECHWOOD.z1) / 2;
     out.push({ id: 'techwood', name: 'Techwood Homes', group: 'lost', kind: 'tomb', prio: 1, world: [cx, terrain.heightAt(cx, cz) + 14, cz], view: story('techwood').view, desc: tw.note, facts: [['Built', '1935–1936'], ['Demolished', '1995–1996'], ['Replaced by', 'Centennial Place']], year: 1936, gone: 1995 });
+  }
+  if (records.some((r) => r.schematic)) {
+    const cx = -900, cz = -430;
+    out.push({ id: 'westhemphill', name: 'West Hemphill neighbourhood', group: 'lost', kind: 'tomb', prio: 2, world: [cx, terrain.heightAt(cx, cz) + 12, cz], view: { dist: 520, yaw: 150, pitch: 30 },
+      desc: 'Until the 1960s a multi-racial, working-class neighbourhood of homes, churches and schools filled the land between Tenth Street, Hemphill Avenue, North Avenue and Marietta Street. Georgia Tech’s urban renewal projects (R-85 and R-111, planned from 1962 and approved in 1963) cleared it and more than doubled the campus; the West Campus halls opened in 1969. Its houses are drawn here schematically: the old street plan is not in the map data.',
+      facts: [['Cleared', '1960s (urban renewal)'], ['Now', 'West Campus'], ['Drawn', 'schematically, 1905–1965']], year: 1950, gone: 1965 });
   }
   out.push({ id: 'campanile', name: 'Kessler Campanile', group: 'olympic', kind: 'pyramid', prio: 2, world: [campanile[0], terrain.heightAt(campanile[0], campanile[1]) + 26, campanile[1]], view: story('campanile').view, desc: story('campanile').desc, facts: [['Built', '1996'], ['Artist', 'Richard Hill'], ['Height', '80 ft (24 m)']], year: 1996 });
   out.push({ id: 'techgreen', name: 'Tech Green', group: 'now', kind: 'temple', prio: 2, world: [techgreen[0], terrain.heightAt(techgreen[0], techgreen[1]) + 4, techgreen[1]], view: story('techgreen').view, desc: story('techgreen').desc, facts: [['Laid out', '2002'], ['Before', 'The Hightower Textile Building (1949–2002)']], year: 2003 });

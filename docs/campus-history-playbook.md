@@ -29,6 +29,27 @@ they trust nothing on the map. Rules now:
   a description of how a landmark looks before modelling it, and say in the code where it came
   from.
 
+### Check each era against what people remember
+
+Someone who knew the campus in 1920, 1959 or 1984 will judge those years first. What they
+noticed at Georgia Tech, and what fixed it:
+
+- **Surroundings matter as much as the campus.** In 1959 a whole working-class neighbourhood
+  stood west of Hemphill Avenue; Georgia Tech's urban renewal projects (R-85, R-111, 1960s)
+  cleared it for West Campus. Home Park, north of Tenth Street, was built up from 1901 for the
+  Atlantic Steel workers. Showing those (schematically, labelled) made 1959 recognisable; an
+  empty green field around the campus did not. Search for "<campus> urban renewal" and the
+  history of each neighbourhood round the campus.
+- **Mixed-up identities**: the 1911 YMCA is today's Alumni/Faculty House, not the Bradley Building
+  (1951). Match old names to today's buildings through the preservation plan, not by guess.
+- **Conflicting dates**: the Coon Building is 1912 in one source and 1920 in the preservation plan;
+  prefer the plan and note the conflict.
+- **Modern streets and walks in old years** give it away at once: walks, service roads and
+  West Campus's streets now come with the buildings they serve.
+- What the map still cannot show: buildings that stood and are gone without a record of where
+  (WWI barracks, the shacks), the houses east and south of campus in the early years, and the
+  older, smaller shapes of buildings later enlarged (footprints are today's).
+
 ## 2. Where the data comes from
 
 | What | Source | How we got it |
@@ -71,6 +92,12 @@ will click (landmarks, halls, the library, the stadium), in batches of 4–6 nam
   if their layout is not surveyed, draw them schematically and say so.
 
 ## 4. Making it look real (and not blurry)
+
+- **Nothing may float**: level the ground under stadiums and other platforms (`terrain.addFlat`)
+  before anything is placed; a stand on sloping ground (8 m here) hovers over the low side.
+  Buildings stand on the lowest ground under their outline with walls carried 2.5 m below it.
+- **Not blocky**: projecting cornices with a dark underside, roof overhangs with soffits, parapets,
+  rooftop plant; these shadow lines read as architecture where a plain extrusion reads as a box.
 
 What made the biggest difference, in order:
 

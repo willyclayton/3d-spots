@@ -28,8 +28,8 @@ export const BY_NUM = {
   '29A': { y: 1906, lv: 2, look: 'oldbrick', nm: 'Lyman Hall', note: 'The Lyman Hall Laboratory of Chemistry, begun in 1905.' },
   '36': { y: 1907, lv: 2, look: 'oldbrick', roof: 'hip', nm: 'Carnegie Building', note: 'The first library, paid for by Andrew Carnegie; the library until 1953, now the President’s office.' },
   '25': { y: 1910, lv: 2, look: 'oldbrick', nm: 'Chapin Building', note: 'Built as the first campus infirmary.' },
-  '74': { lv: 3, look: 'oldbrick', nm: 'Bradley Building' },
-  '45': { y: 1912, lv: 3, look: 'oldbrick', nm: 'Coon Building', note: 'Built as the Mechanical Engineering Building; one of the oldest on campus.' },
+  '74': { y: 1951, lv: 3, look: 'brick', nm: 'Bradley Building', src: 'GT Campus Historic Preservation Plan, 2009; Georgia Tech Archives' },
+  '45': { y: 1920, lv: 3, look: 'oldbrick', nm: 'Coon Building', note: 'Built as the Mechanical Engineering Building, the home of the school’s first discipline.', src: 'GT Campus Historic Preservation Plan, 2009' },
   '24': { y: 1923, lv: 3, look: 'oldbrick', nm: 'D. M. Smith Building', note: 'Built in 1923; renovated for its hundredth year.' },
   '29B': { y: 1925, lv: 3, look: 'oldbrick', nm: 'Emerson Building', note: 'Added to the Lyman Hall chemistry laboratories; named for William Henry Emerson, head of chemistry.' },
   '26': { y: 1914, lv: 2, look: 'oldbrick', nm: 'Holland Building', note: 'The campus power plant, built in 1914; now the Archibald D. Holland Plant.', src: 'GT Campus Historic Preservation Plan, 2009' },
@@ -38,10 +38,10 @@ export const BY_NUM = {
   '58': { y: 1938, lv: 3, look: 'brick', nm: 'Old Civil Engineering Building', note: 'The Civil Engineering Building, completed in 1938.', src: 'GT School of Civil and Environmental Engineering' },
   '59': { y: 1939, lv: 3, look: 'brick', nm: 'Hall Building', note: 'Built in 1938–1939 for the Naval ROTC and Ceramic Engineering.', src: 'Georgia Tech Archives' },
   '40': { y: 1931, lv: 3, look: 'oldbrick', nm: 'Guggenheim Building', note: 'The Daniel Guggenheim School of Aeronautics, founded with a grant of March 1930; the building was dedicated on 8 June 1931.' },
-  '41': { lv: 3, look: 'brick', nm: 'ESM Building' },
-  '101': { lv: 3, look: 'buff', nm: 'Knight Building' },
+  '41': { y: 1969, lv: 3, look: 'concrete', nm: 'ESM Building', note: 'The Engineering Science and Mechanics Building.', src: 'Georgia Tech Archives (photograph, 1969)' },
+  '101': { y: 1968, lv: 3, look: 'buff', nm: 'Knight Building', note: 'Completed in 1968 for aerospace engineering, joined to the Guggenheim Building; named for Montgomery Knight.' },
   '31': { y: 1996, lv: 3, look: 'brick', nm: 'Bill Moore Student Success Center', note: 'Built on the site of Knowles Dormitory (1897–1992) for the 1996 Olympics; it closes the west side of the stadium.' },
-  '3': { lv: 2, look: 'buff', nm: 'Alumni and Faculty House' },
+  '3': { y: 1911, lv: 2, look: 'oldbrick', nm: 'Alumni and Faculty House', note: 'Built in 1911 as the YMCA, opened on 7 June 1912; now the L. W. Robert Alumni and Faculty House.', src: 'GT Campus Historic Preservation Plan, 2009' },
   // East Campus residence halls
   '7': { y: 1925, lv: 3, look: 'oldbrick', nm: 'Brown Hall', note: 'The oldest residence hall still in use.' },
   '11': { y: 1926, lv: 4, look: 'oldbrick', nm: 'Harris Hall', src: 'Technique, 2023' },
@@ -63,16 +63,16 @@ export const BY_NUM = {
   // the core: library, classrooms, student center
   '77': { y: 1953, lv: 4, look: 'buff', nm: 'Price Gilbert Library', note: 'The library from 1953; designed by Bush-Brown, Gailey & Heffernan. Renewed with Crosland Tower in 2018–2020.' },
   '100': { y: 1968, lv: 8, look: 'concrete', nm: 'Crosland Tower', note: 'The library’s Graduate Addition, completed in 1968 and named for Dorothy Crosland in 1985.' },
-  '75': { y: 1952, lv: 3, look: 'modern', nm: 'Architecture West', note: 'The 1952 Architecture Building, a landmark of Southern modernism by Paul Heffernan.' },
-  '76': { lv: 4, look: 'concrete', nm: 'Architecture East' },
+  '75': { lv: 3, look: 'modern', nm: 'Architecture West' },
+  '76': { y: 1952, lv: 3, look: 'modern', nm: 'Architecture East', note: 'The Architecture Building of 1952, the first home of the College of Architecture.' },
   '2': { y: 1959, lv: 4, look: 'buff', nm: 'Skiles Building', note: 'Built in 1959 for the humanities and mathematics.' },
   '85': { y: 1961, lv: 4, look: 'buff', nm: 'Van Leer Building', note: 'The Electrical Engineering Building, occupied in January 1962; named for President Blake Van Leer.' },
-  '86': { lv: 4, look: 'buff', nm: 'Bunger-Henry Building' },
+  '86': { y: 1964, lv: 4, look: 'buff', nm: 'Bunger-Henry Building', note: 'Chemical engineering; named for Harold Bunger and Arthur V. Henry.' },
   '81': { y: 1967, lv: 4, look: 'concrete', nm: 'Howey Physics Building', src: 'GT Campus Historic Preservation Plan, 2009' },
   '84': { lv: 3, look: 'concrete', nm: 'Weber SST I' },
   '98': { lv: 3, look: 'concrete', nm: 'Weber SST III' },
   '103': { y: 1975, yt: 'the 1970s', lv: 4, look: 'concrete', nm: 'Boggs Building', note: 'Built in the 1970s for chemistry (the exact year is not confirmed; it is shown from 1975).' },
-  '111': { lv: 4, look: 'concrete', nm: 'Mason Building' },
+  '111': { y: 1969, lv: 4, look: 'concrete', nm: 'Mason Building', note: 'Civil engineering; built in 1969, renovated in 2013.' },
   '104': { y: 1970, lv: 3, look: 'concrete', nm: 'Student Center', note: 'Opened in 1970, 100,000 square feet for a campus of 7,000 students; enlarged in the 1980s and 1996; renewed and named for John Lewis in 2022.' },
   '54': { lv: 4, look: 'deck', nm: 'Student Center Parking Deck' },
   '123': { lv: 3, look: 'brick', nm: 'Flag Building' },
@@ -138,7 +138,7 @@ export const BY_NUM = {
   '177': { lv: 3, look: 'brick', nm: 'Stamps Health Services' },
   '177J': { lv: 1, look: 'brick' },
   '20': { lv: 1, look: 'shed', nm: 'WREK transmitter' },
-  '71': { lv: 2, look: 'house', roof: 'hip', nm: 'President’s House' },
+  '71': { y: 1949, lv: 2, look: 'house', roof: 'hip', nm: 'President’s House', note: 'Completed on Tenth Street in 1949 for President Blake Van Leer.', src: 'Georgia Tech Alumni Association' },
   '71A': { lv: 1, look: 'house', roof: 'gable' },
   '52': { y: 1992, lv: 6, look: 'brick', nm: 'Graduate Living Center' },
   '180': { lv: 5, look: 'brick', nm: 'Tenth and Home' },
@@ -275,12 +275,12 @@ export const TECHWOOD = { y: 1936, g: 1995, x0: -118, x1: 238, z0: 166, z1: 410 
 // deck in 1967 (some sources say 1968); the north end cleared in 1995
 // (with the Heisman Gymnasium) and rebuilt with two decks in 2003, when
 // seats were added at the south end in front of the Wardlaw Center.
-// The east stands' first year is not confirmed: they are shown from 1919.
+// East stands completed 1924 (GT Campus Historic Preservation Plan, 2009).
 export const STADIUM = {
   field: 1913,
   stands: [
     { side: 'W', y: 1913, rows: 22 },
-    { side: 'E', y: 1919, rows: 22 },
+    { side: 'E', y: 1924, rows: 22 },
     { side: 'S', y: 1925, g: 1985, rows: 26 },
     { side: 'N', y: 1958, g: 1995, rows: 24 },
     { side: 'E2', y: 1962, rows: 20 },
