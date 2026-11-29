@@ -25,8 +25,11 @@ const seatsMaterial = () => {
           if (vRow.y > 0.5) {
             // treads in rows: aluminium bench seating, the riser edge in shadow
             float r = fract(vRow.x);
-            c = mix(vec3(0.6, 0.61, 0.62), vec3(0.4, 0.4, 0.39), step(0.7, r));
-            c *= 1.0 - (1.0 - smoothstep(0.02, 0.2, fwidth(vRow.x))) * step(0.9, r) * 0.3;
+            float fwr = max(fwidth(vRow.x), 1e-4);
+            c = mix(vec3(0.6, 0.61, 0.62), vec3(0.4, 0.4, 0.39), smoothstep(0.7 - fwr, 0.7 + fwr, r));
+            c *= 1.0 - (1.0 - smoothstep(0.02, 0.2, fwr)) * step(0.9, r) * 0.3;
+            // rows finer than a pixel blend to their average instead of shimmering
+            c = mix(c, vec3(0.54, 0.55, 0.555), smoothstep(0.25, 0.6, fwr));
           } else {
             // the stand's back and ends: concrete frame of piers, floor bands and openings
             float along = vSW.x + vSW.z;

@@ -28,6 +28,8 @@ MANUAL = {
         'lost-coliseum': 'McCamish Pavilion',
     },
 }
+# the names photographs may use for a building besides its article's title
+ALSO = {'gatech': {'lost-coliseum': 'Alexander Memorial Coliseum', 'w42726641': 'Alexander Memorial Coliseum', 'r3178630': 'Price Gilbert Crosland'}}
 SKIP = re.compile(r'logo|map|seal|icon|flag|diagram|signature|coat[ _]of|locator|chart|graph|wordmark|emblem|svg$|\.svg|plan\b|banner|ribbon|commons-|wiki', re.I)
 MAX = 10
 
@@ -72,9 +74,22 @@ def main():
             info[p['title']] = [ii.get('thumburl') or ii['url'], ii.get('descriptionurl', ''), plain(m.get('Artist', {}).get('value'))[:80] or 'unknown',
                                 lic, int(ym.group(1)) if ym else None, plain(m.get('ImageDescription', {}).get('value'))[:160]]
     json.dump(cache, open(cpath, 'w'))
+    # keep a photograph only if it is of this building: its file name or description names it
+    # (a word of the article's title other than the city's and the institute's), it is not a logo,
+    # and it is not one shown on many articles (a navigation box's picture)
+    from collections import Counter
+    shared = Counter(f for fs in {t: images.get(t, []) for t in titles}.values() for f in set(fs))
+    GENERIC = {'atlanta', 'georgia', 'tech', 'institute', 'technology', 'building', 'center', 'centre', 'the', 'of', 'and',
+               'at', 'in', 'for', 'on', 'school', 'college', 'university', 'state', 'states', 'united', 'company', 'inc', 'st'}
+    also = ALSO.get(site, {})
+    def about(t, f, rid=''):
+        words = {w for w in re.findall(r'[a-z0-9]+', re.sub(r'\(.*?\)', '', (t + ' ' + also.get(rid, '')).lower())) if w not in GENERIC and len(w) > 2}
+        text = (f + ' ' + info[f][5]).lower().replace('_', ' ')
+        if re.search(r'\blogo\b|\bseal\b|\bwordmark\b|\bmap\b', text): return False
+        return bool(words) and any(w in text for w in words)
     out = {}
     for rid, t in targets.items():
-        ps = [info[f] for f in images.get(t, []) if f in info][:MAX]
+        ps = [info[f] for f in images.get(t, []) if f in info and shared[f] < 3 and about(t, f, rid)][:MAX]
         if ps: out[rid] = sorted(ps, key=lambda p: p[4] or 9999)
     fn = os.path.join(ROOT, site, 'data', 'photos.json')
     json.dump(out, open(fn, 'w'), ensure_ascii=False, separators=(',', ':'))
