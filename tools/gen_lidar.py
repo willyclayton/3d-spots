@@ -332,7 +332,12 @@ def zones(site):
                     P = np.pad(Hc, 1, mode='edge')
                     Hc = np.where(nanm, (P[:-2, 1:-1] + P[2:, 1:-1] + P[1:-1, :-2] + P[1:-1, 2:]) / 4, Hc)
         Hs = ndimage.median_filter(Hc, size=3)
-        # roofs: cells joined where neighbours differ by less than STEP
+        # roofs: cells joined where neighbouring roof cells differ by less than STEP; a metre in
+        # from the walls, so that a neighbour's roof seen past a slightly misplaced outline (or a
+        # parapet, or the wall's own returns) is not taken for a roof level
+        M0 = M
+        M2 = cv2.erode(mask, np.ones((5, 5), np.uint8)).astype(bool)
+        if M2.sum() >= M.sum() * 0.35: M = M2
         N = int(M.sum())
         idx = -np.ones(M.shape, np.int64); idx[M] = np.arange(N)
         a = M[:, :-1] & M[:, 1:] & (np.abs(Hs[:, :-1] - Hs[:, 1:]) <= STEP)
@@ -359,6 +364,14 @@ def zones(site):
                 pu, pv = u0 + (xs + 0.5) * CELL, v0 + (ys + 0.5) * CELL
                 plant.append([float(pu.min() - CELL / 2), float(pu.max() + CELL / 2), float(pv.min() - CELL / 2), float(pv.max() + CELL / 2), float(np.percentile(Hs[LB == k], 80))])
             LB[LB == k] = nb; area[nb] += area[k]; area[k] = 0
+        # thin pieces (no point more than 1.25 m inside them) are edges, not roof levels
+        for k in np.argsort(area):
+            if area[k] < 20: continue
+            sel = LB == k
+            if ndimage.distance_transform_edt(np.pad(sel, 1)).max() * CELL >= 1.25: continue
+            nb = neighbour(k)
+            if nb < 0: continue
+            LB[sel] = nb; area[nb] += area[k]; area[k] = 0
         ks = [k for k in range(nc) if area[k] >= 20]
         if not ks: why['speckle'] = why.get('speckle', 0) + 1; continue
         def heights(k):
@@ -385,7 +398,8 @@ def zones(site):
                 holes = [[(u0 + (p[0][0] + 0.5) * CELL, v0 + (p[0][1] + 0.5) * CELL) for p in cs[j]] for j in range(len(cs)) if hier[0][j][3] == i and len(cs[j]) >= 3]
                 q = Polygon(outer, holes).buffer(0)
                 if q.is_empty: continue
-                q = q.buffer(CELL / 2, join_style=2).simplify(0.45)
+                # back out to the walls (the levels were found a metre in from them)
+                q = q.buffer(CELL / 2 + (1.0 if M is not M0 else 0), join_style=2).simplify(0.45)
                 q = affinity.affine_transform(q, [ca, -sa, sa, ca, cx, cz]).intersection(G)
                 for r in ([q] if q.geom_type == 'Polygon' else [x for x in getattr(q, 'geoms', []) if x.geom_type == 'Polygon']):
                     if r.area >= 8: res.append(r)
@@ -427,6 +441,96 @@ def zones(site):
     nz_ = sum(1 for v in out.values() if 'z' in v); npit = sum(1 for v in out.values() if 'r' in v) + sum(1 for v in out.values() for z in v.get('z', []) if len(z) > 2)
     print(f'wrote {fn} ({os.path.getsize(fn) // 1024} KB): {len(out)} of {len(blds)} buildings measured; {nz_} with several roof levels; {npit} pitched roofs; '
           f'{sum(len(v.get("m", [])) for v in out.values())} rooftop units; left alone: {why}')
+
+
+# ----------------------------------------------------------------- trees --
+def canopy(site):
+    """1 m grid of the highest vegetation return (classes 4 and 5, medium and high vegetation:
+    the tree tops) over the site."""
+    import laspy
+    S, L, lat0, lon0, mlon, box = site_frame(site)
+    x0, z0, x1, z1 = L['area']
+    nx, nz = x1 - x0, z1 - z0
+    top = np.full((nz, nx), -1e4, np.float32)
+    for res in L['res']:
+        d = os.path.join(CACHE, res)
+        nodes = json.load(open(os.path.join(d, 'nodes.json')))
+        for i, k in enumerate(sorted(nodes)):
+            f = os.path.join(d, k + '.laz')
+            if not os.path.exists(f): continue
+            las = laspy.read(f)
+            cl = np.asarray(las.classification)
+            sel = (cl == 4) | (cl == 5)
+            if not sel.any(): continue
+            mx, my, z = np.asarray(las.x)[sel], np.asarray(las.y)[sel], np.asarray(las.z)[sel]
+            lon = mx / R * 180 / math.pi
+            lat = (2 * np.arctan(np.exp(my / R)) - math.pi / 2) * 180 / math.pi
+            ix = np.floor((lon - lon0) * mlon - x0).astype(np.int64); iz = np.floor((lat0 - lat) * MLAT - z0).astype(np.int64)
+            ok = (ix >= 0) & (ix < nx) & (iz >= 0) & (iz < nz)
+            np.maximum.at(top, (iz[ok], ix[ok]), (z[ok] - L['datum']).astype(np.float32))
+            if i % 300 == 0: print(res, i, '/', len(nodes), flush=True)
+    np.savez_compressed(os.path.join(CACHE, f'{site}_canopy.npz'), top=top)
+    print('wrote canopy grid')
+
+
+def trees(site):
+    """The trees standing in 2018: tops of the canopy (outside building outlines) with their
+    heights and crown widths. Writes <site>/data/canopy.json: [x, z, height, radius, ...] in
+    half metres."""
+    import cv2
+    from scipy import ndimage
+    g = np.load(os.path.join(CACHE, f'{site}_grid.npz'))
+    x0, z0 = [int(v) for v in g['area'][:2]]
+    top = np.load(os.path.join(CACHE, f'{site}_canopy.npz'))['top']
+    gr = g['ground']; miss = gr > 9e3
+    ii = ndimage.distance_transform_edt(miss, return_distances=False, return_indices=True)
+    groundf = gr[ii[0], ii[1]]; del ii
+    chm = np.where(top > -1e3, top - groundf, 0).astype(np.float32)
+    # not on buildings: every outline, a metre wider
+    osm = json.load(open(os.path.join(ROOT, site, 'data', 'osm.json'))); sc = osm['scale']
+    bm = np.zeros(chm.shape, np.uint8)
+    for b in osm['buildings'] + osm['parts']:
+        for p in b['polys']:
+            pts = (np.array([[x / sc - x0, z / sc - z0] for x, z in p[0]]) * 16).round().astype(np.int32)
+            cv2.fillPoly(bm, [pts], 1, shift=4)
+    aer = os.path.join(ROOT, site, 'data', 'aerial.json')
+    if os.path.exists(aer):
+        for e in json.load(open(aer)).get('extra', []):
+            pts = (np.array([[x - x0, z - z0] for x, z in e['ring']]) * 16).round().astype(np.int32)
+            cv2.fillPoly(bm, [pts], 1, shift=4)
+    # (3 m wider: returns off a tower's walls are sometimes classed as vegetation)
+    bm = cv2.dilate(bm, np.ones((7, 7), np.uint8)).astype(bool)
+    chm[bm] = 0
+    sm = ndimage.gaussian_filter(chm, 1.0)
+    peaks = (sm == ndimage.maximum_filter(sm, size=5)) & (sm >= 5.0)
+    zs, xs = np.nonzero(peaks)
+    hs = sm[zs, xs]
+    order = np.argsort(-hs)
+    taken = np.zeros(chm.shape, bool)
+    out = []
+    dirs = [(math.cos(a), math.sin(a)) for a in np.linspace(0, 2 * math.pi, 8, endpoint=False)]
+    for k in order:
+        z, x, h = zs[k], xs[k], float(hs[k])
+        if taken[z, x]: continue
+        # the crown: out from the top until the canopy drops below 55% of it
+        rs = []
+        for dx, dz in dirs:
+            r = 1
+            while r < 12:
+                xx, zz = int(round(x + dx * r)), int(round(z + dz * r))
+                if not (0 <= xx < chm.shape[1] and 0 <= zz < chm.shape[0]) or sm[zz, xx] < 0.55 * h: break
+                r += 1
+            rs.append(r)
+        rad = float(np.clip(np.median(rs), 1.5, 11))
+        # a 'tree' taller than Atlanta's tallest, or tall and pencil-thin, is a wall or a mast
+        if h > 40 or (h > 20 and rad < 2.5): continue
+        # a smaller top inside this crown is part of it
+        rr = max(2, int(rad * 0.7))
+        taken[max(0, z - rr):z + rr + 1, max(0, x - rr):x + rr + 1] = True
+        out += [int(round((x + x0 + 0.5) * 2)), int(round((z + z0 + 0.5) * 2)), int(round(min(h, 45) * 2)), int(round(rad * 2))]
+    fn = os.path.join(ROOT, site, 'data', 'canopy.json')
+    json.dump({'source': 'USGS 3D Elevation Program lidar (2018): tops of the tree canopy', 'year': LIDAR[site]['year'], 'unit': 0.5, 't': out}, open(fn, 'w'), separators=(',', ':'))
+    print(f'wrote {fn} ({os.path.getsize(fn) // 1024} KB): {len(out) // 4} trees')
 
 
 # --------------------------------------------------------------- stadium --
@@ -480,4 +584,4 @@ def stadium(site, step=1.5):
 
 if __name__ == '__main__':
     cmd, site = sys.argv[1], (sys.argv[2] if len(sys.argv) > 2 else 'gatech')
-    {'fetch': fetch, 'grid': grid, 'zones': zones, 'stadium': stadium}[cmd](site)
+    {'fetch': fetch, 'grid': grid, 'zones': zones, 'stadium': stadium, 'canopy': canopy, 'trees': trees}[cmd](site)

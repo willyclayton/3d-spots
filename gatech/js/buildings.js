@@ -525,7 +525,11 @@ function buildingMaterial() {
               else if (t == tx) rc = wallIn * 0.8;
               else if (d.y < 0.0) rc = S2L(var > 0.5 ? vec3(0.42, 0.3, 0.2) : vec3(0.33, 0.35, 0.4)) * 0.8;
               else {
-                float panel = step(fract(hp.x / 1.2 + 0.2), 0.32) * step(fract(hp.z / 1.8), 0.4);
+                vec2 pq = vec2(hp.x / 1.2 + 0.2, hp.z / 1.8);
+                float panel = step(fract(pq.x), 0.32) * step(fract(pq.y), 0.4);
+                // ceiling lights finer than a pixel (seen edge-on) blend to their average
+                vec2 pw = fwidth(pq);
+                panel = mix(panel, 0.128, max(smoothstep(0.12, 0.45, max(pw.x, pw.y)), smoothstep(8.0, 14.0, t)));
                 rc = S2L(vec3(0.86, 0.86, 0.84)) * (1.0 + panel * 2.5 * step(var, 0.55));
               }
               // daylight from the window falls off into the room; at night some rooms are lit

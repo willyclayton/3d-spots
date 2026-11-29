@@ -227,9 +227,15 @@ bucket with `?list-type=2&prefix=...`; the TNM API itself was blocked here, the 
   1.4 m, keep pieces over 20 m² as roof levels (each drawn as a part rising from the lowest
   level), pieces of 2–60 m² standing 0.8–7 m proud as rooftop plant, and fit gabled and hipped
   planes to tell pitched roofs. Things we learned:
-  * Georgia's statewide survey **classed no returns as buildings** (only ground, unclassified,
-    noise): use the highest *single* return per cell (a hard surface; leaves give several), and
-    under trees the lowest *last* return in a cell with no ground return.
+  * **Check the classes on a deep tile, not the root**: the root of the point tiles is a sparse
+    sample (ours held only ground, unclassified and noise, and I wrongly concluded the survey had
+    no building class). The full data has buildings (6) and low, medium and high vegetation
+    (3–5). Use the building class where it is, else the highest *single* return per cell (a hard
+    surface; leaves give several), and under trees the lowest *last* return in a cell with no
+    ground return.
+  * Under a full canopy the highest returns over a small house can still be the trees: a house
+    measured far taller than its storeys allow keeps the map's height (Home Park's bungalows
+    came out as 15 m towers).
   * The returns are **sparse** (a hard-surface hit in about every other square metre) and steep
     or shiny roofs return little (One Atlantic Center's copper pyramid only on its north faces):
     fill gaps with a weighted mean of nearby returns, then the smoothest surface over wide gaps,
@@ -240,8 +246,15 @@ bucket with `?list-type=2&prefix=...`; the TNM API itself was blocked here, the 
     outlines whose returns are mostly near the ground, and buildings dated after the survey.
   * OpenStreetMap's 3D parts are good where they carry heights (Georgia-Pacific's steps) and
     rough where they carry only storeys: use lidar for those.
+  * Find roof levels a metre in from the walls, and drop pieces with no point 1.25 m inside
+    them: a neighbour's roof seen past a slightly misplaced outline otherwise becomes a 100 m
+    sliver on a 16-storey building.
   * The stadium's bowl is best drawn straight from the grid: a surface over the stands with seat
-    rows along its slopes (from the year of the last rebuilding).
+    rows along its slopes (from the year of the last rebuilding), smoothed (median, then a light
+    blur) or the rows wobble.
+  * **Trees too**: the vegetation classes give the canopy's height; its local tops (outside
+    building outlines) are the trees, each as tall as measured and as wide as the canopy stays
+    above 55% of its top. Draw the biggest crowns up to a budget by device.
 - **Roof colours from the latest orthophoto** (`gen_aerial.py roofs`): the median colour inside
   each outline (shrunk off the walls, leaves and deep shadow left out). A tall building leans on
   the photograph, so move the outline to where the roof is most even. Grey boxes become the real

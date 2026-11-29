@@ -68,10 +68,29 @@ const SPECIES = {
   small: { trunkH: 2.8, trunkR: 0.16, crown: { y: 5.0, r: 2.6, h: 2.0 }, cards: 30, cardSize: 2.0, branches: 3, flat: 0.8, tint: [0.2, 0.38, 0.6] },
 };
 
-export function buildTrees({ osm, terrain, blocked, quality, leafTex }) {
+// the top of each species' tree as drawn (for fitting measured trees)
+const TOP = Object.fromEntries(Object.entries(SPECIES).map(([k, s]) => [k, s.crown.y + s.crown.h]));
+
+export function buildTrees({ osm, terrain, blocked, quality, leafTex, canopy = null }) {
   const S = osm.scale, rnd = mulberry32(1888);
   const pts = [];
   const okAt = (x, z) => !blocked(x, z);
+  if (canopy?.t?.length) {
+    // the trees the 2018 lidar survey found, where they stand, as tall and as wide as measured:
+    // tall narrow crowns are pines, short ones the small flowering trees. A budget by quality
+    // keeps the biggest crowns (the rest of a dense wood reads the same from above).
+    const u = canopy.unit || 0.5, t = canopy.t;
+    const list = [];
+    for (let i = 0; i < t.length; i += 4) list.push([t[i] * u, t[i + 1] * u, t[i + 2] * u, t[i + 3] * u]);
+    const budget = quality === 'low' ? 9000 : quality === 'medium' ? 16000 : 26000;
+    list.sort((a, b) => b[3] * b[3] * b[2] - a[3] * a[3] * a[2]);
+    for (const [x, z, h, r] of list.slice(0, budget)) {
+      if (!okAt(x, z)) continue;
+      const sp = h >= 16 && r / h < 0.2 ? 'pine' : h < 8 ? 'small' : 'oak';
+      const sv = h / TOP[sp], sh = Math.min(Math.max(r / SPECIES[sp].crown.r, sv * 0.55), sv * 1.8);
+      pts.push([x, z, 1, sp, sh, sv]);
+    }
+  } else {
   for (const [x, z] of osm.trees) pts.push([x / S, z / S, 1, null]);
   // lawns and woods
   const dens = { grass: 1 / 380, wood: 1 / 70, shrub: 1 / 160 };
@@ -109,6 +128,7 @@ export function buildTrees({ osm, terrain, blocked, quality, leafTex }) {
     }
   }
 
+  }
   // one instanced mesh per species
   const lowQ = quality === 'low', medQ = quality === 'medium';
   const leafMat = new THREE.MeshStandardMaterial({ map: leafTex, alphaTest: 0.42, alphaToCoverage: true, side: THREE.DoubleSide, vertexColors: true, roughness: 0.85 });
@@ -139,10 +159,12 @@ export function buildTrees({ osm, terrain, blocked, quality, leafTex }) {
     const geo = treeGeometry({ ...spec, cards: Math.round(spec.cards * (lowQ ? 0.45 : medQ ? 0.72 : 1)), cardSize: spec.cardSize * (lowQ ? 1.35 : medQ ? 1.12 : 1), seed: name.length * 97 });
     const im = new THREE.InstancedMesh(geo, [barkMat, leafMat], list.length);
     const year = new Float32Array(list.length);
-    list.forEach(([x, z, k], i) => {
+    list.forEach(([x, z, k, , mh, mv], i) => {
       const s = (0.72 + rnd() * 0.5) * k;
       q.setFromAxisAngle(up, rnd() * 6.28);
-      m4.compose(new THREE.Vector3(x, terrain.heightAt(x, z) - 0.15, z), q, sv.set(s, s * (0.85 + rnd() * 0.3), s));
+      // a measured tree at its measured size; else a usual one
+      if (mv) sv.set(mh, mv, mh); else sv.set(s, s * (0.85 + rnd() * 0.3), s);
+      m4.compose(new THREE.Vector3(x, terrain.heightAt(x, z) - 0.15, z), q, sv);
       im.setMatrixAt(i, m4);
       const [h0, sat, l0] = spec.tint;
       im.setColorAt(i, col.setHSL(h0 + rnd() * 0.06, sat + rnd() * 0.15, l0 + rnd() * 0.3));

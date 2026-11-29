@@ -404,8 +404,12 @@ function applyLidar(out, surveyYear) {
     delete r.lid;
     // (an undated building first seen after the survey is newer than it too)
     if (!L || r.hidden || (r.undated ? r.seenBy && r.seenBy > surveyYear : r.built > surveyYear)) continue;
-    r.lidar = true;
     const house = r.look === 'house';
+    // under a full canopy the survey's highest returns over a small house are often the trees:
+    // a house or small building measured far taller than its storeys allow keeps the map's height
+    const top = (L.t ?? (L.r ? L.r[2] : Math.max(...(L.z || [[0, 0]]).map((z) => z[3] ?? z[1])))) / 10;
+    if ((house || r.area < 260) && top > Math.max(12.5, (r.levels || 2) * 3.6 + 5)) continue;
+    r.lidar = true;
     if (L.m) r.plant = L.m.map(([x, z, w, d, a, t]) => ({ x: x / 10, z: z / 10, w: w / 10, d: d / 10, a: a / 1000, top: t / 10 }));
     if (L.r) {
       r.roof = L.r[0]; r.h = Math.max(2.4, L.r[1] / 10); r.rise = Math.max(0.8, (L.r[2] - L.r[1]) / 10);

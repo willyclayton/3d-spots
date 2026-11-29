@@ -61,9 +61,9 @@ class GaTech extends SpotApp {
     const mgr = new THREE.LoadingManager();
     const leafTex = new THREE.TextureLoader(mgr).loadAsync('textures/leaves.png').then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; });
     const opt = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const [osm, topo, survey, aerial, lidar, roofs, wiki, photos] = await Promise.all([
+    const [osm, topo, survey, aerial, lidar, roofs, wiki, photos, canopy] = await Promise.all([
       fetch('data/osm.json').then((r) => r.json()),
-      opt('data/topo.json'), opt('data/atlsurvey.json'), opt('data/aerial.json'), opt('data/lidar.json'), opt('data/roofs.json'), opt('data/wiki.json'), opt('data/photos.json'),
+      opt('data/topo.json'), opt('data/atlsurvey.json'), opt('data/aerial.json'), opt('data/lidar.json'), opt('data/roofs.json'), opt('data/wiki.json'), opt('data/photos.json'), opt('data/canopy.json'),
       loadTextures({ grass: ['grass_albedo.jpg', 'grass_normal.jpg'], soil: ['soil_albedo.jpg', 'soil_normal.jpg'], cobble: ['cobble_albedo.jpg', 'cobble_normal.jpg'], asphalt: ['asphalt_albedo.jpg', null], brick: ['brick_albedo.jpg', 'brick_normal.jpg'] }, mgr, renderer, '../colosseum/textures/'),
     ]);
     // Georgia Tech's own: American brick, Southern lawn, road asphalt, sidewalk concrete
@@ -109,7 +109,7 @@ class GaTech extends SpotApp {
     this.landmarks = lm;
 
     progress(0.78, 'Planting trees'); await this.nextFrame();
-    this.trees = buildTrees({ osm, terrain, quality, blocked: (x, z) => this.anyFootprint(x, z), leafTex: await leafTex });
+    this.trees = buildTrees({ osm, terrain, quality, canopy, blocked: (x, z) => this.anyFootprint(x, z), leafTex: await leafTex });
     scene.add(this.trees);
     this.cars = buildCars({ osm, terrain, quality, blocked: (x, z) => this.anyFootprint(x, z), nearYear });
     scene.add(this.cars);

@@ -210,6 +210,8 @@ The Georgia Tech campus in Atlanta in any year from the charter of 1885 to today
   it stands; roofs in the colours of the county's 2022 photograph; the stadium's bowl as
   measured; and the skyline's towers in the materials and crowns their articles describe
   (`gatech/js/data/towers.js`). Elsewhere heights come from OpenStreetMap or Overture Maps.
+- **The trees where they stand**: some 38,000 found in the same survey, each as tall and as wide
+  as measured (the biggest 9,000–26,000 drawn, by device).
 - **Photographs** on the cards of buildings with Wikipedia articles, with their authors and
   licences (`tools/gen_photos.py`).
 - **Only confirmed dates.** The footprints, heights and building parts come from
@@ -371,6 +373,8 @@ python3 tools/gen_lidar.py fetch gatech     # USGS 3DEP lidar point tiles over t
 python3 tools/gen_lidar.py grid gatech      # 1 m grids of roof returns and bare ground
 python3 tools/gen_lidar.py zones gatech     # each building's roof levels, pitched roofs, rooftop plant -> gatech/data/lidar.json
 python3 tools/gen_lidar.py stadium gatech   # the stadium's bowl as measured (added to lidar.json)
+python3 tools/gen_lidar.py canopy gatech    # 1 m grid of the tree tops (vegetation returns)
+python3 tools/gen_lidar.py trees gatech     # each tree where it stands, its height and crown -> gatech/data/canopy.json
 python3 tools/gen_aerial.py gatech roofs    # roof colours on the 2022 photograph -> gatech/data/roofs.json
 python3 tools/gen_wiki.py gatech            # years from Wikipedia articles about the buildings -> gatech/data/wiki.json
 python3 tools/gen_photos.py gatech          # photographs for the cards, with credits -> gatech/data/photos.json
