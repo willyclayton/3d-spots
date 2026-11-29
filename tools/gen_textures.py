@@ -6,6 +6,7 @@ original and carry no third-party licence.  All outputs tile seamlessly.
 
     python3 tools/gen_textures.py              # writes giza/textures/*.jpg
     python3 tools/gen_textures.py colosseum    # writes colosseum/textures/*.jpg
+    python3 tools/gen_textures.py gatech       # writes gatech/textures/*
 """
 import os
 import sys
@@ -409,6 +410,112 @@ def planks(n=512):
     save_rgb("planks_normal.jpg", normal_from_height(np.where(seam, 0.0, 0.5) + grain * 0.2, 4.0), 92)
 
 
+# ------------------------------------------------------- Georgia Tech -----
+def american_brick(w=1024, h=512):
+    """Modular red brick (203 x 57 mm, 10 mm joints) in running bond, as on
+    the Hill. Tile = 8 bricks x 12 courses = 1.704 m x 0.804 m."""
+    rng = np.random.default_rng(301)
+    ys, xs = np.mgrid[0:h, 0:w].astype(np.float64)
+    nb, nc = 8, 12
+    cy = ys / h * nc; row = np.floor(cy).astype(int) % nc; fy = cy - np.floor(cy)
+    cx = xs / w * nb + (row % 2) * 0.5; col_i = np.floor(cx).astype(int) % nb; fx = cx - np.floor(cx)
+    jx, jy = 0.010 / 0.213, 0.010 / 0.067                 # joint share of a brick module
+    joint = (fx < jx) | (fy < jy)
+    bid = row * nb + col_i
+    tone = rng.uniform(0, 1, nb * nc)[bid]
+    hue = rng.uniform(0, 1, nb * nc)[bid]
+    fine = spectral(w, 0.6, 60, w / 2, seed=302)[:h, :w]
+    mott = spectral(w, 2.0, 4, 80, seed=303)[:h, :w]
+    base = lerp(col("#7a2f1f"), col("#a5482d"), np.clip(tone * 0.8 + mott * 0.3, 0, 1))
+    base = lerp(base, col("#5c2a20"), np.clip(hue - 0.82, 0, 1) * 4)        # a few dark headers
+    base = lerp(base, col("#b5694a"), np.clip(0.12 - hue, 0, 1) * 6)       # a few pale ones
+    base *= (0.88 + fine[..., None] * 0.24)
+    mortar = lerp(col("#b9b2a5"), col("#cfc8ba"), fine)
+    alb = np.where(joint[..., None], mortar, base)
+    # soot along the bottom of each course
+    alb *= (1 - np.clip(0.25 - fy, 0, 0.25)[..., None] * 0.4)
+    hgt = np.where(joint, 0.0, 0.6 + fine * 0.2) - np.clip(0.04 - np.minimum(fx, fy), 0, 1) * 4
+    os.makedirs(OUT, exist_ok=True)
+    Image.fromarray(np.clip(alb, 0, 255).astype(np.uint8)).save(os.path.join(OUT, "brick_albedo.jpg"), quality=90, optimize=True)
+    # normal map from the height (not tileable across the odd tile shape with roll: fine for 2:1)
+    dx = (np.roll(hgt, -1, 1) - np.roll(hgt, 1, 1)) * 0.5
+    dy = (np.roll(hgt, -1, 0) - np.roll(hgt, 1, 0)) * 0.5
+    nx, ny, nz = -dx * 6.0, dy * 6.0, np.ones_like(hgt)
+    l = np.sqrt(nx * nx + ny * ny + nz * nz)
+    nrm = (np.clip(np.stack([nx / l, ny / l, nz / l], -1) * 0.5 + 0.5, 0, 1) * 255).astype(np.uint8)
+    Image.fromarray(nrm).save(os.path.join(OUT, "brick_normal.jpg"), quality=92, optimize=True)
+    print("wrote brick_albedo.jpg, brick_normal.jpg")
+
+
+def lawn(n=1024):
+    """Southern turf (bermuda and zoysia), mown, with clover and worn patches. Tile = 3 m."""
+    a = spectral(n, 1.8, 2, 40, seed=311)
+    blades = spectral(n, 0.3, 200, n / 2, seed=312, aniso=(1.0, 3.0))
+    clump = spectral(n, 1.2, 30, 160, seed=313)
+    dry = np.clip(spectral(n, 2.4, 1, 8, seed=314) - 0.55, 0, 1) * 2.2
+    alb = lerp(col("#3f5a22"), col("#6f8a35"), np.clip(a * 0.7 + clump * 0.5 - 0.1, 0, 1))
+    alb = lerp(alb, col("#8a8a4a"), dry * 0.55)
+    alb *= (0.72 + blades[..., None] * 0.5)
+    save_rgb("lawn_albedo.jpg", alb)
+    save_rgb("lawn_normal.jpg", normal_from_height(blades * 0.7 + clump * 0.3, 4.0), 92)
+
+
+def concrete(n=512):
+    """Broom-finished sidewalk concrete, weathered. Tile = 2 m."""
+    a = spectral(n, 2.0, 2, 30, seed=321)
+    fine = spectral(n, 0.4, 100, n / 2, seed=322)
+    broom = spectral(n, 0.8, 20, n / 2, seed=323, aniso=(1.0, 30.0))
+    stain = np.clip(spectral(n, 2.6, 1, 6, seed=324) - 0.55, 0, 1) * 2
+    alb = lerp(col("#9d9a94"), col("#bdb9b1"), np.clip(a * 0.8 + broom * 0.25, 0, 1))
+    alb = lerp(alb, col("#7d786f"), stain * 0.5)
+    alb *= (0.9 + fine[..., None] * 0.2)
+    save_rgb("concrete_albedo.jpg", alb)
+    save_rgb("concrete_normal.jpg", normal_from_height(fine * 0.5 + broom * 0.3, 2.0), 92)
+
+
+def asphalt_road(n=512):
+    """Road asphalt: dark binder, light aggregate, patches. Tile = 4 m."""
+    fine = spectral(n, 0.3, 150, n / 2, seed=331)
+    mid = spectral(n, 1.6, 4, 60, seed=332)
+    f1, f2, cid = worley(n, 180, seed=333)
+    agg = np.clip(1 - f1 / 0.35, 0, 1) * (cid > 0.6)
+    patch = np.clip(spectral(n, 2.6, 1, 5, seed=334) - 0.6, 0, 1) * 2.5
+    alb = lerp(col("#2b2b2c"), col("#47474a"), np.clip(mid * 0.7 + fine * 0.3, 0, 1))
+    alb = lerp(alb, col("#77736c"), agg * 0.5)
+    alb = lerp(alb, col("#1d1d1f"), patch * 0.6)
+    save_rgb("road_albedo.jpg", alb)
+    save_rgb("road_normal.jpg", normal_from_height(fine * 0.4 + agg * 0.5, 3.0), 92)
+
+
+def leaves(n=512):
+    """A cluster of broad leaves on transparent ground, for tree crowns (RGBA PNG)."""
+    rng = np.random.default_rng(341)
+    rgba = np.zeros((n, n, 4), np.float64)
+    ys, xs = np.mgrid[0:n, 0:n].astype(np.float64) / n
+    r2 = (xs - 0.5) ** 2 + (ys - 0.5) ** 2
+    for _ in range(900):
+        cx, cy = rng.normal(0.5, 0.2, 2)
+        if (cx - 0.5) ** 2 + (cy - 0.5) ** 2 > 0.2: continue
+        a = rng.uniform(0, np.pi); L = rng.uniform(0.028, 0.05); W = L * rng.uniform(0.38, 0.55)
+        x0, x1 = int(max(0, (cx - L) * n)), int(min(n, (cx + L) * n + 1))
+        y0, y1 = int(max(0, (cy - L) * n)), int(min(n, (cy + L) * n + 1))
+        if x1 <= x0 or y1 <= y0: continue
+        X = xs[y0:y1, x0:x1] - cx; Y = ys[y0:y1, x0:x1] - cy
+        u = X * np.cos(a) + Y * np.sin(a); v = -X * np.sin(a) + Y * np.cos(a)
+        m = (u / L) ** 2 + (v / W) ** 2 < 1
+        shade = rng.uniform(0.55, 1.0)
+        c = lerp(col("#2f4a1c"), col("#7d9a3d"), rng.uniform(0, 1)) * shade
+        vein = np.abs(v) < W * 0.08
+        cc = np.where(vein[..., None], c * 1.15, c * (0.92 + 0.16 * (u / L + 1) / 2)[..., None])
+        sub = rgba[y0:y1, x0:x1]
+        sub[m, :3] = cc[m]
+        sub[m, 3] = 255
+    # soft gaps toward the edge of the cluster
+    os.makedirs(OUT, exist_ok=True)
+    Image.fromarray(np.clip(rgba, 0, 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "leaves.png"), optimize=True)
+    print("wrote leaves.png")
+
+
 if __name__ == "__main__":
     site = sys.argv[1] if len(sys.argv) > 1 else "giza"
     OUT = os.path.join(ROOT, site, "textures")
@@ -416,5 +523,7 @@ if __name__ == "__main__":
         sand(); gravel(); limestone(); casing(); granite(); rock(); asphalt(); water()
     elif site == "colosseum":
         travertine(); brick(); tuff(); marble(); cobble(); grass(); soil(); planks(); asphalt()
+    elif site == "gatech":
+        american_brick(); lawn(); concrete(); asphalt_road(); leaves()
     else:
-        sys.exit("usage: gen_textures.py [giza|colosseum]")
+        sys.exit("usage: gen_textures.py [giza|colosseum|gatech]")

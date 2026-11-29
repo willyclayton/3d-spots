@@ -10,6 +10,8 @@ const BY_ID = {
   r3156682: { y: 2002, a: 1, h: 11, look: 'concrete', nm: 'Russ Chandler Stadium', note: 'Baseball has been played here since 1930; the stadium was rebuilt in 2002.' },
 };
 export const FOREVER = 99999;
+// buildings with no confirmed year appear from today
+export const TODAY = 2026;
 
 export function ringArea(r) { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]); return a / 2; }
 export function inRing(r, x, z) {
@@ -52,21 +54,6 @@ function guessLook(b, year, campus) {
   if (year < 1978) return campus ? 'buff' : 'concrete';
   if (year < 2000) return 'brick';
   return lv >= 6 ? 'glass' : 'modern';
-}
-
-// a year for buildings no record dates (marked as estimates)
-function guessYear(b, campus) {
-  const t = b.type || 'yes', lv = b.levels ?? 0, h = b.h ?? lv * 3.4;
-  if (campus) return 1975;
-  if (/MARTA/.test(b.name || '')) return 1982;
-  if (/transportation|train_station|kiosk|roof|service|shed|hut|guardhouse/.test(t)) return 1975;
-  if (/house|detached|semidetached|bungalow/.test(t) || (/^(yes|residential)$/.test(t) && lv && lv <= 2 && b.area < 260)) return 1925;
-  if (/apartments/.test(t)) return lv >= 5 || h > 16 ? 2012 : 2000;
-  if (lv >= 10 || h > 38) return 2002;
-  if (/parking|garage/.test(t)) return 1995;
-  if (/church|religious/.test(t)) return 1930;
-  if (/industrial|warehouse|shed|service|commercial|retail/.test(t)) return 1955;
-  return 1965;
 }
 
 const STOREY = { oldbrick: 4.3, brick: 3.8, buff: 3.8, concrete: 4.0, modern: 4.0, glass: 4.0, house: 3.1, deck: 3.0, shed: 4.5 };
@@ -112,9 +99,12 @@ export function buildCatalog(osm, terrain) {
 
   const push = (b, H, polys, extra = {}) => {
     const campus = !!(b.num || H?.campus || extra.campus);
-    const built = H?.y ?? b.year ?? guessYear(b, campus);
-    const approx = H ? !!H.a : !b.year;
-    const look = H?.look || guessLook(b, built, campus);
+    // a year only from a source: the history table or the map data; otherwise undated
+    const year = H?.y ?? b.year ?? null;
+    const undated = year === null;
+    const built = undated ? TODAY : year;
+    const approx = false;
+    const look = H?.look || guessLook(b, undated ? (campus ? 1990 : 2000) : built, campus);
     const lv = H?.lv ?? b.levels ?? (b.h ? Math.max(1, Math.round(b.h / 3.5)) : campus ? 3 : look === 'house' ? 2 : 2);
     const storey = STOREY[look] || 3.6;
     const roofTag = b.roof;
@@ -123,7 +113,7 @@ export function buildCatalog(osm, terrain) {
     const h = H?.h ?? b.h ?? lv * storey + (look === 'deck' ? 0.8 : 1.2);
     out.push({
       id: b.id, name: H?.nm || b.short || b.name || '', fullName: b.name || '', num: b.num || '', campus,
-      built, gone: H?.g ?? FOREVER, approx, polys, minH: b.minH ?? (b.minLevel ? b.minLevel * storey : 0), h,
+      built, gone: H?.g ?? FOREVER, approx, undated, yt: H?.yt || '', src: H?.src || (b.year && !H?.y ? 'OpenStreetMap' : ''), polys, minH: b.minH ?? (b.minLevel ? b.minLevel * storey : 0), h,
       levels: lv, storey, look, roof: roof || 'flat', note: H?.note || '', arch: H?.arch || '', src: 'osm', type: b.type,
       cx: b.cx, cz: b.cz, area: b.area, base: 0, ...extra,
     });
@@ -169,7 +159,7 @@ export function buildCatalog(osm, terrain) {
     const storey = STOREY[look] || 3.8;
     const lv = L.lv ?? Math.max(1, Math.round((L.h || 8) / storey));
     out.push({
-      id: 'lost-' + L.id, name: L.nm, fullName: L.nm, num: '', campus: true, built: L.y, gone: L.g, approx: !!L.a, polys: [[ring]], minH: 0,
+      id: 'lost-' + L.id, name: L.nm, fullName: L.nm, num: '', campus: true, built: L.y, gone: L.g, approx: false, yt: L.yt || '', polys: [[ring]], minH: 0,
       h: L.h ?? lv * storey + 1.2, levels: lv, storey, look, roof: L.roof || 'flat', note: L.note, arch: '', src: 'lost', lost: true,
       cx: L.at[0], cz: L.at[1], area: Math.abs(ringArea(ring)), base: 0, spire: !!L.spire, reactor: !!L.reactor, dome: !!L.dome,
     });

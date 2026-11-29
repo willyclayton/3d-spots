@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { TEX } from '../../shared/engine/materials.js';
 
-export const LOOKS = ['oldbrick', 'brick', 'buff', 'concrete', 'modern', 'glass', 'house', 'deck', 'shed'];
+export const LOOKS = ['oldbrick', 'brick', 'buff', 'concrete', 'modern', 'glass', 'house', 'deck', 'shed', 'mech'];
 const KIND = { wall: 0, flat: 1, pitched: 2, under: 3, green: 4, solar: 5 };
 
 // ------------------------------------------------------------ geometry --
@@ -32,6 +32,15 @@ function tri(B, a, b, c, wa, wb, wc, life, look, out) {
     B.pos.push(p[0], p[1], p[2]); B.nrm.push(n[0], n[1], n[2]);
     B.wall.push(w[0], w[1], w[2], w[3]); B.life.push(...life); B.look.push(...look);
   }
+}
+
+function inRingB(r, x, z) {
+  let c = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const [xi, zi] = r[i], [xj, zj] = r[j];
+    if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c;
+  }
+  return c;
 }
 
 function ringOrientation(r) { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] - r[i][0]) * (r[j][1] + r[i][1]); return Math.sign(a) || 1; }
@@ -137,7 +146,7 @@ function pitchedRoof(B, ring, y, kind, base, life, look, rise, style) {
 
 // one building record into the buffers
 function addRecord(B, r, idx) {
-  const life = [r.built, r.gone, r.base, r.base + r.h];
+  const life = [r.undated ? -r.built : r.built, r.gone, r.base, r.base + r.h];
   const seed = ((Math.sin(idx * 12.9898 + r.cx * 0.0137) * 43758.5453) % 1 + 1) % 1;
   const look = [LOOKS.indexOf(r.look), seed, r.storey, idx];
   const y0 = r.minH > 0 ? r.base + r.minH : r.base - 2.5;
@@ -154,6 +163,32 @@ function addRecord(B, r, idx) {
       pitchedRoof(B, poly[0], y1 + 0.02, r.roof, r.base, [life[0], life[1], life[2], y1 + rise], look, rise, r.look);
     } else {
       flatCap(B, poly, y1, r.roof === 'green' ? KIND.green : r.roof === 'solar' ? KIND.solar : KIND.flat, life, look);
+      // a parapet round the roof: the outer wall carried up, faced inside too
+      if (r.look !== 'house' && r.area > 60) {
+        const para = r.look === 'deck' ? 1.1 : 0.9;
+        const lifeP = [life[0], life[1], life[2], y1 + para];
+        poly.forEach((ring, k) => { walls(B, ring, k > 0, y1, y1 + para, r.base, lifeP, look); walls(B, ring, k === 0, y1, y1 + para, r.base, lifeP, look); });
+      }
+    }
+  }
+  // rooftop plant on the bigger flat roofs: air handlers, a stair or lift overrun
+  const flatRoof = !['hip', 'gable', 'pyramid'].includes(r.roof) && r.look !== 'house' && r.look !== 'deck' && r.roof !== 'green' && r.roof !== 'solar';
+  if (flatRoof && r.area > 300 && !r.partOf) {
+    const ring = r.polys[0][0], O = obb(ring);
+    let rs = Math.abs(Math.sin(idx * 78.233) * 43758.5453) % 1;
+    const rnd = () => (rs = (rs * 9301 + 0.49297) % 1);
+    let n = Math.min(6, 1 + Math.floor(r.area / 700));
+    const lookM = [LOOKS.indexOf('mech'), seed, 3, idx];
+    for (let k = 0; k < n * 3 && k < 18; k++) {
+      const w = 2.5 + rnd() * (k === 0 ? 6 : 3.5), d = 2 + rnd() * 3, h = k === 0 && r.levels >= 4 ? 3.2 : 1.4 + rnd() * 1.4;
+      const u = (rnd() * 2 - 1) * Math.max(0, O.L - w / 2 - 2.5), v = (rnd() * 2 - 1) * Math.max(0, O.W - d / 2 - 2.5);
+      const cx = O.cx + O.ex * u - O.ez * v, cz = O.cz + O.ez * u + O.ex * v;
+      const box = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([a, b]) => [cx + a * O.ex - b * O.ez, cz + a * O.ez + b * O.ex]);
+      if (!box.every(([x, z]) => inRingB(ring, x, z))) continue;
+      const lifeM = [life[0], life[1], life[2], y1 + h];
+      walls(B, box, false, y1, y1 + h, y1, lifeM, lookM);
+      flatCap(B, [box], y1 + h, KIND.flat, lifeM, lookM);
+      if (--n <= 0) break;
     }
   }
   // the Shop's tower, the twin of the Academic Building's (1888–1892)
@@ -204,10 +239,12 @@ export function buildBuildings(records) {
 }
 
 // ------------------------------------------------------------ material --
-export const BUILD = { uYear: { value: 2026 }, uSel: { value: -1 }, uDim: { value: 0 } };
+export const BUILD = { uYear: { value: 2026 }, uSel: { value: -1 }, uDim: { value: 0 }, uNight: { value: 0 } };
 
+// aLife.x < 0: no confirmed date, shown from |x| at once (no construction)
 const GROW = /* glsl */`
-  float gk = clamp((uYear - (aLife.x - 0.85)) / 0.85, 0.0, 1.0);
+  float gb = abs(aLife.x), gd = aLife.x < 0.0 ? 0.0005 : 0.85;
+  float gk = clamp((uYear - (gb - gd)) / gd, 0.0, 1.0);
   gk = min(gk, clamp((aLife.y - uYear) / 0.3, 0.0, 1.0));
   vK = gk;
   if (gk <= 0.0) transformed.y = aLife.z - 60.0;
@@ -231,110 +268,153 @@ function depthMaterial() {
 
 const FRAG = /* glsl */`
   vec3 S2L(vec3 c) { return pow(c, vec3(2.2)); }
-  float h11(float n) { return fract(sin(n) * 43758.5453); }
   float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-  // window mask on a wall: x metres along (len long), y metres up, storey st;
-  // bay width, window share of the bay, sill and head as shares of the storey
-  float winMask(float x, float len, float y, float H, float st, float bay, float ww, float s0, float s1, out vec2 cell, out float fade) {
-    float nb = max(1.0, floor(len / bay + 0.5));
-    float u = x / len * nb;
-    float bx = fract(u) - 0.5;
-    float fl = floor(y / st), fy = fract(y / st);
-    cell = vec2(floor(u), fl);
-    fade = smoothstep(0.3, 0.75, max(fwidth(u), fwidth(y / st)));
-    float m = step(abs(bx), ww * 0.5) * step(s0, fy) * step(fy, s1);
-    m *= step(0.7, y) * step(y, H - 0.9) * step(1.6, len);
-    m *= step(0.45, x) * step(x, len - 0.45);
-    return mix(m, ww * (s1 - s0) * step(1.6, len) * step(0.7, y) * step(y, H - 0.9), fade);
+`;
+
+// Facade parameters by style (index into LOOKS):
+//   wall colours (two, by the building's seed), trim, glass, bay width (m),
+//   window width (share of the bay), sill and head (share of the storey),
+//   frame width (m), and flags: brick texture, ribbon windows, curtain wall,
+//   double-hung sashes, stone sills and lintels, quoins.
+const STYLE = /* glsl */`
+  vec3 wallA, wallB, trimC, frameC, glassC;
+  float bay, ww, s0, s1, fw, brickT, ribbon, curtain, sash, stoneSill, quoin, groundShop;
+  void styleOf(int st) {
+    glassC = vec3(0.14, 0.18, 0.21); frameC = vec3(0.9, 0.9, 0.88); fw = 0.07;
+    ribbon = 0.0; curtain = 0.0; sash = 0.0; stoneSill = 0.0; quoin = 0.0; brickT = 0.0; groundShop = 0.0;
+    if (st == 0) { wallA = vec3(0.50, 0.22, 0.15); wallB = vec3(0.60, 0.30, 0.20); trimC = vec3(0.82, 0.80, 0.74); bay = 3.1; ww = 0.4; s0 = 0.2; s1 = 0.8; brickT = 1.0; sash = 1.0; stoneSill = 1.0; quoin = 1.0; }
+    else if (st == 1) { wallA = vec3(0.56, 0.28, 0.19); wallB = vec3(0.68, 0.40, 0.28); trimC = vec3(0.84, 0.81, 0.74); bay = 3.0; ww = 0.46; s0 = 0.26; s1 = 0.8; brickT = 1.0; sash = 1.0; stoneSill = 1.0; }
+    else if (st == 2) { wallA = vec3(0.70, 0.58, 0.43); wallB = vec3(0.80, 0.69, 0.54); trimC = vec3(0.82, 0.80, 0.76); frameC = vec3(0.55, 0.57, 0.58); bay = 1.6; ww = 0.92; s0 = 0.36; s1 = 0.84; ribbon = 1.0; brickT = 0.7; fw = 0.05; }
+    else if (st == 3) { wallA = vec3(0.62, 0.61, 0.58); wallB = vec3(0.74, 0.72, 0.68); trimC = vec3(0.78, 0.76, 0.72); frameC = vec3(0.32, 0.33, 0.34); bay = 1.7; ww = 0.62; s0 = 0.3; s1 = 0.86; fw = 0.05; }
+    else if (st == 4) { wallA = vec3(0.58, 0.34, 0.25); wallB = vec3(0.84, 0.83, 0.80); trimC = vec3(0.55, 0.57, 0.6); frameC = vec3(0.22, 0.23, 0.25); bay = 2.4; ww = 0.7; s0 = 0.16; s1 = 0.9; fw = 0.06; groundShop = 1.0; }
+    else if (st == 5) { wallA = vec3(0.56, 0.58, 0.6); wallB = vec3(0.62, 0.64, 0.66); trimC = vec3(0.62, 0.64, 0.66); frameC = vec3(0.5, 0.52, 0.55); glassC = vec3(0.16, 0.24, 0.29); bay = 1.5; ww = 1.0; s0 = 0.0; s1 = 1.0; curtain = 1.0; fw = 0.05; groundShop = 1.0; }
+    else if (st == 6) { wallA = vec3(0.9, 0.89, 0.85); wallB = vec3(0.6, 0.32, 0.23); trimC = vec3(0.94, 0.93, 0.9); bay = 3.6; ww = 0.3; s0 = 0.28; s1 = 0.78; sash = 1.0; fw = 0.08; }
+    else if (st == 7) { wallA = vec3(0.68, 0.67, 0.64); wallB = vec3(0.72, 0.71, 0.68); trimC = wallA; glassC = vec3(0.05, 0.05, 0.06); frameC = wallA; bay = 8.5; ww = 0.94; s0 = 0.32; s1 = 0.9; fw = 0.0; }
+    else if (st == 8) { wallA = vec3(0.70, 0.69, 0.66); wallB = vec3(0.60, 0.57, 0.52); trimC = wallA * 0.9; frameC = vec3(0.4); bay = 6.0; ww = 0.25; s0 = 0.55; s1 = 0.8; }
+    else { wallA = vec3(0.62, 0.63, 0.64); wallB = vec3(0.7, 0.71, 0.72); trimC = wallA; bay = 100.0; ww = 0.0; s0 = 0.0; s1 = 0.0; }
   }
 `;
 
 function buildingMaterial() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0.0 });
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, BUILD, { tBrick: { value: TEX.brick }, uNoise: { value: TEX.noise } });
+    Object.assign(sh.uniforms, BUILD, { tBrick: { value: TEX.gtbrick || TEX.brick }, uNoise: { value: TEX.noise } });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec4 aWall; attribute vec4 aLife; attribute vec4 aLook;
         uniform float uYear;
-        varying vec4 vWall; varying vec4 vLook; varying float vK; varying float vNew; varying float vH; varying vec3 vWP;`)
+        varying vec4 vWall; varying vec4 vLook; varying float vK; varying float vNew; varying float vH;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         ${GROW}
         vWall = aWall; vLook = aLook; vH = aLife.w - aLife.z;
-        vNew = (1.0 - clamp((uYear - aLife.x) / 1.0, 0.0, 1.0)) * step(0.999, gk);`)
-      .replace('#include <fog_vertex>', '#include <fog_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        vNew = aLife.x < 0.0 ? 0.0 : (1.0 - clamp((uYear - aLife.x) / 1.0, 0.0, 1.0)) * step(0.999, gk);`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform sampler2D tBrick, uNoise; uniform float uSel, uYear, uDim;
-        varying vec4 vWall; varying vec4 vLook; varying float vK; varying float vNew; varying float vH; varying vec3 vWP;
+        uniform sampler2D tBrick, uNoise; uniform float uSel, uYear, uDim, uNight;
+        varying vec4 vWall; varying vec4 vLook; varying float vK; varying float vNew; varying float vH;
         float gGlass = 0.0; float gRough = 0.86; vec3 gEmis = vec3(0.0);
-        ${FRAG}`)
+        ${FRAG}
+        ${STYLE}`)
       .replace('void main() {', 'void main() {\n  if (vK <= 0.0) discard;')
       .replace('#include <map_fragment>', `#include <map_fragment>
         {
           int st = int(vLook.x + 0.5);
+          styleOf(st);
           float seed = vLook.y, storey = vLook.z;
           float kind = vWall.w;
           float x = vWall.x, y = vWall.y, len = vWall.z;
           float H = vH;
           vec3 col = vec3(0.7);
-          vec3 wallC, trimC, glassC = S2L(vec3(0.16, 0.2, 0.23));
-          float bay = 3.0, ww = 0.42, s0 = 0.28, s1 = 0.82, brickTex = 0.0, ribbon = 0.0, mull = 0.0;
-          if (st == 0) { wallC = S2L(mix(vec3(0.50, 0.22, 0.15), vec3(0.60, 0.30, 0.20), seed)); trimC = S2L(vec3(0.86, 0.83, 0.76)); bay = 3.1; ww = 0.4; s0 = 0.22; s1 = 0.8; brickTex = 1.0; }
-          else if (st == 1) { wallC = S2L(mix(vec3(0.58, 0.29, 0.19), vec3(0.68, 0.39, 0.27), seed)); trimC = S2L(vec3(0.84, 0.81, 0.74)); bay = 3.0; ww = 0.46; s0 = 0.27; s1 = 0.8; brickTex = 1.0; }
-          else if (st == 2) { wallC = S2L(mix(vec3(0.72, 0.6, 0.45), vec3(0.8, 0.69, 0.54), seed)); trimC = S2L(vec3(0.82, 0.8, 0.76)); bay = 1.6; ww = 0.9; s0 = 0.36; s1 = 0.82; ribbon = 1.0; brickTex = 0.7; }
-          else if (st == 3) { wallC = S2L(mix(vec3(0.64, 0.63, 0.6), vec3(0.75, 0.73, 0.69), seed)); trimC = wallC * 1.1; bay = 1.7; ww = 0.62; s0 = 0.3; s1 = 0.86; }
-          else if (st == 4) { wallC = S2L(seed < 0.45 ? mix(vec3(0.55, 0.32, 0.24), vec3(0.62, 0.38, 0.28), seed * 2.0) : mix(vec3(0.78, 0.77, 0.74), vec3(0.86, 0.85, 0.82), seed)); trimC = S2L(vec3(0.55, 0.57, 0.6)); bay = 2.4; ww = 0.7; s0 = 0.16; s1 = 0.9; brickTex = step(seed, 0.45); }
-          else if (st == 5) { wallC = S2L(vec3(0.58, 0.6, 0.62)); trimC = S2L(vec3(0.62, 0.64, 0.66)); glassC = S2L(mix(vec3(0.17, 0.26, 0.31), vec3(0.26, 0.33, 0.37), seed)); bay = 1.5; ww = 0.9; s0 = 0.14; s1 = 0.97; mull = 1.0; }
-          else if (st == 6) {
-            float k = floor(seed * 6.0);
-            vec3 c = k < 1.0 ? vec3(0.9, 0.89, 0.85) : k < 2.0 ? vec3(0.83, 0.78, 0.68) : k < 3.0 ? vec3(0.68, 0.7, 0.7) : k < 4.0 ? vec3(0.6, 0.32, 0.23) : k < 5.0 ? vec3(0.88, 0.84, 0.7) : vec3(0.74, 0.8, 0.82);
-            wallC = S2L(c); trimC = S2L(vec3(0.93, 0.92, 0.9)); bay = 3.6; ww = 0.32; s0 = 0.3; s1 = 0.78; brickTex = step(3.0, k) * step(k, 3.5);
-          }
-          else if (st == 7) { wallC = S2L(vec3(0.68, 0.67, 0.64)); trimC = wallC; bay = 8.5; ww = 0.93; s0 = 0.3; s1 = 0.9; glassC = S2L(vec3(0.06, 0.06, 0.07)); }
-          else { wallC = S2L(mix(vec3(0.7, 0.69, 0.66), vec3(0.62, 0.58, 0.52), seed)); trimC = wallC * 0.9; bay = 6.0; ww = 0.25; s0 = 0.55; s1 = 0.8; }
-
+          vec3 ws = mix(wallA, wallB, seed);
+          if (st == 4) ws = seed < 0.45 ? wallA * mix(1.0, 1.12, seed * 2.0) : wallB * mix(0.94, 1.0, seed);
+          if (st == 6) ws = seed < 0.2 ? wallB : mix(wallA, vec3(0.83, 0.78, 0.68), fract(seed * 3.7));
+          vec3 wallC = S2L(ws);
+          if (st == 4 && seed < 0.45) brickT = 1.0;
+          vec3 trim = S2L(trimC), frame = S2L(frameC), glass = S2L(glassC);
           if (kind < 0.5) {
             // ------------------------------------------------ walls
-            vec2 cell; float fade;
-            float w = winMask(x, len, y, H, storey, bay, ww, s0, s1, cell, fade);
-            if (ribbon > 0.5) {
-              float mu = fract(x / 1.6);
-              w *= mix(1.0 - step(0.94, mu) * 0.8, 1.0, fade);
+            float nb = max(1.0, floor(len / bay + 0.5));
+            float bayW = len / nb;
+            float u = x / bayW;
+            float lx = (fract(u) - 0.5) * bayW;                 // metres from the bay's centre
+            float fl = floor(y / storey), fy = fract(y / storey);
+            float shop = groundShop * step(fl, 0.5);
+            float a0 = mix(s0, 0.06, shop), a1 = mix(s1, 0.92, shop);
+            float winW = (curtain > 0.5 ? bayW : ww * bayW), winH = (a1 - a0) * storey;
+            float ly = (fy - a0) * storey;                        // metres above the sill
+            float fade = smoothstep(0.25, 0.7, max(fwidth(u), fwidth(y / storey)));
+            float ok = step(0.7, y) * step(y, H - 0.9) * step(1.6, len) * step(0.45, x) * step(x, len - 0.45) * step(0.01, ww);
+            // antialiased edges: everything is measured in metres and smoothed over a pixel
+            float ax = max(fwidth(lx), 1e-4), ay = max(fwidth(ly), 1e-4);
+            float inX = 1.0 - smoothstep(winW * 0.5 - ax, winW * 0.5 + ax, abs(lx));
+            float inY = smoothstep(-ay, ay, ly) * (1.0 - smoothstep(winH - ay, winH + ay, ly));
+            float inside = inX * inY * ok;
+            float inner = (1.0 - smoothstep(winW * 0.5 - fw - ax, winW * 0.5 - fw + ax, abs(lx))) * smoothstep(fw - ay, fw + ay, ly) * (1.0 - smoothstep(winH - fw - ay, winH - fw + ay, ly));
+            float fr = inside * (1.0 - inner) * step(0.001, fw);
+            float bar = 0.0;
+            if (sash > 0.5) bar = 1.0 - smoothstep(0.035 - ay, 0.035 + ay, abs(ly - winH * 0.52));
+            if (ribbon > 0.5) { float d = abs(fract(x / 1.6) - 0.5) * 1.6; bar = smoothstep(0.75 - ax, 0.75 + ax, d); }
+            if (curtain > 0.5) {
+              float vx = smoothstep(bayW * 0.5 - 0.05 - ax, bayW * 0.5 - 0.05 + ax, abs(lx));
+              float hy = 1.0 - smoothstep(0.12 * storey - ay, 0.12 * storey + ay, fy * storey);
+              bar = max(vx, hy);
             }
-            if (mull > 0.5) {
-              float mu = fract(x / bay), fy = fract(y / storey);
-              float frame = max(step(0.95, mu), step(fy, 0.14) * 1.0);
-              w = mix(w * (1.0 - frame), w, fade);
-            }
-            // brick close up
+            bar *= inside;
+            // thin lines vanish into the average at a distance instead of shimmering
+            float thin = 1.0 - smoothstep(0.02, 0.06, max(ax, ay));
+            fr *= thin; bar *= mix(1.0, thin, step(curtain, 0.5));
+            vec2 cell = vec2(floor(u), fl);
+            float var = h21(cell + seed * 31.0);
+            // glass: dark interior, sky reflected toward the top, blinds in some
+            vec3 g = glass * mix(0.7, 1.3, var);
+            g = mix(g, S2L(vec3(0.62, 0.7, 0.76)), clamp(ly / max(winH, 0.1), 0.0, 1.0) * 0.32 * (0.6 + var * 0.4));
+            float blind = step(0.72, var) * step(winH * (0.55 + var * 0.3), ly);
+            g = mix(g, S2L(vec3(0.78, 0.74, 0.66)) * 0.8, blind * 0.85 * (1.0 - curtain));
+            // reveal: the top and one side of the opening in shadow
+            float reveal = smoothstep(winH - 0.3, winH, ly) * 0.55 + smoothstep(winW * 0.5 - 0.15, winW * 0.5, lx) * 0.25;
+            g *= 1.0 - reveal * (1.0 - curtain);
+            // the wall: brick close up, weathering, sills and lintels, quoins, plinth, coping
             float bt = 1.0;
-            if (brickTex > 0.0) {
-              vec3 b = texture2D(tBrick, vec2(x, y) / 1.8).rgb;
-              float l = dot(b, vec3(0.33));
-              float f2 = 1.0 - smoothstep(0.02, 0.12, fwidth(x));
-              bt = mix(1.0, mix(0.78, 1.2, l * 1.4), f2 * brickTex);
+            if (brickT > 0.0) {
+              vec3 b = texture2D(tBrick, vec2(x / 1.704, y / 0.804)).rgb;
+              float l = dot(b, vec3(0.3, 0.55, 0.15));
+              float near = 1.0 - smoothstep(0.015, 0.09, fwidth(x));
+              bt = mix(1.0, l * 2.6, near * brickT);
             }
             vec4 nz = texture2D(uNoise, vec2(x * 0.03 + seed * 7.0, y * 0.05));
             vec3 wc = wallC * bt * mix(0.9, 1.08, nz.r);
-            // plinth, parapet, string courses on the old buildings
-            float plinth = step(y, 0.6);
-            float para = step(H - 0.75, y);
-            float course = st == 0 ? step(fract(y / storey), 0.06) * step(0.6, y) : 0.0;
-            col = mix(wc, trimC, max(para, course) * 0.85);
-            col = mix(col, wc * 0.72, plinth);
-            // window: glass, with a little variety from blinds and lights
-            float var = h21(cell + seed * 31.0);
-            vec3 g = glassC * mix(0.75, 1.35, var);
-            col = mix(col, g, w);
-            gGlass = w * (st == 7 ? 0.0 : 1.0);
-            // grime toward the ground, sun-bleaching on top
-            col *= mix(0.86, 1.0, smoothstep(0.0, 6.0, y));
+            if (st == 3) wc *= 1.0 - 0.18 * (step(0.97, fract(y / storey)) + step(0.985, fract(x / 3.0))) * (1.0 - fade);   // panel joints
+            if (st == 8) wc *= 1.0 - 0.12 * step(0.8, fract(x / 0.9)) * (1.0 - fade);                                        // ribbed metal
+            float sill = stoneSill * ok * step(abs(lx), winW * 0.5 + 0.1) * step(-0.14, ly) * step(ly, 0.0);
+            float lintel = stoneSill * ok * step(abs(lx), winW * 0.5 + 0.14) * step(winH, ly) * step(ly, winH + 0.24);
+            float qn = quoin * (step(x, 0.62) + step(len - 0.62, x)) * step(0.5, fract(y / 0.7)) * step(0.6, y);
+            float plinth = step(y, 0.7);
+            float coping = step(H - 0.35, y);
+            float course = quoin * step(fract(y / storey), 0.05) * step(0.7, y);
+            col = wc;
+            col = mix(col, trim, max(max(sill, lintel), max(qn * 0.9, max(coping, course * 0.8))));
+            col = mix(col, wc * 0.7, plinth);
+            // grime toward the ground
+            col *= mix(0.84, 1.0, smoothstep(0.0, 5.0, y));
+            // put the window in
+            vec3 win = mix(g, frame, max(fr, bar));
+            float cover = ww * (a1 - a0) * ok;
+            vec3 avgWin = mix(glass * 1.05, frame, 0.18);
+            col = mix(col, win, inside * (1.0 - fade));
+            col = mix(col, mix(col, avgWin, cover), fade);
+            gGlass = inside * (1.0 - max(fr, bar)) * (1.0 - blind) * (1.0 - fade) + cover * fade * 0.8;
+            if (st == 7) gGlass = 0.0;
+            // lights on at night: a share of the rooms
+            float lit = step(var, 0.38 + 0.2 * seed) * uNight * (st == 7 ? 0.25 : 1.0);
+            gEmis += S2L(vec3(1.0, 0.76, 0.5)) * 1.1 * lit * mix(inside * (1.0 - max(fr, bar)), cover * 0.55, fade);
           } else if (kind < 1.5 || kind > 3.5) {
-            // ------------------------------------------------ flat roofs
+            // ------------------------------------------------ flat roofs: membrane, gravel, green or solar
             vec4 nz = texture2D(uNoise, vWall.xy / 23.0);
             vec4 nz2 = texture2D(uNoise, vWall.xy / 4.0);
-            vec3 r = (st == 3 || st == 4 || st == 5) ? mix(vec3(0.62), vec3(0.78), nz.g) : (st == 7 ? vec3(0.52, 0.51, 0.5) : mix(vec3(0.33, 0.32, 0.31), vec3(0.44, 0.43, 0.41), nz.g));
+            bool light = (st == 3 || st == 4 || st == 5 || st == 9);
+            vec3 r = light ? mix(vec3(0.6), vec3(0.76), nz.g) : (st == 7 ? vec3(0.5, 0.49, 0.48) : mix(vec3(0.32, 0.31, 0.3), vec3(0.44, 0.43, 0.41), nz.g));
+            float seam = (1.0 - smoothstep(0.03, 0.15, fwidth(vWall.x / 1.5))) * step(0.96, fract(vWall.x / 1.5));
+            r *= 1.0 - seam * 0.12 * (light ? 1.0 : 0.0);
             if (kind > 3.5 && kind < 4.5) r = mix(vec3(0.17, 0.27, 0.1), vec3(0.3, 0.38, 0.16), nz2.r);
             if (kind > 4.5) {
               vec2 q = fract(vWall.xy / vec2(1.7, 1.05));
@@ -347,19 +427,19 @@ function buildingMaterial() {
           } else if (kind < 2.5) {
             // ------------------------------------------------ pitched roofs: slate or shingles
             vec4 nz = texture2D(uNoise, vWall.xy / 9.0);
-            float rows = step(0.85, fract(vWall.z / 0.32));
+            float rows = step(0.85, fract(vWall.z / 0.3));
             vec3 r = st == 6 ? mix(vec3(0.2, 0.19, 0.18), vec3(0.34, 0.25, 0.2), seed) : mix(vec3(0.2, 0.21, 0.23), vec3(0.27, 0.28, 0.3), nz.r);
-            r *= 1.0 - rows * 0.25 * (1.0 - smoothstep(0.05, 0.2, fwidth(vWall.z / 0.32)));
+            r *= 1.0 - rows * 0.28 * (1.0 - smoothstep(0.05, 0.2, fwidth(vWall.z / 0.3)));
             col = r * mix(0.85, 1.1, nz.g);
-            gRough = 0.7;
+            gRough = 0.72;
           } else {
             col = vec3(0.12);
           }
           // under construction: the bare frame and floor slabs
           if (vK < 0.999) {
             float slab = step(fract(y / storey), 0.14);
-            vec3 frame = mix(vec3(0.32, 0.31, 0.3), vec3(0.62, 0.6, 0.56), slab);
-            col = mix(frame, col, smoothstep(0.75, 0.98, vK));
+            vec3 frm = mix(vec3(0.32, 0.31, 0.3), vec3(0.62, 0.6, 0.56), slab);
+            col = mix(frm, col, smoothstep(0.75, 0.98, vK));
             gGlass *= smoothstep(0.85, 1.0, vK);
             gEmis += vec3(0.9, 0.55, 0.2) * 0.25 * step(H * 0.97 - 0.6, y);
           }
@@ -370,12 +450,63 @@ function buildingMaterial() {
           diffuseColor.rgb = col;
         }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor = mix(gRough, 0.06, gGlass);`)
+        roughnessFactor = mix(gRough, 0.05, gGlass);`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
-        metalnessFactor = mix(0.0, 0.5, gGlass);`)
+        metalnessFactor = mix(0.0, 0.55, gGlass);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += gEmis;`);
   };
-  m.customProgramCacheKey = () => 'gt-buildings-1';
+  m.customProgramCacheKey = () => 'gt-buildings-2';
   return m;
+}
+
+// ---------------------------------------------------- contact shading --
+// A soft dark band on the ground round each building's foot, on the
+// building's own dates (the ground does not know which buildings stand).
+export function buildSkirts(records, terrain) {
+  const pos = [], life = [], alpha = [];
+  const W = 2.6;
+  for (const r of records) {
+    if (r.hidden || r.minH > 0.5 || r.look === 'deck' && r.minH > 0) continue;
+    const L = [r.undated ? -r.built : r.built, r.gone, r.base, r.base + r.h];
+    for (const poly of r.polys) {
+      const ring = poly[0];
+      const o = ringOrientation(ring);
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i], b = ring[(i + 1) % ring.length];
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (len < 0.3) continue;
+        const nx = ((b[1] - a[1]) / len) * o, nz = (-(b[0] - a[0]) / len) * o;
+        const steps = Math.max(1, Math.ceil(len / 6));
+        for (let k = 0; k < steps; k++) {
+          const t0 = k / steps, t1 = (k + 1) / steps;
+          const p0 = [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0], p1 = [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1];
+          const q0 = [p0[0] + nx * W, p0[1] + nz * W], q1 = [p1[0] + nx * W, p1[1] + nz * W];
+          const Y = (p) => terrain.heightAt(p[0], p[1]) + 0.05;
+          const v = [[p0, 1], [p1, 1], [q1, 0], [p0, 1], [q1, 0], [q0, 0]];
+          for (const [p, al] of v) { pos.push(p[0], Y(p), p[1]); life.push(...L); alpha.push(al); }
+        }
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aLife', new THREE.Float32BufferAttribute(life, 4));
+  g.setAttribute('aA', new THREE.Float32BufferAttribute(alpha, 1));
+  const m = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uYear = BUILD.uYear;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec4 aLife; attribute float aA; uniform float uYear; varying float vK; varying float vA;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  float gb = abs(aLife.x), gd = aLife.x < 0.0 ? 0.0005 : 0.85;\n  float gk = clamp((uYear - (gb - gd)) / gd, 0.0, 1.0);\n  gk = min(gk, clamp((aLife.y - uYear) / 0.3, 0.0, 1.0));\n  vK = gk; vA = aA;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vK; varying float vA;')
+      .replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\n  diffuseColor.a = 0.42 * vA * vA * vK;');
+  };
+  m.customProgramCacheKey = () => 'gt-skirt';
+  const mesh = new THREE.Mesh(g, m);
+  mesh.renderOrder = 1;
+  mesh.frustumCulled = false;
+  mesh.name = 'contact-shadows';
+  return mesh;
 }

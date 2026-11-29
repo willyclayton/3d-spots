@@ -30,7 +30,7 @@ export class Terrain {
   heightAt(x, z) { return this.hf.at(x, z); }
 
   build(quality = 'high') {
-    const fine = quality === 'low' ? 9 : quality === 'medium' ? 6.5 : 5;
+    const fine = quality === 'low' ? 10 : quality === 'medium' ? 8 : 6;     // the elevation model is 8 m
     const xs = gridLines(-2150, 1850, LAND.x0, LAND.x0 + LAND.size, fine);
     const zs = gridLines(-2350, 1650, LAND.z0, LAND.z0 + LAND.size, fine);
     const h = (x, z) => this.heightAt(x, z);
@@ -40,11 +40,11 @@ export class Terrain {
   }
 
   // the land-cover maps: (road, lawn, paving) and (water, track, freeway)
-  paint(osm, quality = 'high') {
-    const N = quality === 'low' ? 1024 : quality === 'medium' ? 1536 : 2048;
+  paint(osm, quality = 'high', nearYear = () => 1945) {
+    const N = quality === 'low' ? 2048 : 4096;
     const k = N / LAND.size, S = osm.scale;
     const mk = () => { const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, N, N); return [c, g]; };
-    const [c1, g1] = mk(), [c2, g2] = mk();
+    const [c1, g1] = mk(), [c2, g2] = mk(), [c3, g3] = mk();
     const P = ([x, z]) => [(x / S - LAND.x0) * k, (z / S - LAND.z0) * k];
     const fillPoly = (g, poly, style) => {
       g.fillStyle = style; g.beginPath();
@@ -54,7 +54,16 @@ export class Terrain {
     const A = { grass: [g1, '#00ff00'], wood: [g1, '#00ff00'], shrub: [g1, '#00ff00'], pitch: [g1, '#00ff00'], turf: [g1, '#00ff00'], parking: [g1, '#960000'],
       plaza: [g1, '#0000ff'], court: [g1, '#0000ff'], pool: [g2, '#ff0000'], water: [g2, '#ff0000'], track: [g2, '#00ff00'] };
     for (const c of ['grass', 'wood', 'shrub', 'parking', 'plaza', 'pitch', 'turf', 'court', 'track', 'water', 'pool']) {
-      for (const a of osm.areas) if (a.c === c) { const [g, s] = A[c]; fillPoly(g, a.p, s); }
+      for (const a of osm.areas) if (a.c === c) {
+        const [g, s] = A[c]; fillPoly(g, a.p, s);
+        if (c === 'parking') {
+          // when the lot is paved: with the first dated building near it (not before 1945)
+          const ring = a.p[0]; let cx = 0, cz = 0; for (const [x, z] of ring) { cx += x / S / ring.length; cz += z / S / ring.length; }
+          const y = Math.max(1945, nearYear(cx, cz, 60));
+          const v = Math.round(Math.min(1, (y - 1880) / 150) * 255);
+          fillPoly(g3, a.p, `rgb(${v},${v},${v})`);
+        }
+      }
     }
     // football field markings
     const field = osm.areas.find((a) => a.name && /Grant Field/.test(a.name));
@@ -73,31 +82,33 @@ export class Terrain {
       for (const u of [-54.86, -45.72, 45.72, 54.86]) { g1.beginPath(); g1.moveTo(...at(u, -half)); g1.lineTo(...at(u, half)); g1.stroke(); }
       this.field = O;
     }
-    // streets and paths, narrow first so the streets win
+    // the streets themselves are geometry (roads.js); the map keeps a soft
+    // verge under them, and the freeway's footprint (red clay before 1951)
     g1.lineCap = g2.lineCap = 'round'; g1.lineJoin = g2.lineJoin = 'round';
     for (const cls of ORDER) {
       const w = ROADW[cls];
+      if (['footway', 'path', 'cycleway', 'steps', 'pedestrian', 'track'].includes(cls)) continue;
       for (const r of osm.roads) {
         if (r.c !== cls || r.tunnel) continue;
         const g = cls.startsWith('motorway') ? g2 : g1;
-        g.strokeStyle = cls.startsWith('motorway') ? '#0000ff' : ['footway', 'path', 'cycleway', 'steps', 'pedestrian'].includes(cls) ? '#0000ff' : '#ff0000';
-        g.lineWidth = Math.max(1, w * k * (r.lanes && !cls.startsWith('motorway') ? Math.min(1.6, Math.max(0.8, r.lanes / 2.2)) : 1));
+        g.strokeStyle = cls.startsWith('motorway') ? '#0000ff' : '#ff0000';
+        g.lineWidth = Math.max(1, (w + 1.5) * k);
         g.beginPath();
         r.p.forEach((p, i) => { const [u, v] = P(p); if (i) g.lineTo(u, v); else g.moveTo(u, v); });
         g.stroke();
       }
     }
-    const tex = (c) => { const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t; };
-    this.land1 = tex(c1); this.land2 = tex(c2);
+    const tex = (c) => { const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t; };
+    this.land1 = tex(c1); this.land2 = tex(c2); this.land3 = tex(c3);
     return { land1: this.land1, land2: this.land2 };
   }
 
   material() {
     const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96 });
     const U = {
-      uNoise: { value: TEX.noise }, tLand1: { value: this.land1 }, tLand2: { value: this.land2 },
+      uNoise: { value: TEX.noise }, tLand1: { value: this.land1 }, tLand2: { value: this.land2 }, tLand3: { value: this.land3 }, tLeaf: { value: this.leafTex || null },
       uLand: { value: new THREE.Vector3(LAND.x0, LAND.z0, LAND.size) }, uYear: BUILD.uYear,
-      tGrass: { value: TEX.grass }, tGrassN: { value: TEX.grassN }, tSoil: { value: TEX.soil }, tSoilN: { value: TEX.soilN },
+      tGrass: { value: TEX.lawn || TEX.grass }, tGrassN: { value: TEX.lawnN || TEX.grassN }, tSoil: { value: TEX.soil }, tSoilN: { value: TEX.soilN },
       tCob: { value: TEX.cobble }, tCobN: { value: TEX.cobbleN }, tAsph: { value: TEX.asphalt },
     };
     this.uniforms = U;
@@ -109,7 +120,7 @@ export class Terrain {
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
           varying vec3 vWPos; varying vec3 vWNrm;
-          uniform sampler2D uNoise, tLand1, tLand2, tGrass, tGrassN, tSoil, tSoilN, tCob, tCobN, tAsph;
+          uniform sampler2D uNoise, tLand1, tLand2, tLand3, tLeaf, tGrass, tGrassN, tSoil, tSoilN, tCob, tCobN, tAsph;
           uniform vec3 uLand; uniform float uYear;
           float wGrass, wRoad, wPave, wSoil;`)
         .replace('#include <map_fragment>', ALBEDO)
@@ -127,14 +138,15 @@ const ALBEDO = /* glsl */`
   float inside = step(0.0, luv.x) * step(luv.x, 1.0) * step(0.0, luv.y) * step(luv.y, 1.0);
   L1 *= inside; L2 *= inside;
   vec4 nz = texture2D(uNoise, wp / 300.0), nz2 = texture2D(uNoise, wp / 41.0 + 0.37), nz3 = texture2D(uNoise, wp / 7.0);
-  vec3 grass = mix(texture2D(tGrass, wp / 4.0).rgb, texture2D(tGrass, wp / 15.0).rgb, 0.5) * vec3(0.92, 1.0, 0.86);
+  vec3 grass = mix(texture2D(tGrass, wp / 3.0).rgb, texture2D(tGrass, wp / 11.0).rgb, 0.35) * vec3(0.95, 1.0, 0.9) * 1.05;
   vec3 soil = mix(texture2D(tSoil, wp / 3.0).rgb, texture2D(tSoil, wp / 12.0).rgb, 0.4) * vec3(1.08, 0.86, 0.72);   // Georgia red clay
   vec3 asph = texture2D(tAsph, wp / 6.0).rgb * 1.45 * mix(0.85, 1.08, nz2.r);
   vec3 pave = mix(texture2D(tCob, wp / 1.6).rgb * 1.7, vec3(0.72, 0.7, 0.66), 0.55);
   // the year decides what the streets and lots are made of
   float paved = smoothstep(1912.0, 1932.0, uYear);
-  float lots = smoothstep(1938.0, 1952.0, uYear);
-  float fwy = L2.b * smoothstep(1953.0, 1956.0, uYear);
+  float lotYear = 1880.0 + texture2D(tLand3, luv).r * 150.0;
+  float lots = step(lotYear, uYear);
+  float fwy = L2.b * step(1951.0, uYear);
   float road = smoothstep(0.78, 0.95, L1.r);
   float park = smoothstep(0.3, 0.5, L1.r) * (1.0 - road);
   wRoad = max(max(road * paved, park * lots), fwy);
@@ -157,9 +169,12 @@ const ALBEDO = /* glsl */`
   vec2 dd = max(vec2(-1420.0, -1345.0) - wp, wp - vec2(945.0, 495.0));
   float beyond = smoothstep(-60.0, 40.0, max(dd.x, dd.y));
   vec4 nzc = texture2D(uNoise, wp / 90.0), nzd = texture2D(uNoise, wp / 23.0 + 0.5);
-  vec3 canopy = mix(vec3(0.16, 0.22, 0.1), vec3(0.3, 0.36, 0.17), nzc.g * 0.7 + nzd.r * 0.3);
-  canopy = mix(canopy, vec3(0.5, 0.49, 0.47), smoothstep(0.62, 0.7, nzd.g) * 0.7);
-  canopy = mix(canopy, asph * 0.9, smoothstep(0.47, 0.5, abs(fract(wp.x / 160.0) - 0.5)) * 0.6 + smoothstep(0.47, 0.5, abs(fract(wp.y / 140.0) - 0.5)) * 0.6);
+  // seen from above, a forest of crowns: clumps of light and shade at tree scale, darker gaps
+  vec4 nzt = texture2D(uNoise, wp / 14.0), nzs = texture2D(uNoise, wp / 5.5 + 0.21);
+  float crowns = smoothstep(0.35, 0.75, nzt.r * 0.6 + nzs.g * 0.55);
+  vec3 canopy = mix(vec3(0.07, 0.1, 0.05), vec3(0.2, 0.27, 0.11), crowns) * mix(0.75, 1.2, nzc.g);
+  canopy = mix(canopy, vec3(0.26, 0.27, 0.14), smoothstep(0.62, 0.8, nzc.b) * 0.5);                 // pines and lawns
+  canopy = mix(canopy, vec3(0.46, 0.45, 0.43), smoothstep(0.66, 0.72, nzd.g) * 0.6);                 // roofs through the trees
   col = mix(col, canopy, beyond);
   wGrass = mix(wGrass, 0.0, beyond); wRoad = mix(wRoad, 0.0, beyond); wPave = mix(wPave, 0.0, beyond);
   col *= mix(0.9, 1.06, nz.b) * 1.12;
@@ -169,7 +184,7 @@ const ALBEDO = /* glsl */`
 const NORMAL = /* glsl */`
   {
     vec2 wp2 = vWPos.xz;
-    vec3 nG = texture2D(tGrassN, wp2 / 4.0).xyz * 2.0 - 1.0;
+    vec3 nG = texture2D(tGrassN, wp2 / 3.0).xyz * 2.0 - 1.0;
     vec3 nS = texture2D(tSoilN, wp2 / 3.0).xyz * 2.0 - 1.0;
     vec3 nC = texture2D(tCobN, wp2 / 1.6).xyz * 2.0 - 1.0;
     vec3 tn = mix(nS, nG, clamp(wGrass + (1.0 - wSoil) * 0.0, 0.0, 1.0));

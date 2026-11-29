@@ -203,12 +203,13 @@ the city of 100 CE are reconstructions, not surveys.
 
 The Georgia Tech campus in Atlanta in any year from the charter of 1885 to today:
 
-- **Every building on the map, dated.** 1,160 footprints with their heights and building parts
-  come from OpenStreetMap (`tools/gen_osm.py gatech`, written to `gatech/data/osm.json`); a history
-  table (`gatech/js/data/history.js`) gives each Georgia Tech building, by its building number or
-  name, the year it was completed, its storeys and facade style, and a line of history. Years that
-  are estimates are marked as such and shown as "about". Buildings off campus are dated where the
-  map data or records give a year, otherwise estimated from their type.
+- **Only confirmed dates.** 1,160 footprints with their heights and building parts come from
+  OpenStreetMap (`tools/gen_osm.py gatech`, written to `gatech/data/osm.json`); a history table
+  (`gatech/js/data/history.js`) gives Georgia Tech's buildings, by building number or name, the
+  year they were completed **and the source of that year**, their facade style and a line of
+  history. A building with no confirmed year appears only in today's view and its card says so;
+  walks and car parks come with the dated buildings around them. See
+  [docs/campus-history-playbook.md](docs/campus-history-playbook.md) for why and how.
 - **Lost buildings**: the Shop of 1888 with the twin of Tech Tower's spire (burned 1892), its
   successor (demolished 1968), Knowles Dormitory (1897–1992), the Naval Armory (1934–1980), the
   Heisman Gymnasium, the Hightower Textile Building (1949–2002, now Tech Green), the Neely Nuclear
@@ -222,15 +223,22 @@ The Georgia Tech campus in Atlanta in any year from the charter of 1885 to today
   down that year. Buildings rise through the year before completion (frame and floor slabs, then
   the facade), glow briefly when new and sink away when demolished. URL: `?year=1950`, `?play=1`;
   keys P / Space, [ and ].
-- **Drawn in the shader** (`buildings.js`): every footprint extruded on one mesh, with windows by
-  storey and bay fitted to each wall, trim, plinth and parapet and brick close up, by style (the
-  Victorian red brick of the Hill, 1920s–40s brick, mid-century buff brick with ribbon windows,
-  concrete, late-century brick, glass curtain walls, houses, parking decks, sheds); hipped,
-  gabled and pyramid roofs, gravel, membrane, green (Clough) and solar (Kendeda) roofs.
-- **Landmarks** (`landmarks.js`): Grant Field's stands as they were added (1913, 1919, 1925, the
-  upper decks, the north end of 1985 and its upper deck of 2003), Tech Tower's TECH signs from
-  1922, lit at dusk, the Coliseum's ribbed dome (1956), the Kessler Campanile (1996), the Holland
-  plant's chimney.
+- **Drawn in the shader** (`buildings.js`): every footprint extruded on one mesh, with windows
+  fitted to each wall in whole bays (frames, sashes, mullions, stone sills and lintels, reveals,
+  sky reflections, blinds, rooms lit at dusk), quoins and string courses on the old brick, American
+  running-bond brick at true scale, by style (the Victorian red brick of the Hill, 1920s–40s brick,
+  mid-century buff brick with ribbon windows, concrete, late-century brick, glass curtain walls,
+  houses, parking decks, sheds); parapets and rooftop plant; hipped, gabled and pyramid roofs,
+  membrane, green (Clough) and solar (Kendeda) roofs; soft contact shading at each building's foot.
+- **Streets as geometry** (`roads.js`): asphalt with gutters, double yellow and white lines, dashed
+  lanes and zebra crosswalks (after 1950), sidewalks with their joints and steps, laid on the
+  terrain so they stay sharp close up; parked cars in the lots (`cars.js`); leaf-canopy trees
+  (oaks, loblolly pines, small flowering trees) in `trees.js`.
+- **Landmarks** (`landmarks.js`): Grant Field's stands as they were added and removed (west 1913,
+  south 1925–1985, steel north stands 1958–1995, east upper deck 1962, west upper deck 1967, the
+  two-deck north stands and south seats of 2003), Tech Tower's TECH signs (1918, one word across
+  each face, lit at dusk), the Coliseum's ribbed dome (1956), the Kessler Campanile (1996: an
+  80-ft spiralling obelisk in a fountain and tiered lawn), the Holland plant's chimney.
 - **The ground** (`ground.js`): the SRTM elevation model under a land-cover map painted from the
   streets, paths, lawns, car parks and pitches; the streets are dirt until the 1920s, car parks
   are yards until the 1940s, walks spread after the war and the Downtown Connector cuts through
@@ -241,10 +249,11 @@ The Georgia Tech campus in Atlanta in any year from the charter of 1885 to today
   stand in the year on the clock. A guided tour of 15 stops runs the clock from 1885 to today.
 
 Accuracy: footprints, heights and streets are today's (OpenStreetMap). Construction years come
-from the National Register nomination of the historic district, Georgia Tech Housing, the
-Archives, the Institute's news office and athletics department and the campus preservation plans;
-many others are estimates and say so. The lost buildings' sizes and exact positions, the order in
-which Grant Field's side stands grew, and Techwood Homes' layout are approximate.
+from the National Register nomination of the historic district, the 2009 campus preservation plan,
+Georgia Tech Housing, the Archives, the Institute's news office and athletics department, the
+Alumni Association and the Technique; each card names its source. About a thousand buildings
+(mostly off campus) have no confirmed year yet and appear only today. The lost buildings' sizes
+and exact positions, the east stands' first year and Techwood Homes' layout are approximate.
 
 ## Code
 
@@ -309,7 +318,10 @@ gatech/js/catalog.js       map footprints + history -> dated building records (p
 gatech/js/buildings.js     all buildings on one mesh, drawn by the clock; facades by style in the shader
 gatech/js/ground.js        terrain and the painted land cover (streets, paths, lawns) by year
 gatech/js/landmarks.js     Grant Field's stands, the TECH signs, the Coliseum dome, the Campanile
-gatech/js/trees.js, clock.js, tour.js   trees; the year clock and its dock; the guided tour
+gatech/js/roads.js         streets, walks, steps and crosswalks as geometry with their markings
+gatech/js/trees.js, cars.js   leaf-card trees; parked cars
+gatech/js/clock.js, tour.js   the year clock and its dock; the guided tour
+docs/campus-history-playbook.md   learnings for doing another campus
 colosseum/js/terrain.js    hills from the heightmap, the valley floor and streets sculpted
 tools/                     generators for the terrain and textures (Python + numpy)
 ```
@@ -329,6 +341,7 @@ python3 tools/gen_terrain.py colosseum     # writes colosseum/data/terrain.png
 python3 tools/gen_terrain.py petra         # writes petra/data/terrain.png
 python3 tools/gen_terrain.py gatech        # writes gatech/data/terrain.png
 python3 tools/gen_osm.py gatech            # downloads OpenStreetMap data, writes gatech/data/osm.json
+python3 tools/gen_textures.py gatech       # writes gatech/textures/* (brick, lawn, road, concrete, leaves)
 python3 tools/gen_textures.py              # writes giza/textures/*.jpg
 python3 tools/gen_textures.py colosseum    # writes colosseum/textures/*.jpg
 ```

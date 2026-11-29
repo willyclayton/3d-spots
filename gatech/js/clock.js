@@ -17,13 +17,14 @@ export class YearClock {
     const seen = new Set();
     for (const r of records) {
       // only buildings whose years are on record (estimates are not news)
-      if (!r.campus || r.partOf || !r.name || r.approx) continue;
+      if (!r.campus || r.partOf || !r.name || r.undated) continue;
       const key = r.name + r.built;
       if (r.techwood) continue;
       if (!seen.has(key)) { seen.add(key); this.ev(r.built).built.push(r.name); }
       if (r.gone < 9999) this.ev(r.gone).gone.push(r.name);
     }
     this.ev(1936).built.push('Techwood Homes'); this.ev(1995).gone.push('Techwood Homes');
+    this.undatedCount = records.filter((r) => r.undated && !r.partOf && !r.hidden).length;
     this.bindUI();
   }
   ev(y) { if (!this.events.has(y)) this.events.set(y, { built: [], gone: [] }); return this.events.get(y); }
@@ -134,7 +135,8 @@ export class YearClock {
     if (ev?.gone.length) parts.push('Gone: ' + ev.gone.join(', '));
     let cur = null;
     for (const m of MILESTONES) if (m.y === Y) cur = m;
-    $('ybNews').textContent = cur ? cur.label + (parts.length ? ' · ' + parts.join(' · ') : '') : parts.join(' · ');
+    const note = Y < YEAR1 ? `Shown: buildings with a confirmed year (${this.undatedCount} undated appear in ${YEAR1})` : '';
+    $('ybNews').textContent = cur ? cur.label + (parts.length ? ' · ' + parts.join(' · ') : '') : parts.length ? parts.join(' · ') : note;
     $('ybNews').title = cur ? cur.text : '';
     document.querySelectorAll('.yb-mark').forEach((b, i) => b.classList.toggle('past', MILESTONES[i].y <= Y));
   }

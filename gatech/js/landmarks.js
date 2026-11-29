@@ -6,30 +6,40 @@
 //   - the Kessler Campanile and its fountain, 1996;
 //   - the Holland plant's chimney.
 import * as THREE from 'three';
+import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
 import { STADIUM } from './data/history.js';
 import { obb } from './buildings.js';
 
 const seatsMaterial = () => {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
   m.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aRow; varying vec2 vRow;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRow = aRow;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRow;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aRow; varying vec2 vRow; varying vec3 vSW;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRow = aRow;')
+      .replace('#include <fog_vertex>', '#include <fog_vertex>\nvSW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRow; varying vec3 vSW;')
       .replace('#include <map_fragment>', `#include <map_fragment>
         {
-          // treads in rows (seats: grey aluminium with gold sections), risers in concrete
           vec3 c;
           if (vRow.y > 0.5) {
+            // treads in rows: aluminium bench seating, the riser edge in shadow
             float r = fract(vRow.x);
-            float sect = step(0.5, fract(vRow.x / 18.0 + 0.25));
-            vec3 seat = mix(vec3(0.62, 0.63, 0.64), vec3(0.72, 0.6, 0.32), sect * 0.0);
-            c = mix(seat, vec3(0.42, 0.42, 0.41), step(0.7, r));
+            c = mix(vec3(0.6, 0.61, 0.62), vec3(0.4, 0.4, 0.39), step(0.7, r));
             c *= 1.0 - (1.0 - smoothstep(0.02, 0.2, fwidth(vRow.x))) * step(0.9, r) * 0.3;
-          } else c = vec3(0.66, 0.65, 0.62);
+          } else {
+            // the stand's back and ends: concrete frame of piers, floor bands and openings
+            float along = vSW.x + vSW.z;
+            float pier = step(0.86, fract(along / 6.0));
+            float band = step(0.88, fract(vSW.y / 3.4));
+            float open = step(0.25, fract(along / 6.0)) * step(fract(along / 6.0), 0.75) * step(0.35, fract(vSW.y / 3.4)) * step(fract(vSW.y / 3.4), 0.8);
+            float far = smoothstep(0.15, 0.5, fwidth(along / 6.0));
+            c = vec3(0.52, 0.51, 0.49) * (1.0 + 0.12 * max(pier, band));
+            c = mix(c, vec3(0.16, 0.16, 0.17), open * (1.0 - far) * 0.8);
+            c = mix(c, vec3(0.42, 0.41, 0.4), far * 0.5);
+          }
           diffuseColor.rgb *= pow(c, vec3(2.2)) * 1.6;
         }`);
   };
-  m.customProgramCacheKey = () => 'gt-seats';
+  m.customProgramCacheKey = () => 'gt-seats2';
   return m;
 };
 
@@ -102,16 +112,16 @@ export function buildLandmarks({ terrain, osm, records, ground }) {
     for (const s of STADIUM.stands) {
       const upper = s.side.length > 1, side = s.side[0];
       const sp = spec[side];
-      const lw = lower[side];
+      const lw = lower[s.lower || side];
       const o = upper && lw ? { y0: lw.top + 4.5, out0: sp.out + lw.depth * 0.55, riser: 0.55, tread: 0.82 } : { y0: 0, out0: sp.out };
       const st = stand(sp.len, s.rows, o);
-      if (!upper) lower[side] = st;
+      if (!upper) { lower[s.key || side] = st; if (!lower[side]) lower[side] = st; }
       const m = new THREE.Mesh(st.geo, seats);
       m.rotation.y = Math.PI / 2;                 // the stand's outward axis to the holder's +x
       const holder = new THREE.Group(); holder.rotation.y = sp.a; holder.add(m);
       const pivot = new THREE.Group(); pivot.add(holder);
       frame.add(pivot);
-      add(pivot, s.y, 99999);
+      add(pivot, s.y, s.g ?? 99999);
       // a press box on top of the west upper deck
       if (s.side === 'W2') {
         const pb = new THREE.Mesh(new THREE.BoxGeometry(9, 8, 72), new THREE.MeshStandardMaterial({ color: 0x8f949a, roughness: 0.35, metalness: 0.3 }));
@@ -138,32 +148,30 @@ export function buildLandmarks({ terrain, osm, records, ground }) {
     const O = obb(ring);
     const cx = O.cx, cz = O.cz, base = towerRec.base;
     const side = Math.max(O.L, O.W);
-    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 512;
+    // one sign on each face, the word across it, just under the roof: 4-foot letters
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128;
     const g = cv.getContext('2d');
-    g.clearRect(0, 0, 128, 512);
-    g.font = 'bold 116px Georgia, "Times New Roman", serif';
+    g.clearRect(0, 0, 512, 128);
+    g.font = 'bold 112px "Times New Roman", Georgia, serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
     'TECH'.split('').forEach((ch, i) => {
-      g.lineWidth = 10; g.strokeStyle = '#3a2a0c'; g.strokeText(ch, 64, 64 + i * 128);
-      g.fillStyle = '#f6d36b'; g.fillText(ch, 64, 64 + i * 128);
+      const x = 64 + i * 128;
+      g.lineWidth = 9; g.strokeStyle = '#f7f1e1'; g.strokeText(ch, x, 68);     // white neon outline
+      g.fillStyle = '#e8b93e'; g.fillText(ch, x, 68);                           // gold letter
     });
-    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
-    const mat = new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.3, emissive: 0xffd36a, emissiveMap: t, emissiveIntensity: 0.25, roughness: 0.4, metalness: 0.3 });
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const mat = new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.25, emissive: 0xffd36a, emissiveMap: t, emissiveIntensity: 0.25, roughness: 0.4, metalness: 0.2, side: THREE.DoubleSide });
     const signs = new THREE.Group();
-    const letterH = 2.15;
+    const letter = 1.22, top = base + towerRec.h - 1.6;
     for (let k = 0; k < 4; k++) {
-      const p = new THREE.Mesh(new THREE.PlaneGeometry(letterH * 0.95, letterH * 4), mat);
-      const a = Math.atan2(O.ez, O.ex) * -1 + (k * Math.PI) / 2;
-      const nx = Math.cos(a), nz = -Math.sin(a);
-      // faces: along the OBB axes
       const ox = [O.ex, -O.ez, -O.ex, O.ez][k], oz = [O.ez, O.ex, -O.ez, -O.ex][k];
-      const half = (k % 2 === 0 ? O.L : O.W) + 0.12;
-      p.position.set(cx + ox * half, base + 27.8, cz + oz * half);
-      p.lookAt(cx + ox * (half + 5), base + 27.8, cz + oz * (half + 5));
-      void nx; void nz; void side;
+      const half = (k % 2 === 0 ? O.L : O.W) + 0.08;
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(letter * 4.4, letter * 1.1), mat);
+      p.position.set(cx + ox * half, top, cz + oz * half);
+      p.lookAt(cx + ox * (half + 5), top, cz + oz * (half + 5));
       signs.add(p);
     }
-    add(signs, 1922, 99999, 0.3);
+    add(signs, 1918, 99999, 0.3);
     signsMat = mat;
   }
 
@@ -194,20 +202,42 @@ export function buildLandmarks({ terrain, osm, records, ground }) {
   }
 
   // ---------------------------------------------------- the Kessler Campanile
+  // An 80-ft (24.4 m) obelisk of 244 stainless-steel plates, each turned a
+  // little so the surface spirals as it rises, with a peak like Tech Tower's;
+  // in a round fountain within a tiered lawn.
   {
     const cx = -315.8, cz = -185.6;
     const y = terrain.heightAt(cx, cz);
-    const steel = new THREE.MeshStandardMaterial({ color: 0xe3e6e8, roughness: 0.22, metalness: 0.9 });
-    // a tapering blade of stainless steel, about 24 m high
-    const s = new THREE.Shape();
-    s.moveTo(-1.6, 0); s.lineTo(1.6, 0); s.lineTo(0.15, 24.5); s.lineTo(-0.05, 24.5); s.lineTo(-1.6, 0);
-    const geo = new THREE.ExtrudeGeometry(s, { depth: 1.2, bevelEnabled: false });
-    geo.translate(0, 0, -0.6);
+    const steel = new THREE.MeshStandardMaterial({ color: 0xe8ebee, roughness: 0.18, metalness: 0.95 });
+    const plates = [], n = 61, H = 21.2;
+    for (let i = 0; i < n; i++) {
+      const t = i / n, w = 2.3 * (1 - t * 0.62), h = H / n;
+      const b = new THREE.BoxGeometry(w, h * 0.96, w);
+      b.rotateY(t * 1.35);
+      b.translate(0, h * (i + 0.5), 0);
+      plates.push(b);
+    }
+    const tip = new THREE.ConeGeometry(0.62, 3.2, 4, 1); tip.rotateY(1.35 + Math.PI / 4); tip.translate(0, H + 1.6, 0);
+    plates.push(tip.toNonIndexed());
+    const geo = BufferGeometryUtils.mergeGeometries(plates.map((g) => (g.index ? g.toNonIndexed() : g)));
     const c = new THREE.Mesh(geo, steel);
-    c.position.set(cx, y, cz); c.rotation.y = 0.5;
-    const basin = new THREE.Mesh(new THREE.CylinderGeometry(7, 7.2, 0.6, 40), new THREE.MeshStandardMaterial({ color: 0x3f5d66, roughness: 0.15, metalness: 0.3 }));
-    basin.position.set(cx + 6, y + 0.2, cz - 4);
-    const g = new THREE.Group(); g.add(c, basin);
+    c.position.set(cx, y, cz);
+    const water = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 6.5, 0.5, 48), new THREE.MeshStandardMaterial({ color: 0x2f4b55, roughness: 0.08, metalness: 0.4 }));
+    water.position.set(cx, y + 0.15, cz);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(6.7, 0.25, 6, 48), new THREE.MeshStandardMaterial({ color: 0xbdb7ab, roughness: 0.8 }));
+    rim.rotation.x = Math.PI / 2; rim.position.set(cx, y + 0.45, cz);
+    const grass = new THREE.MeshStandardMaterial({ color: 0x5f7d3c, roughness: 0.95 });
+    const stone = new THREE.MeshStandardMaterial({ color: 0xb9b2a4, roughness: 0.85 });
+    const g = new THREE.Group(); g.add(c, water, rim);
+    // the tiered lawn: stepped rings round the fountain
+    for (let k = 0; k < 4; k++) {
+      const r0 = 9 + k * 3.2;
+      const tier = new THREE.Mesh(new THREE.CylinderGeometry(r0 + 2.6, r0 + 2.6, 0.45, 56, 1, true, -1.2, 3.6), stone);
+      tier.position.set(cx, y + 0.2 + k * 0.45, cz);
+      const top = new THREE.Mesh(new THREE.RingGeometry(r0 + 0.4, r0 + 2.6, 56, 1, -1.2 + Math.PI / 2, 3.6), grass);
+      top.rotation.x = -Math.PI / 2; top.position.set(cx, y + 0.43 + k * 0.45, cz);
+      g.add(tier, top);
+    }
     add(g, 1996, 99999);
   }
 

@@ -9,7 +9,9 @@ import { SITE, HEIGHTMAP, YEAR1 } from './data/site.js';
 import { GROUPS, makePlaces, placeFor } from './data/places.js';
 import { buildCatalog, inPolys, standing } from './catalog.js';
 import { Terrain } from './ground.js';
-import { buildBuildings, BUILD } from './buildings.js';
+import { buildBuildings, buildSkirts, BUILD } from './buildings.js';
+import { buildRoads } from './roads.js';
+import { buildCars } from './cars.js';
 import { buildLandmarks } from './landmarks.js';
 import { buildTrees } from './trees.js';
 import { YearClock } from './clock.js';
@@ -18,12 +20,12 @@ import { gtTour } from './tour.js';
 const CONFIG = {
   id: 'gatech', name: 'Atlanta',
   site: { lat: SITE.lat, lon: SITE.lon, utcOffset: SITE.utcOffset, timeZone: SITE.timeZone },
-  atmosphere: { groundY: -40, scaleHeight: 300 },
+  atmosphere: { groundY: -40, scaleHeight: 260, sunGlow: 0.45 },
   bounds: { x0: -1450, x1: 1050, z0: -1450, z1: 650 },
   fly: { margin: 500, yMax: 1800 },
   maxDistance: 3400,
-  hour: 16.3,
-  fogDensity: 0.00034,
+  hour: 15.2,
+  fogDensity: 0.00023,
   views: {
     default: [[520, 470, 620], [-170, 0, -330]],
     hill: [[105, 48, 175], [0, 14, 4]],
@@ -43,36 +45,51 @@ const CONFIG = {
 };
 
 class GaTech extends SpotApp {
-  constructor() { super(CONFIG); }
+  constructor() {
+    super(CONFIG);
+    // sharp on high-density screens: the scene is light enough for the full pixel ratio
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.quality === 'low' ? 1.25 : this.quality === 'medium' ? 2 : 2.5));
+  }
 
   async build(progress) {
     const { scene, renderer, quality } = this;
     progress(0.05, 'Loading textures');
     const mgr = new THREE.LoadingManager();
+    const leafTex = new THREE.TextureLoader(mgr).loadAsync('textures/leaves.png').then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; });
     const [osm] = await Promise.all([
       fetch('data/osm.json').then((r) => r.json()),
       loadTextures({ grass: ['grass_albedo.jpg', 'grass_normal.jpg'], soil: ['soil_albedo.jpg', 'soil_normal.jpg'], cobble: ['cobble_albedo.jpg', 'cobble_normal.jpg'], asphalt: ['asphalt_albedo.jpg', null], brick: ['brick_albedo.jpg', 'brick_normal.jpg'] }, mgr, renderer, '../colosseum/textures/'),
     ]);
+    // Georgia Tech's own: American brick, Southern lawn, road asphalt, sidewalk concrete
+    await loadTextures({ gtbrick: ['brick_albedo.jpg', null], lawn: ['lawn_albedo.jpg', 'lawn_normal.jpg'], road: ['road_albedo.jpg', null], concrete: ['concrete_albedo.jpg', null] }, mgr, renderer, 'textures/');
     progress(0.2, 'Reading the ground'); await this.nextFrame();
     const terrain = new Terrain();
     await terrain.load(HEIGHTMAP.url);
     this.terrain = terrain;
 
-    progress(0.3, 'Painting the streets'); await this.nextFrame();
-    terrain.paint(osm, quality);
+    progress(0.3, 'Dating 1,200 buildings'); await this.nextFrame();
+    const records = buildCatalog(osm, terrain);
+    this.records = records;
+    this.index = this.makeIndex(records);
+    const nearYear = (x, z, r = 30) => this.nearYear(x, z, r);
+
+    progress(0.38, 'Painting the ground'); await this.nextFrame();
+    terrain.paint(osm, quality, nearYear);
     const t = terrain.build(quality);
     const gmat = terrain.material();
     const ground = new THREE.Mesh(t.geometry, gmat); ground.receiveShadow = true; ground.name = 'terrain';
     const skirt = new THREE.Mesh(t.skirt, gmat); skirt.name = 'terrain-skirt';
     scene.add(ground, skirt);
 
-    progress(0.45, 'Dating 1,200 buildings'); await this.nextFrame();
-    const records = buildCatalog(osm, terrain);
-    this.records = records;
-    this.index = this.makeIndex(records);
+    progress(0.45, 'Raising the buildings'); await this.nextFrame();
     const { mesh, triRec } = buildBuildings(records);
     scene.add(mesh);
     this.bmesh = mesh; this.triRec = triRec;
+    scene.add(buildSkirts(records, terrain));
+
+    progress(0.58, 'Laying the streets'); await this.nextFrame();
+    this.roads = buildRoads(osm, terrain, nearYear);
+    scene.add(this.roads);
 
     progress(0.65, 'Building Grant Field'); await this.nextFrame();
     const lm = buildLandmarks({ terrain, osm, records, ground: terrain });
@@ -80,8 +97,10 @@ class GaTech extends SpotApp {
     this.landmarks = lm;
 
     progress(0.78, 'Planting trees'); await this.nextFrame();
-    this.trees = buildTrees({ osm, terrain, quality, blocked: (x, z) => this.anyFootprint(x, z) });
+    this.trees = buildTrees({ osm, terrain, quality, blocked: (x, z) => this.anyFootprint(x, z), leafTex: await leafTex });
     scene.add(this.trees);
+    this.cars = buildCars({ osm, terrain, quality, blocked: (x, z) => this.anyFootprint(x, z), nearYear });
+    scene.add(this.cars);
 
     // places
     const S = osm.scale;
@@ -136,6 +155,23 @@ class GaTech extends SpotApp {
     return out;
   }
   anyFootprint(x, z) { return this.recordsAt(x, z).length > 0; }
+  // the first year a dated building stands within r metres (today if none):
+  // walks and car parks, whose own dates are unknown, come with the buildings they serve
+  nearYear(x, z, r = 30) {
+    const { cell, map } = this.index;
+    let best = YEAR1;
+    for (let cx = Math.floor((x - r) / cell); cx <= Math.floor((x + r) / cell); cx++) for (let cz = Math.floor((z - r) / cell); cz <= Math.floor((z + r) / cell); cz++) {
+      const list = map.get(cx * 65536 + cz);
+      if (!list) continue;
+      for (const i of list) {
+        const q = this.records[i];
+        if (q.undated || q.built >= best || q.techwood) continue;
+        const dx = Math.max(q.bb[0] - x, 0, x - q.bb[1]), dz = Math.max(q.bb[2] - z, 0, z - q.bb[3]);
+        if (dx * dx + dz * dz <= r * r) best = q.built;
+      }
+    }
+    return best;
+  }
   // the building standing at (x, z) now (the tallest, if parts overlap)
   standingAt(x, z, y = this.clock?.year ?? YEAR1) {
     let best = null;
@@ -269,6 +305,9 @@ class GaTech extends SpotApp {
     if (this.wantPlay && this.time > 1.0 && !this.tour.active) { this.wantPlay = false; this.clock.play(); }
     this.clock.update(dt);
     if (this.state.selected === null && BUILD.uSel.value !== -1) BUILD.uSel.value = -1;
+    // lights come on in the windows at dusk
+    const sunY = this.sky.sunDir?.y ?? 0.5;
+    BUILD.uNight.value = THREE.MathUtils.clamp((0.1 - sunY) / 0.16, 0, 1);
     if (this.landmarks.signs) {
       const alt = this.sky.sunDir?.y ?? 0.5;
       const lit = this.clock.year >= 1932 ? THREE.MathUtils.clamp(1 - alt * 4, 0.15, 1.6) : 0.1;

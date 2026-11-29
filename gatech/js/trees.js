@@ -1,20 +1,79 @@
 // Trees: the ones on the map, plus the lawns, woods and streets of today
-// planted at the density they have now. Atlanta's canopy grew with the
-// campus, so each tree comes in over the first decades (a tree's year is a
-// spread between 1885 and 1960, not a record) and grows for fifteen years.
+// planted at the density they have now: Atlanta's oaks and maples, loblolly
+// pines, and small flowering trees. Each crown is built of leaf-cluster
+// cards (a leaf texture with alpha) round a trunk and branches, lit as a
+// soft ball so it reads as foliage, not a blob.
+//
+// The canopy grew with the campus: each tree comes in over the first
+// decades (a tree's year is a spread between 1885 and 1960, not a record)
+// and grows for fifteen years.
 import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../../shared/engine/util.js';
 import { BUILD } from './buildings.js';
 import { inRing } from './catalog.js';
 
-export function buildTrees({ osm, terrain, blocked, quality }) {
+// A tree as one geometry with two groups (bark, leaves). Leaf cards carry
+// normals pointing out from the crown's centre and a darkening toward its
+// inside (vertex colour), which is what makes a crown read as round.
+function treeGeometry({ trunkH, trunkR, crown, cards, cardSize, branches, seed, flat = 1 }) {
+  const rnd = mulberry32(seed);
+  const bark = [];
+  const t = new THREE.CylinderGeometry(trunkR * 0.55, trunkR, trunkH, 6, 1, true); t.translate(0, trunkH / 2, 0);
+  bark.push(t);
+  for (let i = 0; i < branches; i++) {
+    const a = (i / branches) * Math.PI * 2 + rnd() * 0.8, tilt = 0.6 + rnd() * 0.4, L = crown.r * (0.6 + rnd() * 0.4);
+    const b = new THREE.CylinderGeometry(trunkR * 0.18, trunkR * 0.34, L, 4, 1, true); b.translate(0, L / 2, 0);
+    b.rotateZ(tilt); b.rotateY(a);
+    b.translate(0, trunkH * (0.75 + rnd() * 0.2), 0);
+    bark.push(b);
+  }
+  const pos = [], nrm = [], uv = [], colr = [];
+  const c = new THREE.Vector3(0, crown.y, 0);
+  const q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), n = new THREE.Vector3();
+  const corners = [[-0.5, -0.5, 0, 0], [0.5, -0.5, 1, 0], [0.5, 0.5, 1, 1], [-0.5, 0.5, 0, 1]];
+  for (let i = 0; i < cards; i++) {
+    // a point in the crown, denser toward the surface
+    let p;
+    do { p = new THREE.Vector3(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1); } while (p.lengthSq() > 1);
+    p.normalize().multiplyScalar(Math.pow(rnd(), 0.35));
+    const depth = p.length();
+    p.set(p.x * crown.r, p.y * crown.h * (p.y < 0 ? flat : 1), p.z * crown.r).add(c);
+    e.set(rnd() * Math.PI, rnd() * Math.PI, rnd() * Math.PI); q.setFromEuler(e);
+    const s = cardSize * (0.75 + rnd() * 0.5);
+    const shade = 0.55 + 0.45 * depth;
+    const tri = [0, 1, 2, 0, 2, 3];
+    for (const k of tri) {
+      const [x, y, u, w] = corners[k];
+      v.set(x * s, y * s, 0).applyQuaternion(q).add(p);
+      n.copy(v).sub(c); n.y *= 0.8; n.normalize();
+      pos.push(v.x, v.y, v.z); nrm.push(n.x, n.y, n.z); uv.push(u, w); colr.push(shade, shade, shade);
+    }
+  }
+  const leaves = new THREE.BufferGeometry();
+  leaves.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  leaves.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  leaves.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  leaves.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3));
+  const barkG = BufferGeometryUtils.mergeGeometries(bark.map((g) => g.toNonIndexed()));
+  const cnt = barkG.attributes.position.count;
+  barkG.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(cnt * 3).fill(1), 3));
+  return BufferGeometryUtils.mergeGeometries([barkG, leaves], true);
+}
+
+const SPECIES = {
+  oak: { trunkH: 5.5, trunkR: 0.42, crown: { y: 9.5, r: 5.2, h: 4.4 }, cards: 64, cardSize: 3.3, branches: 3, flat: 0.75, tint: [0.22, 0.32, 0.62] },
+  pine: { trunkH: 13, trunkR: 0.3, crown: { y: 15.5, r: 3.0, h: 3.8 }, cards: 48, cardSize: 2.6, branches: 4, flat: 0.6, tint: [0.25, 0.4, 0.42] },
+  small: { trunkH: 2.2, trunkR: 0.16, crown: { y: 4.0, r: 2.6, h: 2.1 }, cards: 30, cardSize: 2.0, branches: 3, flat: 0.8, tint: [0.2, 0.38, 0.6] },
+};
+
+export function buildTrees({ osm, terrain, blocked, quality, leafTex }) {
   const S = osm.scale, rnd = mulberry32(1888);
   const pts = [];
   const okAt = (x, z) => !blocked(x, z);
-  for (const [x, z] of osm.trees) pts.push([x / S, z / S, 1]);
+  for (const [x, z] of osm.trees) pts.push([x / S, z / S, 1, null]);
   // lawns and woods
-  const dens = { grass: 1 / 420, wood: 1 / 55, shrub: 1 / 160 };
+  const dens = { grass: 1 / 380, wood: 1 / 70, shrub: 1 / 160 };
   for (const a of osm.areas) {
     const d = dens[a.c];
     if (!d) continue;
@@ -24,7 +83,7 @@ export function buildTrees({ osm, terrain, blocked, quality }) {
     const n = Math.round((x1 - x0) * (z1 - z0) * d * (quality === 'low' ? 0.5 : 1));
     for (let i = 0; i < n; i++) {
       const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0);
-      if (inRing(ring, x, z) && okAt(x, z)) pts.push([x, z, a.c === 'wood' ? 1.15 : 1]);
+      if (inRing(ring, x, z) && okAt(x, z)) pts.push([x, z, a.c === 'wood' ? 1.1 : 1, a.c === 'wood' ? (rnd() < 0.45 ? 'pine' : 'oak') : null]);
     }
   }
   // street trees along the campus and neighbourhood streets
@@ -43,48 +102,61 @@ export function buildTrees({ osm, terrain, blocked, quality }) {
           if (rnd() < 0.35) continue;
           const off = w + 2.6 + rnd() * 1.5;
           const x = ax + ((bx - ax) * s) / L + nx * off * side, z = az + ((bz - az) * s) / L + nz * off * side;
-          if (okAt(x, z)) pts.push([x, z, 0.95]);
+          if (okAt(x, z)) pts.push([x, z, 0.9, rnd() < 0.2 ? 'small' : 'oak']);
         }
       }
     }
   }
 
-  // one tree: trunk and a crown of three lumps
-  const trunk = new THREE.CylinderGeometry(0.22, 0.38, 5.5, 6); trunk.translate(0, 2.75, 0);
-  const lump = (r, x, y, z) => { const g = new THREE.IcosahedronGeometry(r, quality === 'high' ? 2 : 1); g.translate(x, y, z); return g; };
-  const crown = BufferGeometryUtils.mergeGeometries([lump(3.6, 0, 8.6, 0), lump(2.7, 1.9, 7.4, 0.8), lump(2.6, -1.6, 7.7, -1.2)].map((g) => g.toNonIndexed()));
-  crown.scale(1, 0.92, 1);
-  const tree = BufferGeometryUtils.mergeGeometries([trunk.toNonIndexed(), crown], true);
-  const year = new Float32Array(pts.length);
-  const mats = [new THREE.MeshStandardMaterial({ color: 0x5e4a38, roughness: 0.95 }), new THREE.MeshStandardMaterial({ color: 0x5f7a3c, roughness: 0.92 })];
-  const patch = (m) => {
+  // one instanced mesh per species
+  const lowQ = quality === 'low', medQ = quality === 'medium';
+  const leafMat = new THREE.MeshStandardMaterial({ map: leafTex, alphaTest: 0.42, alphaToCoverage: true, side: THREE.DoubleSide, vertexColors: true, roughness: 0.85 });
+  const barkMat = new THREE.MeshStandardMaterial({ color: 0x5b4a3b, roughness: 0.95, vertexColors: true });
+  const patch = (m, bark = false) => {
     m.onBeforeCompile = (sh) => {
       sh.uniforms.uYear = BUILD.uYear;
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nattribute float aYear; uniform float uYear;')
+        .replace('#include <color_vertex>', bark ? '#include <color_vertex>\n  vColor = vec3(1.0);' : '#include <color_vertex>')
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           float tk = clamp((uYear - aYear) / 15.0, 0.0, 1.0);
           transformed *= tk < 0.01 ? 0.0 : 0.35 + 0.65 * tk;`);
     };
-    m.customProgramCacheKey = () => 'gt-tree' + (m.isMeshDepthMaterial ? 'd' : m.color.getHexString());
+    m.customProgramCacheKey = () => 'gt-tree2-' + (m.isMeshDepthMaterial ? 'd' : m.map ? 'leaf' : 'bark');
   };
-  mats.forEach(patch);
-  const im = new THREE.InstancedMesh(tree, mats, pts.length);
+  patch(leafMat); patch(barkMat, true);
+  const meshes = [];
+  const bySpecies = { oak: [], pine: [], small: [] };
+  for (const p of pts) {
+    const sp = p[3] || (rnd() < 0.18 ? 'pine' : rnd() < 0.12 ? 'small' : 'oak');
+    bySpecies[sp].push(p);
+  }
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), col = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
-  pts.forEach(([x, z, k], i) => {
-    const s = (0.75 + rnd() * 0.55) * k;
-    q.setFromAxisAngle(up, rnd() * 6.28);
-    m4.compose(new THREE.Vector3(x, terrain.heightAt(x, z) - 0.2, z), q, sv.set(s, s * (0.85 + rnd() * 0.3), s));
-    im.setMatrixAt(i, m4);
-    im.setColorAt(i, col.setHSL(0.2 + rnd() * 0.08, 0.28 + rnd() * 0.2, 0.62 + rnd() * 0.38));
-    year[i] = 1885 + Math.pow(rnd(), 0.8) * 75;
-  });
-  im.geometry.setAttribute('aYear', new THREE.InstancedBufferAttribute(year, 1));
-  im.castShadow = true; im.receiveShadow = true;
-  const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); patch(dm);
-  im.customDepthMaterial = dm;
-  im.computeBoundingSphere();
-  im.frustumCulled = false;
-  im.name = 'trees';
-  return im;
+  for (const [name, list] of Object.entries(bySpecies)) {
+    if (!list.length) continue;
+    const spec = SPECIES[name];
+    const geo = treeGeometry({ ...spec, cards: Math.round(spec.cards * (lowQ ? 0.45 : medQ ? 0.72 : 1)), cardSize: spec.cardSize * (lowQ ? 1.35 : medQ ? 1.12 : 1), seed: name.length * 97 });
+    const im = new THREE.InstancedMesh(geo, [barkMat, leafMat], list.length);
+    const year = new Float32Array(list.length);
+    list.forEach(([x, z, k], i) => {
+      const s = (0.72 + rnd() * 0.5) * k;
+      q.setFromAxisAngle(up, rnd() * 6.28);
+      m4.compose(new THREE.Vector3(x, terrain.heightAt(x, z) - 0.15, z), q, sv.set(s, s * (0.85 + rnd() * 0.3), s));
+      im.setMatrixAt(i, m4);
+      const [h0, sat, l0] = spec.tint;
+      im.setColorAt(i, col.setHSL(h0 + rnd() * 0.06, sat + rnd() * 0.15, l0 + rnd() * 0.3));
+      year[i] = 1885 + Math.pow(rnd(), 0.8) * 75;
+    });
+    im.geometry.setAttribute('aYear', new THREE.InstancedBufferAttribute(year, 1));
+    im.castShadow = true; im.receiveShadow = true;
+    const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: leafTex, alphaTest: 0.5, side: THREE.DoubleSide });
+    patch(dm);
+    im.customDepthMaterial = dm;
+    im.frustumCulled = false;
+    im.name = 'trees-' + name;
+    meshes.push(im);
+  }
+  const group = new THREE.Group(); group.name = 'trees';
+  group.add(...meshes);
+  return group;
 }
