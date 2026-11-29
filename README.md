@@ -203,7 +203,11 @@ the city of 100 CE are reconstructions, not surveys.
 
 The Georgia Tech campus in Atlanta in any year from the charter of 1885 to today:
 
-- **Only confirmed dates.** 1,160 footprints with their heights and building parts come from
+- **The whole neighbourhood round it**: about 5,900 footprints over 3.9 × 3.9 km (Midtown, the
+  north end of Downtown, Atlantic Station, Home Park, English Avenue), with heights from
+  OpenStreetMap or, where it has none, measured by USGS lidar (via Overture Maps,
+  `tools/gen_overture.py gatech`).
+- **Only confirmed dates.** The footprints, heights and building parts come from
   OpenStreetMap (`tools/gen_osm.py gatech`, written to `gatech/data/osm.json`); a history table
   (`gatech/js/data/history.js`) gives Georgia Tech's buildings, by building number or name, the
   year they were completed **and the source of that year**, their facade style and a line of
@@ -348,6 +352,7 @@ python3 tools/gen_terrain.py giza          # downloads SRTM tiles, writes giza/d
 python3 tools/gen_terrain.py colosseum     # writes colosseum/data/terrain.png
 python3 tools/gen_terrain.py petra         # writes petra/data/terrain.png
 python3 tools/gen_terrain.py gatech        # writes gatech/data/terrain.png
+python3 tools/gen_overture.py gatech       # lidar heights from Overture Maps (pyarrow), for gen_osm.py
 python3 tools/gen_osm.py gatech            # downloads OpenStreetMap data, writes gatech/data/osm.json
 python3 tools/gen_topo.py gatech           # USGS historical topo maps (numpy, pillow, pyproj, opencv), writes gatech/data/topo.json
 python3 tools/gen_textures.py gatech       # writes gatech/textures/* (brick, lawn, road, concrete, leaves)

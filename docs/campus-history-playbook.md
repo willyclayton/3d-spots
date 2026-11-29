@@ -90,6 +90,21 @@ Best single sources to look for at the start (they list most buildings with year
 Budget: web search allows roughly 40 queries per few hours. Spend them on the buildings people
 will click (landmarks, halls, the library, the stadium), in batches of 4–6 names per query.
 
+## 1a. Check today against an independent source, edges included
+
+"I still see missing buildings" turned out to be the **edge of the map**: the first area was the
+campus plus a street or two (2.3 × 1.8 km), and from any height you could see where Midtown's
+towers, the Downtown skyline and Atlantic Station should have been: empty green hills. Map the
+whole terrain square (here 3.9 × 3.9 km, ~5,900 buildings), thinning street life (cars, lamps,
+street trees) outside the campus to keep it fast.
+
+To check what is inside: Overture Maps' buildings (public GeoParquet on S3, read with pyarrow and a
+bbox filter; DuckDB's extension server was blocked) merge OSM with Microsoft's and Google's
+footprints traced from imagery. Here OSM had all but 50 of 1,212 (47 of them small machine-traced
+shapes that may be out of date). Overture also gives **measured heights** (USGS 3DEP lidar) for
+buildings OSM has no height for: 2,236 here. Lidar measures the top of the roof: take a pitched
+roof's rise off it.
+
 ## 2a. The USGS historical topographic maps (do this early)
 
 The single best source for **which buildings stood when** turned out to be the USGS
@@ -221,6 +236,10 @@ quality; cars need no wheels detail; the terrain grid need not be finer than the
   1983; buildings of **1984–2008** with no source still appear only from their first OSM mapping
   (2009 or later), so the 1990s are the thinnest decade. Georgia Tech's Fact Books (which may list
   each building's year) and the county assessor's records were blocked here: try them first.
+- Of ~5,900 buildings, ~4,800 have no evidence older than OpenStreetMap's first tracing of them
+  (2009–2014), so every year before ~2010 is far emptier than it was. The fix is the county
+  assessor's *year built* for each parcel (Fulton County's property records), with the parcels
+  from the county's GIS to match buildings to them.
 - The West Hemphill neighbourhood is schematic; the 1954 map shows its real street grid (white
   channels in the tint), which could place its houses and streets properly.
 - The east stands' first year (shown from 1919), the Wardlaw Center (after 1985), Boggs (the 1970s).

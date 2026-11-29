@@ -45,7 +45,7 @@ BUCKET = 'https://prd-tnm.s3.amazonaws.com/StagedProducts/Maps/HistoricalTopo/Ge
 SITES = {
     'gatech': dict(
         lat0=33.77263, lon0=-84.39477,               # Tech Tower
-        crop=(-1450, -1400, 1000, 600),               # x0 z0 x1 z1 (m)
+        crop=(-2100, -2300, 1800, 1600),              # x0 z0 x1 z1 (m): the mapped area
         editions=[
             (1954, 'GA/GA_Bolton_245093_1954_24000_geo.tif', 'Bolton, Ga. (1954)'),
             (1968, 'GA/GA_Northwest Atlanta_246559_1954_24000_geo.tif', 'Northwest Atlanta, Ga. (1954, photorevised 1968)'),

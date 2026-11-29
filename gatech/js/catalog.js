@@ -142,12 +142,14 @@ export function buildCatalog(osm, terrain, topo = null) {
     const look = H?.look || guessLook(b, undated ? (mapBy ? mapBy - 10 : campus ? 1990 : 2000) : built, campus);
     // Georgia Tech's newer buildings are red brick with large windows, not glass boxes
     const look2 = campus && look === 'brick' && !undated && built >= 1985 ? 'brickglass' : look;
-    const lv = H?.lv ?? b.levels ?? (b.h ? Math.max(1, Math.round(b.h / 3.5)) : campus ? 3 : look === 'house' ? 2 : 2);
+    // b.hl: the top of the roof measured by USGS lidar, where OSM gives no height or levels
+    const lv = H?.lv ?? b.levels ?? (b.h ? Math.max(1, Math.round(b.h / 3.5)) : b.hl ? Math.max(1, Math.round((b.hl - (look === 'house' ? 2.5 : 0.8)) / (STOREY[look] || 3.6))) : campus ? 3 : look === 'house' ? 2 : 2);
     const storey = STOREY[look] || 3.6;
     const roofTag = b.roof;
     let roof = H?.roof || (roofTag && /gabled|hipped|pyramidal|half-hipped|gambrel|mansard/.test(roofTag) ? (roofTag === 'gabled' ? 'gable' : 'hip') : null);
     if (!roof && look === 'house') roof = (b.cx * 7 + b.cz * 13) % 2 > 1 ? 'gable' : 'hip';
-    const h = H?.h ?? b.h ?? lv * storey + (look === 'deck' ? 0.8 : 1.2);
+    const pitchedRoof = roof && roof !== 'flat';
+    const h = H?.h ?? b.h ?? (b.hl && !H?.lv ? Math.max(2.8, b.hl - (pitchedRoof ? (look === 'house' ? 2.5 : 3.2) : 0.8)) : lv * storey + (look === 'deck' ? 0.8 : 1.2));
     // Home Park's houses: the neighbourhood was built up from 1901 for Atlantic Steel's workers
     // (houses of the 1910s–20s); single houses there have no recorded dates of their own
     let nbhd = '';

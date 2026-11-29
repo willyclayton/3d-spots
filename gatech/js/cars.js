@@ -8,6 +8,7 @@ import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js'
 import { mulberry32 } from '../../shared/engine/util.js';
 import { BUILD, obb } from './buildings.js';
 import { inRing } from './catalog.js';
+import { inCore } from './ground.js';
 
 // vertex colour 1 = paint (instance colour), 0.04 = black, 0.55 = chrome, 0.08 = glass
 function partsGeometry(parts) {
@@ -84,6 +85,7 @@ export function buildCars({ osm, terrain, blocked, quality, nearYear = () => 195
           const cx = O.cx + O.ex * u - O.ez * vv, cz = O.cz + O.ez * u + O.ex * vv;
           const corners = [[-1.2, -2.6], [1.2, -2.6], [1.2, 2.6], [-1.2, 2.6]].map(([p, q]) => [cx + O.ex * p - O.ez * q, cz + O.ez * p + O.ex * q]);
           if (!corners.every(([x, z]) => inRing(ring, x, z)) || blocked(cx, cz)) continue;
+          if (!inCore(cx, cz) && rnd() > 0.3) continue;      // thinner away from the campus
           spots.push([cx, cz, Math.atan2(-O.ex, -O.ez) + (dv ? Math.PI : 0) + (rnd() - 0.5) * 0.08, lotYear]);
         }
       }
@@ -106,6 +108,7 @@ export function buildCars({ osm, terrain, blocked, quality, nearYear = () => 195
           const off = hw - 1.15;
           const x = ax + dx * s - dz * off * side, z = az + dz * s + dx * off * side;
           if (blocked(x, z)) continue;
+          if (!inCore(x, z) && rnd() > 0.3) continue;
           spots.push([x, z, Math.atan2(-dz, dx) + (side > 0 ? Math.PI : 0), Math.max(1915, nearYear(x, z, 50))]);
         }
       }
@@ -152,7 +155,7 @@ export function buildLamps({ osm, terrain, blocked, nearYear = () => 1900 }) {
       while (next <= walked + L) {
         const t = (next - walked) / L, nx = -(bz - az) / L, nz = (bx - ax) / L;
         const x = ax + (bx - ax) * t + nx * 1.6, z = az + (bz - az) * t + nz * 1.6;
-        if (!blocked(x, z)) pts.push([x, z, Math.max(1905, nearYear(x, z, 40))]);
+        if (!blocked(x, z) && (inCore(x, z) || rnd() < 0.25)) pts.push([x, z, Math.max(1905, nearYear(x, z, 40))]);
         next += 28;
       }
       walked += L;

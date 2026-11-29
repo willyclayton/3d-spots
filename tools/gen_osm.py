@@ -28,8 +28,11 @@ import xml.etree.ElementTree as ET
 SITES = {
     "gatech": dict(
         lat0=33.77263, lon0=-84.39477,              # Tech Tower
-        bbox=(-84.4095, 33.7680, -84.3850, 33.7845),  # W S E N
-        tiles=(5, 4),
+        # the whole terrain square round the campus (x -2100..1800, z -2300..1600 m):
+        # Midtown to Piedmont Avenue, Downtown to Centennial Olympic Park, Atlantic Station,
+        # Home Park, English Avenue
+        bbox=(-84.41746, 33.75820, -84.37532, 33.79338),  # W S E N
+        tiles=(10, 9),
     ),
 }
 M_PER_DEG_LAT = 110857.0
@@ -51,7 +54,7 @@ def fetch(S, cache):
         for j in range(ny):
             a, b = W + (E - W) * i / nx, W + (E - W) * (i + 1) / nx
             c, d = Sx + (N - Sx) * j / ny, Sx + (N - Sx) * (j + 1) / ny
-            fn = os.path.join(cache, f"gt_{i}_{j}.osm")
+            fn = os.path.join(cache, f"gt_{nx}x{ny}_{i}_{j}.osm")
             if not (os.path.exists(fn) and os.path.getsize(fn) > 1000):
                 url = f"https://api.openstreetmap.org/api/0.6/map?bbox={a:.5f},{c:.5f},{b:.5f},{d:.5f}"
                 subprocess.run(["curl", "-sS", "--fail", "--max-time", "180", "-o", fn, url], check=True)
@@ -274,6 +277,15 @@ def main():
     for b in buildings + parts:
         y = seen.get(b["id"])
         if y and y > 0: b["seen"] = y
+    # measured heights (USGS 3DEP lidar, via Overture: tools/gen_overture.py) for buildings that
+    # OSM gives neither a height nor levels; "hl" is the top of the roof
+    ov = os.path.join(cache, f"{name}_overture.json")
+    if os.path.exists(ov):
+        hts = json.load(open(ov))["heights"]
+        for b in buildings:
+            v = hts.get(b["id"])
+            if v and v[1] == "USGS Lidar" and "h" not in b and "levels" not in b and v[0] >= 2.5:
+                b["hl"] = v[0]
 
     out = {
         "attribution": "© OpenStreetMap contributors (ODbL)",

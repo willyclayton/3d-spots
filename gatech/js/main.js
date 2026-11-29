@@ -21,7 +21,7 @@ const CONFIG = {
   id: 'gatech', name: 'Atlanta',
   site: { lat: SITE.lat, lon: SITE.lon, utcOffset: SITE.utcOffset, timeZone: SITE.timeZone },
   atmosphere: { groundY: -40, scaleHeight: 260, sunGlow: 0.45 },
-  bounds: { x0: -1450, x1: 1050, z0: -1450, z1: 650 },
+  bounds: { x0: -2100, x1: 1800, z0: -2300, z1: 1600 },
   fly: { margin: 500, yMax: 1800, style: 'block' },          // creative-mode flight
   maxDistance: 3400,
   hour: 15.2,
@@ -68,7 +68,7 @@ class GaTech extends SpotApp {
     await terrain.load(HEIGHTMAP.url);
     this.terrain = terrain;
 
-    progress(0.3, 'Dating 1,200 buildings'); await this.nextFrame();
+    progress(0.3, 'Dating 6,000 buildings'); await this.nextFrame();
     // Grant Field lies level in a bowl cut into the slope (the ground here falls ~8 m west to east):
     // level the pitch and the stands' footprint before anything is placed on the ground
     const pitch = osm.areas.find((ar) => ar.name && /Grant Field/.test(ar.name));

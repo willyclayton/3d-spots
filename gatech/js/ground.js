@@ -14,7 +14,12 @@ import { BUILD } from './buildings.js';
 import { obb } from './buildings.js';
 
 // the painted area
-export const LAND = { x0: -1500, z0: -1700, size: 2600 };
+// the mapped area: the whole terrain square round the campus (Midtown, Downtown's north end,
+// Atlantic Station, Home Park, English Avenue)
+export const LAND = { x0: -2100, z0: -2300, size: 3900 };
+// the campus and the streets round it, where street life is drawn in full (outside it, thinner)
+export const CORE = { x0: -1450, x1: 1050, z0: -1450, z1: 650 };
+export const inCore = (x, z) => x > CORE.x0 && x < CORE.x1 && z > CORE.z0 && z < CORE.z1;
 const ROADW = {
   motorway: 23, motorway_link: 8, trunk: 15, trunk_link: 7, primary: 14, primary_link: 7, secondary: 12.5, secondary_link: 6,
   tertiary: 10.5, tertiary_link: 6, residential: 8.5, unclassified: 7.5, living_street: 6, service: 5, pedestrian: 6,
@@ -48,7 +53,7 @@ export class Terrain {
   }
 
   build(quality = 'high') {
-    const fine = quality === 'low' ? 10 : quality === 'medium' ? 8 : 6;     // the elevation model is 8 m
+    const fine = quality === 'low' ? 12 : quality === 'medium' ? 10 : 8;    // the elevation model is 8 m
     const xs = gridLines(-2150, 1850, LAND.x0, LAND.x0 + LAND.size, fine);
     const zs = gridLines(-2350, 1650, LAND.z0, LAND.z0 + LAND.size, fine);
     const h = (x, z) => this.heightAt(x, z);

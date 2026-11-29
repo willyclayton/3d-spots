@@ -12,6 +12,7 @@ import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js'
 import { mulberry32 } from '../../shared/engine/util.js';
 import { BUILD } from './buildings.js';
 import { inRing } from './catalog.js';
+import { inCore } from './ground.js';
 
 // A tree as one geometry with two groups (bark, leaves). Leaf cards carry
 // normals pointing out from the crown's centre and a darkening toward its
@@ -99,7 +100,7 @@ export function buildTrees({ osm, terrain, blocked, quality, leafTex }) {
       const nx = -(bz - az) / L, nz = (bx - ax) / L;
       for (let s = 6 + rnd() * 6; s < L; s += 11 + rnd() * 8) {
         for (const side of [-1, 1]) {
-          if (rnd() < 0.35) continue;
+          if (rnd() < (inCore(ax, az) ? 0.35 : 0.6)) continue;
           const off = w + 2.6 + rnd() * 1.5;
           const x = ax + ((bx - ax) * s) / L + nx * off * side, z = az + ((bz - az) * s) / L + nz * off * side;
           if (okAt(x, z)) pts.push([x, z, 0.9, rnd() < 0.2 ? 'small' : 'oak']);
