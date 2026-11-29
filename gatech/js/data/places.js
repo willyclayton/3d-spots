@@ -102,6 +102,8 @@ export function placeFor(r, terrain) {
   if (r.num) facts.push(['Building no.', r.num]);
   if (r.fullName && r.fullName !== r.name) facts.push(['Full name', r.fullName]);
   if (r.src) facts.push(['Date from', r.src]);
+  if (r.about && r.about !== r.src) facts.push(['Described in', r.about]);
+  if (r.lidar) facts.push(['Height', `${Math.round(r.zoneTop ?? r.h + (r.rise || 0))} m to the top of the roof, measured by USGS lidar (2018)`]);
   const undated = r.nbhd === 'homepark'
     ? 'A house in Home Park, the neighbourhood laid out from 1901 for the workers of the Atlantic Steel mill (incorporated 1909; its school opened in 1911; bungalows and cottages of the 1910s–20s). This house’s own date is not recorded; it is shown from 1925.'
     : r.maplost
@@ -123,6 +125,7 @@ export function placeFor(r, terrain) {
     id: r.id, name: r.name || 'Building', group: groupFor(r), kind: r.lost || r.techwood ? 'tomb' : 'feature', prio: 3,
     world: [r.cx, y, r.cz], view: { dist: Math.max(70, Math.sqrt(r.area) * 3 + r.h * 2.2), yaw: 160, pitch: 24 },
     desc, facts, year: r.built, gone: r.gone, rec: r.id,
+    photos: (r.photos || []).map(([src, page, credit, licence, year, cap]) => ({ src, page, credit, licence, year, cap })),
   };
 }
 

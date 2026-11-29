@@ -86,6 +86,23 @@ export function createUI(app, act) {
       const dd = document.createElement('dd'); dd.textContent = v;
       dl.append(dt, dd);
     }
+    // photographs, where the spot has them: a strip that scrolls sideways, each with its credit
+    let strip = $('infoPhotos');
+    if (!strip) { strip = document.createElement('div'); strip.id = 'infoPhotos'; strip.className = 'photos'; $('infoDesc').after(strip); }
+    strip.innerHTML = '';
+    strip.hidden = !(p.photos && p.photos.length);
+    for (const ph of p.photos || []) {
+      const fig = document.createElement('figure');
+      const a = document.createElement('a'); a.href = ph.page; a.target = '_blank'; a.rel = 'noopener';
+      const img = document.createElement('img'); img.loading = 'lazy'; img.decoding = 'async'; img.src = ph.src; img.alt = ph.cap || p.name;
+      img.addEventListener('error', () => fig.remove());
+      a.appendChild(img);
+      const cap = document.createElement('figcaption');
+      cap.textContent = [ph.year, ph.credit, ph.licence].filter(Boolean).join(' · ');
+      cap.title = ph.cap || '';
+      fig.append(a, cap);
+      strip.appendChild(fig);
+    }
     const acts = $('infoActions');
     acts.innerHTML = '';
     const btn = (label, fn, cls = '') => {

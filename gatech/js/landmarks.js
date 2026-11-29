@@ -10,6 +10,8 @@ import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js'
 import { STADIUM } from './data/history.js';
 import { obb } from './buildings.js';
 
+const centroidOf = (r) => r.reduce((a, p) => [a[0] + p[0] / r.length, a[1] + p[1] / r.length], [0, 0]);
+
 const seatsMaterial = () => {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
   m.onBeforeCompile = (sh) => {
@@ -81,7 +83,52 @@ function stand(len, rows, { tread = 0.86, riser = 0.42, y0 = 0, out0 = 0, back =
   return { geo: g, top: y + 1.1, depth: o + back - out0 };
 }
 
-export function buildLandmarks({ terrain, osm, records, ground }) {
+// the stadium's bowl as the 2018 lidar survey measured it: a surface over the stands, rows of
+// seats along its slopes, walls down from its edges (data/lidar.json `stadium`)
+function measuredBowl(B, dy) {
+  const { x0, z0, step, nx, nz, h } = B;
+  const H = (i, j) => (i < 0 || j < 0 || i >= nx || j >= nz || h[j * nx + i] === -9999 ? null : h[j * nx + i] / 10 + dy);
+  const pos = [], row = [];
+  const field = B.field + dy;
+  const push = (x, y, z, tread) => { pos.push(x, y, z); row.push((y - field) / 0.46, tread); };
+  for (let j = 0; j < nz - 1; j++) {
+    for (let i = 0; i < nx - 1; i++) {
+      const a = H(i, j), b = H(i + 1, j), c = H(i + 1, j + 1), d = H(i, j + 1);
+      if (a === null || b === null || c === null || d === null) continue;
+      const X = (k) => x0 + k * step, Z = (k) => z0 + k * step;
+      // a slope of seats (rows along it), else a deck, a roof or a wall
+      const slope = Math.max(Math.abs(a - c), Math.abs(b - d)) / (step * Math.SQRT2);
+      // everything but the outer walls is seating, aisles or decks: rows of seats where it slopes
+      const tread = slope > 0.18 ? 1 : 0;
+      push(X(i), a, Z(j), tread); push(X(i + 1), c, Z(j + 1), tread); push(X(i + 1), b, Z(j), tread);
+      push(X(i), a, Z(j), tread); push(X(i), d, Z(j + 1), tread); push(X(i + 1), c, Z(j + 1), tread);
+    }
+  }
+  // walls down from the outer edges
+  const edge = (xa, za, ya, xb, zb, yb) => {
+    const g = Math.min(ya, yb) - 30;
+    push(xa, ya, za, 0); push(xb, yb, zb, 0); push(xb, g, zb, 0);
+    push(xa, ya, za, 0); push(xb, g, zb, 0); push(xa, g, za, 0);
+  };
+  const cell = (i, j) => H(i, j) !== null && H(i + 1, j) !== null && H(i + 1, j + 1) !== null && H(i, j + 1) !== null;
+  for (let j = 0; j < nz - 1; j++) {
+    for (let i = 0; i < nx - 1; i++) {
+      if (!cell(i, j)) continue;
+      const X = (k) => x0 + k * step, Z = (k) => z0 + k * step;
+      if (!cell(i, j - 1)) edge(X(i), Z(j), H(i, j), X(i + 1), Z(j), H(i + 1, j));
+      if (!cell(i, j + 1)) edge(X(i + 1), Z(j + 1), H(i + 1, j + 1), X(i), Z(j + 1), H(i, j + 1));
+      if (!cell(i - 1, j)) edge(X(i), Z(j + 1), H(i, j + 1), X(i), Z(j), H(i, j));
+      if (!cell(i + 1, j)) edge(X(i + 1), Z(j), H(i + 1, j), X(i + 1), Z(j + 1), H(i + 1, j + 1));
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aRow', new THREE.Float32BufferAttribute(row, 2));
+  g.computeVertexNormals();
+  return g;
+}
+
+export function buildLandmarks({ terrain, osm, records, ground, lidar = null }) {
   const group = new THREE.Group(); group.name = 'landmarks';
   const timed = [];
   let signsMat = null;
@@ -109,7 +156,19 @@ export function buildLandmarks({ terrain, osm, records, ground }) {
       W: { ...sides[0], len: 118, out: halfW }, E: { ...sides[1], len: 118, out: halfW },
     };
     const lower = {};
-    for (const s of STADIUM.stands) {
+    // the bowl as measured (2018) stands from the rebuilding of 2003; the stands before it are
+    // drawn from their recorded rows
+    const bowl = lidar?.stadium;
+    const BOWL_FROM = 2003;
+    if (bowl) {
+      const dy = gy + 0.3 - bowl.field;
+      const bm = seatsMaterial(); bm.side = THREE.DoubleSide;
+      const m = new THREE.Mesh(measuredBowl(bowl, dy), bm);
+      add(m, BOWL_FROM, 99999, 0.5);
+    }
+    for (const s0 of STADIUM.stands) {
+      const s = bowl ? { ...s0, g: Math.min(s0.g ?? 99999, BOWL_FROM) } : s0;
+      if (s.y >= (s.g ?? 99999)) continue;
       const upper = s.side.length > 1, side = s.side[0];
       const sp = spec[side];
       const lw = lower[s.lower || side];
@@ -127,7 +186,7 @@ export function buildLandmarks({ terrain, osm, records, ground }) {
         const pb = new THREE.Mesh(new THREE.BoxGeometry(9, 8, 72), new THREE.MeshStandardMaterial({ color: 0x8f949a, roughness: 0.35, metalness: 0.3 }));
         pb.position.set(o.out0 + st.depth - 5, st.top + 4, 0);
         const ph = new THREE.Group(); ph.rotation.y = sp.a; ph.add(pb);
-        const pg = new THREE.Group(); pg.add(ph); frame.add(pg); add(pg, s.y, 99999);
+        const pg = new THREE.Group(); pg.add(ph); frame.add(pg); add(pg, s.y, bowl ? BOWL_FROM : 99999);
       }
     }
     // light towers from the 1960s
@@ -137,7 +196,7 @@ export function buildLandmarks({ terrain, osm, records, ground }) {
       const bank = new THREE.Mesh(new THREE.BoxGeometry(6, 3.5, 1), new THREE.MeshStandardMaterial({ color: 0xcfd6dd, roughness: 0.4, metalness: 0.5, emissive: 0x444444 }));
       bank.position.set(0, 42, 0); bank.lookAt(new THREE.Vector3(-u, 0, -v));
       t.add(pole, bank); t.position.set(v * 1.25, 0, u * 1.0);
-      frame.add(t); add(t, 1965, 99999);
+      frame.add(t); add(t, 1965, bowl ? BOWL_FROM : 99999);    // not on the 2018 lidar survey
     }
   }
 
@@ -293,6 +352,74 @@ export function buildLandmarks({ terrain, osm, records, ground }) {
     add(crown, r.built, r.gone, 0.3);
   }
 
+  // ------------------------------------- crowns the sources describe on other towers
+  const partsOf = new Map();
+  for (const r of records) if (r.partOf) { if (!partsOf.has(r.partOf)) partsOf.set(r.partOf, []); partsOf.get(r.partOf).push(r); }
+  const topOf = (r) => r.base + r.h + (r.rise || 0);
+  const lit = new THREE.MeshStandardMaterial({ color: 0xe9e2d2, roughness: 0.55, metalness: 0.0, emissive: 0xffd9a0, emissiveIntensity: 0.0 });
+  const goldPeak = new THREE.MeshStandardMaterial({ color: 0xe8b84a, roughness: 0.25, metalness: 1.0 });
+  const finGlass = new THREE.MeshStandardMaterial({ color: 0x8fb3c8, roughness: 0.06, metalness: 0.7, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false });
+  const litMats = [lit];
+  for (const r of records) {
+    if (!r.crown || r.crown === 'pencil' || r.partOf) continue;
+    const ps = [r, ...(partsOf.get(r.id) || [])].filter((q) => !q.hidden);
+    const top = ps.reduce((a, q) => (topOf(q) > topOf(a) ? q : a), ps[0]);
+    if (r.crown === 'finial') {
+      // One Atlantic Center: the gold peak on its copper pyramid
+      const [cx, cz] = centroidOf(top.polys[0][0]);
+      const g = new THREE.Group();
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 10), goldPeak); ball.position.y = 1.2;
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.55, 6.5, 10), goldPeak); spike.position.y = 5.2;
+      g.add(ball, spike); g.position.set(cx, topOf(top) - 0.6, cz);
+      add(g, r.built, r.gone, 0.3);
+    } else if (r.crown === 'twin') {
+      // 191 Peachtree: each of its two towers carries a crown, lit at night: on the photograph,
+      // an open octagonal lantern in the middle and a round domed turret at each corner
+      const towers = ps.filter((q) => q.crownBase);
+      for (const t of towers) {
+        const O = obb(t.polys[0][0]);
+        const g = new THREE.Group();
+        const H = 8.5, rad = Math.min(O.L, O.W) * 0.42;
+        const cols = 16;
+        for (let i = 0; i < cols; i++) {
+          const a = (i / cols) * Math.PI * 2;
+          const c = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, H, 8), lit);
+          c.position.set(Math.cos(a) * rad, H / 2, Math.sin(a) * rad); g.add(c);
+        }
+        const ring = new THREE.Mesh(new THREE.CylinderGeometry(rad + 0.9, rad + 0.9, 1.6, 8, 1, true), lit); ring.position.y = H + 0.8; g.add(ring);
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(rad + 0.9, rad * 0.45, 8), lit); cap.position.y = H + 1.6 + rad * 0.225; g.add(cap);
+        for (const [su, sv] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+          const u = su * (O.L - 2.6), v = sv * (O.W - 2.6);
+          const tur = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 6, 12), lit); tur.position.set(u, 3, v); g.add(tur);
+          const dome = new THREE.Mesh(new THREE.SphereGeometry(2.1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), lit); dome.position.set(u, 6, v); g.add(dome);
+        }
+        g.position.set(O.cx, topOf(t), O.cz);
+        g.rotation.y = -Math.atan2(O.ez, O.ex);
+        add(g, r.built, r.gone, 0.3);
+      }
+    } else if (r.crown === 'fins') {
+      // 1180 Peachtree: two sweeping glass fins rising from its north and south walls
+      const O = obb(top.polys[0][0]);
+      // the long sides, the ones facing most nearly north and south
+      const ns = Math.abs(O.ez) < Math.abs(O.ex);     // long axis runs east-west
+      const y0 = topOf(top) - 24;
+      for (const sgn of [-1, 1]) {
+        const half = ns ? O.L : O.W, off = (ns ? O.W : O.L) + 0.6;
+        const shape = new THREE.Shape();
+        // a sail: rising along the wall from one end to the other above the roof
+        shape.moveTo(-half, 0); shape.lineTo(half, 0); shape.lineTo(half, 24 + 15); shape.quadraticCurveTo(-half * 0.2, 24 + 7, -half, 24 + 1); shape.lineTo(-half, 0);
+        const geo = new THREE.ShapeGeometry(shape, 12);
+        const m = new THREE.Mesh(geo, finGlass);
+        // the plane: along the long side, offset outward
+        const ax = ns ? [O.ex, O.ez] : [-O.ez, O.ex], nx = ns ? [-O.ez, O.ex] : [O.ex, O.ez];
+        m.position.set(O.cx + nx[0] * off * sgn, y0, O.cz + nx[1] * off * sgn);
+        m.rotation.y = -Math.atan2(ax[1], ax[0]);
+        m.castShadow = false;
+        add(m, r.built, r.gone, 0.3);
+      }
+    }
+  }
+
   function update(year) {
     for (const t of timed) {
       const k = THREE.MathUtils.clamp((year - (t.from - t.grow)) / t.grow, 0, 1) * (year < t.to ? 1 : 0);
@@ -300,5 +427,5 @@ export function buildLandmarks({ terrain, osm, records, ground }) {
       t.obj.scale.y = Math.max(0.001, k) * t.sy;
     }
   }
-  return { group, update, signs: signsMat, crownMat };
+  return { group, update, signs: signsMat, crownMat, litMats };
 }

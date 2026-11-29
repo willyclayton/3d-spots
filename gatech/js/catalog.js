@@ -10,6 +10,7 @@
 // (`seen`) and the outlines of buildings since demolished (`lost`).
 import { BY_NUM, BY_NAME, LOST, TECHWOOD } from './data/history.js';
 import { PLAN, PLAN_SRC } from './data/gtplan.js';
+import { TOWERS } from './data/towers.js';
 
 const BY_ID = {
   // the "pencil building": the occupied shaft ends in a flat roof; landmarks.js adds the gilded
@@ -83,6 +84,14 @@ export function buildCatalog(osm, terrain, topo = null, more = {}) {
   const aerial = { ...(more.aerial?.seen || {}) };
   const traced = more.aerial?.extra || [];
   for (const e of traced) aerial[e.id] = e.seen;
+  // the 2018 lidar survey: each building's measured roof heights, roof levels and pitched roofs
+  const LID = more.lidar?.b || {};
+  const LID_YEAR = more.lidar?.year || 2018;
+  // roof colours on the county's 2022 aerial photograph
+  const ROOFC = more.roofs?.c || {};
+  // years from Wikipedia articles about the buildings (completed or opened)
+  const WIKI = more.wiki || {};
+  const hex = (h) => [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255];
   const mapSeen = topo?.seen || {};
   const mapLost = topo?.lost || [];
   const EDS = topo?.editions || [];
@@ -112,6 +121,8 @@ export function buildCatalog(osm, terrain, topo = null, more = {}) {
 
   const histOf0 = (b) => {
     if (BY_ID[b.id]) return BY_ID[b.id];
+    // a tower a source describes: its source dates it only when it gives the year
+    if (TOWERS[b.id]) { const T = TOWERS[b.id]; return { ...T, src: T.y ? T.src : undefined, about: T.src }; }
     if (b.name && BY_NAME[b.name]) return BY_NAME[b.name];
     if (b.num && BY_NUM[b.num]) return BY_NUM[b.num];
     return null;
@@ -146,8 +157,9 @@ export function buildCatalog(osm, terrain, topo = null, more = {}) {
   const push = (b, H, polys, extra = {}) => {
     const campus = !!(b.num || H?.campus || extra.campus);
     // a year only from a source: the history table or the map data; otherwise undated
-    const SV = !H?.y && !b.year ? survey[b.id] : null;
-    const year = H?.y ?? b.year ?? SV?.[0] ?? null;
+    const WK = !H?.y && !b.year ? WIKI[b.id] : null;
+    const SV = !H?.y && !b.year && !WK ? survey[b.id] : null;
+    const year = H?.y ?? b.year ?? WK?.[0] ?? SV?.[0] ?? null;
     const undated = year === null;
     // no recorded date: shown from the first map that draws it, the USGS maps of 1954–1983 or
     // OpenStreetMap (it stood by then), else only today
@@ -183,9 +195,14 @@ export function buildCatalog(osm, terrain, topo = null, more = {}) {
       built: nbhd ? 1925 : built, gone: H?.g ?? FOREVER, approx, undated, seenBy: nbhd ? 1925 : seenBy, nbhd, yt: H?.yt || '',
       mapBy: nbhd ? null : mapBy, mapAfter: mapBy && !nbhd ? ms[1] : 0, seenHow: nbhd ? '' : seenHow,
       airAfter: seenHow === 'aerial' ? AY[1] : 0,
-      src: (mapBy && !H?.y ? 'USGS topographic maps' : H?.src) || (SV ? 'City of Atlanta survey of historic buildings (2005–2006)' : b.year && !H?.y ? 'OpenStreetMap (start date)' : nbhd ? '' : seenHow === 'aerial' ? 'Fulton County aerial photographs' : seenHow === 'gt' ? 'Georgia Tech’s building data (in OpenStreetMap, 2009)' : seenBy ? 'first mapped in OpenStreetMap' : ''), polys, minH: b.minH ?? (b.minLevel ? b.minLevel * storey : 0), h,
+      src: (mapBy && !H?.y ? 'USGS topographic maps' : H?.src) || (H?.y && WIKI[b.id]?.[0] === H.y ? `Wikipedia: ${WIKI[b.id][1]}` : '')
+        || (H?.y && campus ? 'Georgia Tech’s histories (the National Register nomination of 1978, the preservation plans, the Archives, Georgia Tech News)' : '') || (WK ? `Wikipedia: ${WK[1]}` : SV ? 'City of Atlanta survey of historic buildings (2005–2006)' : b.year && !H?.y ? 'OpenStreetMap (start date)' : nbhd ? '' : seenHow === 'aerial' ? 'Fulton County aerial photographs' : seenHow === 'gt' ? 'Georgia Tech’s building data (in OpenStreetMap, 2009)' : seenBy ? 'first mapped in OpenStreetMap' : ''), polys, minH: b.minH ?? (b.minLevel ? b.minLevel * storey : 0), h,
       levels: lv, storey, look: look2, roof: roof || 'flat', note: H?.note || '', arch: H?.arch || '', from: 'osm', type: b.type, crown: H?.crown || '',
       cx: b.cx, cz: b.cz, area: b.area, base: 0, ...extra,
+      // measured by lidar, unless the history table gives this building's height or shape itself
+      lid: LID[b.id] && !H?.h && !H?.roof ? LID[b.id] : null,
+      roofC: ROOFC[b.id] && !H?.crown ? hex(ROOFC[b.id]) : null,
+      pyr: H?.pyr || null, wallC: H?.wall ? hex(H.wall) : null, glassC: H?.glass ? hex(H.glass) : null, domeC: H?.domeC ? hex(H.domeC) : null, about: H?.about || '',
     });
     return out[out.length - 1];
   };
@@ -194,16 +211,22 @@ export function buildCatalog(osm, terrain, topo = null, more = {}) {
     // the stadium's stands are drawn by landmarks.js, stand by stand
     if (b.type === 'grandstand' && b.cx > 60 && b.cx < 280 && b.cz > -140 && b.cz < 140) continue;
     const H = histOf(b);
+    // where lidar measured the building, its measured roofs are drawn rather than the parts
+    // mapped by hand (often storeys only, or one height for a whole tower), unless a source
+    // keeps the parts (a dome lidar cannot trace)
+    if (b.partsOf.length && LID[b.id] && !H?.h && !H?.parts) b.partsOf = [];
     if (b.partsOf.length) {
       // draw the parts, with the building's dates; the outline is hidden by them
       const rec = push(b, H, b.polys, { hidden: true });
+      // its parts give its shape: no lidar roofs on top of them
+      rec.lid = null;
       for (const p of b.partsOf) {
         if (p.part === 'dome') { rec.domePart = { cx: p.cx, cz: p.cz, r: Math.sqrt(p.area / Math.PI) }; continue; }
         const lv = p.levels ?? (p.h ? Math.round(p.h / 3.6) : rec.levels);
         const ph = p.h ?? (p.levels !== undefined ? Math.max(0.6, p.levels * rec.storey + (p.levels ? 1 : 0)) : rec.h);
         const isTower = p.part === 'tower';
-        out.push({ ...rec, id: p.id, partOf: rec.id, hidden: false, polys: p.polys, h: isTower && rec.num === '35' ? 34 : ph, minH: p.minH ?? (p.minLevel ? p.minLevel * rec.storey : 0),
-          levels: isTower && rec.num === '35' ? 7 : lv, roof: isTower ? 'pyramid' : (p.roof === 'gabled' ? 'gable' : p.roof && /hipped|pyramidal/.test(p.roof) ? 'hip' : 'flat'),
+        out.push({ ...rec, id: p.id, partOf: rec.id, hidden: false, lid: null, polys: p.polys, h: isTower && rec.num === '35' ? 34 : ph, minH: p.minH ?? (p.minLevel ? p.minLevel * rec.storey : 0),
+          levels: isTower && rec.num === '35' ? 7 : lv, roof: isTower ? 'pyramid' : (p.roof === 'gabled' ? 'gable' : p.roof === 'dome' ? 'dome' : p.roof && /hipped|pyramidal/.test(p.roof) ? 'hip' : 'flat'),
           cx: p.cx, cz: p.cz, area: p.area, tower: isTower && rec.num === '35' });
       }
       // parts that leave the outline mostly bare: draw the outline too
@@ -358,7 +381,62 @@ export function buildCatalog(osm, terrain, topo = null, more = {}) {
   // parts sit on their building's base
   const byId = new Map(out.map((r) => [r.id, r]));
   for (const r of out) if (r.partOf) { const h = byId.get(r.partOf); r.base = h.base; r.low = Math.min(r.low, h.low); }
+  applyLidar(out, LID_YEAR);
+  // 191 Peachtree's two crowns stand within its height (234.7 m to the roof): the towers under
+  // them stop short by the crowns' height
+  for (const r of out) {
+    if (r.crown !== 'twin' || r.partOf) continue;
+    const towers = out.filter((q) => q.partOf === r.id && q.area < r.area * 0.3 && q.area > 200).sort((a, b) => b.h - a.h).slice(0, 2);
+    for (const q of towers) { q.h -= 13; q.crownBase = true; }
+  }
   return out;
+}
+
+// Heights and roof shapes measured by the USGS lidar survey (data/lidar.json, made by
+// tools/gen_lidar.py): a roof at one height (t); a pitched roof (r: shape, eaves, ridge); or a
+// roof at several levels (z: an outline and height for each, drawn as parts rising from the
+// lowest), and the rooftop plant (m). Heights are above the building's base. Buildings
+// finished after the survey keep the heights the map gives.
+function applyLidar(out, surveyYear) {
+  const n = out.length;
+  for (let i = 0; i < n; i++) {
+    const r = out[i], L = r.lid;
+    delete r.lid;
+    // (an undated building first seen after the survey is newer than it too)
+    if (!L || r.hidden || (r.undated ? r.seenBy && r.seenBy > surveyYear : r.built > surveyYear)) continue;
+    r.lidar = true;
+    const house = r.look === 'house';
+    if (L.m) r.plant = L.m.map(([x, z, w, d, a, t]) => ({ x: x / 10, z: z / 10, w: w / 10, d: d / 10, a: a / 1000, top: t / 10 }));
+    if (L.r) {
+      r.roof = L.r[0]; r.h = Math.max(2.4, L.r[1] / 10); r.rise = Math.max(0.8, (L.r[2] - L.r[1]) / 10);
+    } else if (L.t !== undefined) {
+      const t = L.t / 10;
+      // no clear pitch measured: a pitched roof from the map keeps its shape, its eaves set
+      // below the measured mean height of the roof
+      if (r.roof !== 'flat') r.h = Math.max(2.4, t - (house ? 1.6 : 2.4));
+      else r.h = Math.max(2.4, t);
+    } else if (L.z) {
+      const zs = L.z.map((z) => {
+        const ring = [];
+        for (let k = 0; k < z[0].length; k += 2) ring.push([z[0][k] / 10, z[0][k + 1] / 10]);
+        return { ring, top: z[1] / 10, shape: z[2] || null, ridge: z[3] ? z[3] / 10 : null };
+      }).filter((z) => z.ring.length >= 3);
+      if (!zs.length) continue;
+      // a pyramid read off the returns by hand: the highest roof is its base
+      if (r.pyr) { const zt = zs.reduce((a, z) => (z.top > a.top ? z : a)); zt.top = r.pyr[0]; zt.shape = 'hip'; zt.ridge = r.pyr[1]; }
+      // the whole outline up to the lowest roof; the higher roofs as parts on top of it
+      const low = Math.max(2.4, Math.min(...zs.map((z) => z.top)));
+      r.h = low; r.roof = 'flat';
+      r.zoneTop = Math.max(...zs.map((z) => z.ridge ?? z.top));
+      zs.forEach((z, k) => {
+        if (!z.shape && z.top - low < 0.6) return;
+        const [cx, cz] = centroid(z.ring);
+        out.push({ ...r, id: r.id + '~' + k, partOf: r.id, zone: true, polys: [[z.ring]], minH: low, h: Math.max(low, z.top),
+          roof: z.shape || 'flat', rise: z.shape ? Math.max(0.8, z.ridge - z.top) : undefined, plant: null, cx, cz, area: Math.abs(ringArea(z.ring)), hidden: false, tower: false, spire: false });
+      });
+    }
+    r.levels = r.levels || Math.max(1, Math.round(r.h / r.storey));
+  }
 }
 
 // is a record standing in `year` (fractional years: under construction in the year before)

@@ -17,7 +17,7 @@ const KIND = { wall: 0, door: 0.25, flat: 1, pitched: 2, under: 3, green: 4, sol
 // ------------------------------------------------------------ geometry --
 class Buf {
   // ground(x, z): the ground under each vertex, for the facade (plinth, doors, lower floors)
-  constructor(ground = null) { this.pos = []; this.nrm = []; this.wall = []; this.life = []; this.look = []; this.gnd = []; this.ground = ground; }
+  constructor(ground = null) { this.pos = []; this.nrm = []; this.wall = []; this.life = []; this.look = []; this.gnd = []; this.tint = []; this.tintNow = [0, 0, 0, 0]; this.wc = []; this.wcNow = [0, 0, 0, 0]; this.ground = ground; }
   get count() { return this.pos.length / 3; }
 }
 
@@ -32,7 +32,7 @@ function tri(B, a, b, c, wa, wb, wc, life, look, out) {
   for (const [p, w] of [[a, wa], [b, wb], [c, wc]]) {
     B.pos.push(p[0], p[1], p[2]); B.nrm.push(n[0], n[1], n[2]);
     B.gnd.push(B.ground && w[3] < 0.5 ? B.ground(p[0], p[2]) : -1e4);
-    B.wall.push(w[0], w[1], w[2], w[3]); B.life.push(...life); B.look.push(...look);
+    B.wall.push(w[0], w[1], w[2], w[3]); B.life.push(...life); B.look.push(...look); B.tint.push(...B.tintNow); B.wc.push(...B.wcNow);
   }
 }
 
@@ -184,23 +184,49 @@ function pitchedRoof(B, ring, y, kind, base, life, look, rise, style) {
   }
 }
 
+// a dome over a ring: rings drawn in toward the centre, rising on a quarter circle
+function domeRoof(B, ring, y, rise, life, look) {
+  const [cx, cz] = ring.reduce((a, p) => [a[0] + p[0] / ring.length, a[1] + p[1] / ring.length], [0, 0]);
+  const N = 7;
+  const at = (p, k) => { const t = (k / N) * Math.PI / 2, s = Math.cos(t); return [cx + (p[0] - cx) * s, y + rise * Math.sin(t), cz + (p[1] - cz) * s]; };
+  const w = (P) => [P[0], P[2], P[1] - y, KIND.pitched];
+  for (let k = 0; k < N; k++) {
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i], b = ring[(i + 1) % ring.length];
+      const A0 = at(a, k), B0 = at(b, k), A1 = at(a, k + 1), B1 = at(b, k + 1);
+      const mid = [(A0[0] + B0[0]) / 2 - cx, 0.3, (A0[2] + B0[2]) / 2 - cz];
+      tri(B, A0, B0, B1, w(A0), w(B0), w(B1), life, look, mid);
+      if (k < N - 1) tri(B, A0, B1, A1, w(A0), w(B1), w(A1), life, look, mid);
+    }
+  }
+}
+
 // one building record into the buffers
-function addRecord(B, r, idx) {
+function addRecord(B, r, idx, selIdx = idx, seedCx = r.cx) {
   const life = [r.undated ? -r.built : r.built, r.gone, r.base, r.base + r.h];
-  const seed = ((Math.sin(idx * 12.9898 + r.cx * 0.0137) * 43758.5453) % 1 + 1) % 1;
-  const look = [LOOKS.indexOf(r.look), seed, r.storey, idx];
+  // a building's parts share its colouring (seed) and its highlight when selected
+  const seed = ((Math.sin(selIdx * 12.9898 + seedCx * 0.0137) * 43758.5453) % 1 + 1) % 1;
+  const look = [LOOKS.indexOf(r.look), seed, r.storey, selIdx];
   // walls down to below the lowest ground under them
   const y0 = r.minH > 0 ? r.base + r.minH : Math.min(r.base, r.low ?? r.base) - 1.5;
   const y1 = r.base + r.h;
   const holes = r.polys.some((p) => p.length > 1);
   for (const poly of r.polys) {
-    poly.forEach((ring, k) => walls(B, ring, k > 0, y0, y1, r.base, life, look, k === 0 && !r.minH && r.look !== 'deck' && r.look !== 'mech' && r.area > 40));
-    if (r.minH > 0) flatCap(B, poly, y0, KIND.under, life, look, true);
+    const domeRise = r.roof === 'dome' && !holes ? (() => { const O = obb(poly[0]); return Math.min(Math.max(O.L, O.W) * 0.55, r.h * 0.5); })() : 0;
+    poly.forEach((ring, k) => walls(B, ring, k > 0, y0, y1 - domeRise, r.base, life, look, k === 0 && !r.minH && r.look !== 'deck' && r.look !== 'mech' && r.area > 40));
+    if (r.minH > 0 && !r.zone) flatCap(B, poly, y0, KIND.under, life, look, true);
+    if (domeRise) {
+      // the walls stop where the dome springs; the record's height is the top of the dome
+      const lifeD = [life[0], life[1], life[2], y1];
+      domeRoof(B, poly[0], y1 - domeRise, domeRise, lifeD, look);
+      continue;
+    }
     const pitched = ['hip', 'gable', 'pyramid'].includes(r.roof) && !holes && poly[0].length <= 60;
     const corniced = ['oldbrick', 'brick', 'buff', 'brickglass', 'concrete'].includes(r.look) && r.area > 80 && !holes && poly[0].length <= 80;
     if (pitched) {
       const O = obb(poly[0]);
-      let rise = r.roof === 'pyramid' ? (r.tower ? 9 : Math.min(O.W * 1.1, 9)) : Math.min(O.W * (r.look === 'house' ? 0.62 : 0.5), r.look === 'house' ? 4.2 : r.num === '35' ? 4.5 : 6);
+      // the rise measured by lidar, else a usual pitch for the span
+      let rise = r.rise ? Math.min(r.rise, O.W * 2.2) : r.roof === 'pyramid' ? (r.tower ? 9 : Math.min(O.W * 1.1, 9)) : Math.min(O.W * (r.look === 'house' ? 0.62 : 0.5), r.look === 'house' ? 4.2 : r.num === '35' ? 4.5 : 6);
       flatCap(B, poly, y1, KIND.flat, life, look);           // the ceiling, in case the roof leaves gaps
       // the roof overhangs the walls (eaves), with a soffit under it
       const eave = r.tower ? 0.35 : r.look === 'house' ? 0.45 : 0.6;
@@ -234,9 +260,22 @@ function addRecord(B, r, idx) {
       }
     }
   }
+  // rooftop plant measured by lidar: air handlers, stair and lift overruns, where they stand
+  if (r.plant) {
+    const lookM = [LOOKS.indexOf('mech'), seed, 3, selIdx];
+    for (const p of r.plant) {
+      const c = Math.cos(p.a), s = Math.sin(p.a);
+      const box = [[-p.w / 2, -p.d / 2], [p.w / 2, -p.d / 2], [p.w / 2, p.d / 2], [-p.w / 2, p.d / 2]].map(([u, v]) => [p.x + u * c - v * s, p.z + u * s + v * c]);
+      const top = r.base + Math.min(p.top, r.h + 8), bot = Math.min(y1, top) - 0.3;
+      if (top - bot < 0.5) continue;
+      const lifeM = [life[0], life[1], life[2], top];
+      walls(B, box, false, bot, top, bot, lifeM, lookM);
+      flatCap(B, [box], top, KIND.flat, lifeM, lookM);
+    }
+  }
   // rooftop plant on the bigger flat roofs: air handlers, a stair or lift overrun
   const flatRoof = !['hip', 'gable', 'pyramid'].includes(r.roof) && r.look !== 'house' && r.look !== 'deck' && r.roof !== 'green' && r.roof !== 'solar';
-  if (flatRoof && r.area > 300 && !r.partOf) {
+  if (flatRoof && r.area > 300 && !r.partOf && !r.lidar) {
     const ring = r.polys[0][0], O = obb(ring);
     let rs = Math.abs(Math.sin(idx * 78.233) * 43758.5453) % 1;
     const rnd = () => (rs = (rs * 9301 + 0.49297) % 1);
@@ -276,10 +315,17 @@ function addRecord(B, r, idx) {
 export function buildBuildings(records, terrain = null) {
   const B = new Buf(terrain ? (x, z) => terrain.heightAt(x, z) : null);
   const ranges = [];
+  const idxOf = new Map(records.map((r, i) => [r.id, i]));
   records.forEach((r, i) => {
     if (r.hidden) return;
     const s = B.count;
-    addRecord(B, r, i);
+    // the roof's colour on the county's latest aerial photograph, where measured
+    const rc = r.roof === 'dome' && r.domeC ? r.domeC : r.roofC;
+    B.tintNow = rc ? [rc[0], rc[1], rc[2], 1] : [0, 0, 0, 0];
+    // the facade's material where a source describes it (w = 1), or the tint of its glass (w = 2)
+    B.wcNow = r.wallC ? [...r.wallC, 1] : r.glassC ? [...r.glassC, 2] : [0, 0, 0, 0];
+    const hi = r.partOf ? idxOf.get(r.partOf) ?? i : i;
+    addRecord(B, r, i, hi, records[hi].cx);
     ranges.push({ start: s / 3, end: B.count / 3, rec: i });
   });
   const g = new THREE.BufferGeometry();
@@ -289,6 +335,8 @@ export function buildBuildings(records, terrain = null) {
   g.setAttribute('aLife', new THREE.Float32BufferAttribute(B.life, 4));
   g.setAttribute('aLook', new THREE.Float32BufferAttribute(B.look, 4));
   g.setAttribute('aGround', new THREE.Float32BufferAttribute(B.gnd, 1));
+  g.setAttribute('aTint', new THREE.Float32BufferAttribute(B.tint, 4));
+  g.setAttribute('aWallC', new THREE.Float32BufferAttribute(B.wc, 4));
   g.computeBoundingSphere();
   const mat = buildingMaterial();
   const mesh = new THREE.Mesh(g, mat);
@@ -369,18 +417,18 @@ function buildingMaterial() {
     Object.assign(sh.uniforms, BUILD, { tBrick: { value: TEX.gtbrick || TEX.brick }, uNoise: { value: TEX.noise } });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
-        attribute vec4 aWall; attribute vec4 aLife; attribute vec4 aLook; attribute float aGround;
+        attribute vec4 aWall; attribute vec4 aLife; attribute vec4 aLook; attribute float aGround; attribute vec4 aTint; attribute vec4 aWallC;
         uniform float uYear;
-        varying vec4 vWall; varying vec4 vLook; varying float vK; varying float vNew; varying float vH; varying vec3 vWPos; varying vec3 vWNrm; varying float vGround;`)
+        varying vec4 vWall; varying vec4 vLook; varying float vK; varying float vNew; varying float vH; varying vec3 vWPos; varying vec3 vWNrm; varying float vGround; varying vec4 vTint; varying vec4 vWallC;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         ${GROW}
-        vWall = aWall; vLook = aLook; vH = aLife.w - aLife.z; vGround = aGround;
+        vWall = aWall; vLook = aLook; vH = aLife.w - aLife.z; vGround = aGround; vTint = aTint; vWallC = aWallC;
         vNew = aLife.x < 0.0 ? 0.0 : (1.0 - clamp((uYear - aLife.x) / 1.0, 0.0, 1.0)) * step(0.999, gk);
         vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vWNrm = normalize(mat3(modelMatrix) * objectNormal);`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform sampler2D tBrick, uNoise; uniform float uSel, uYear, uDim, uNight;
-        varying vec4 vWall; varying vec4 vLook; varying float vK; varying float vNew; varying float vH; varying vec3 vWPos; varying vec3 vWNrm; varying float vGround;
+        varying vec4 vWall; varying vec4 vLook; varying float vK; varying float vNew; varying float vH; varying vec3 vWPos; varying vec3 vWNrm; varying float vGround; varying vec4 vTint; varying vec4 vWallC;
         float gGlass = 0.0; float gRough = 0.86; vec3 gEmis = vec3(0.0);
         ${FRAG}
         ${STYLE}`)
@@ -397,6 +445,16 @@ function buildingMaterial() {
           vec3 ws = mix(wallA, wallB, seed);
           if (st == 4) ws = seed < 0.45 ? wallA * mix(1.0, 1.12, seed * 2.0) : wallB * mix(0.94, 1.0, seed);
           if (st == 6) ws = seed < 0.2 ? wallB : mix(wallA, vec3(0.83, 0.78, 0.68), fract(seed * 3.7));
+          // the material a source gives: its colour, with a little variation between buildings
+          if (vWallC.a > 0.5 && vWallC.a < 1.5) { ws = vWallC.rgb * mix(0.97, 1.03, seed); trimC = min(ws * 1.12, vec3(1.0)); }
+          // curtain walls: the glass a source gives, else one of the usual tints (blue-grey,
+          // green-grey, neutral or bronze-grey), so the towers are not all alike
+          if (vWallC.a > 1.5) glassC = vWallC.rgb;
+          else if (st == 5) {
+            float gs = fract(seed * 7.13);
+            glassC = gs < 0.4 ? vec3(0.16, 0.24, 0.29) : gs < 0.65 ? vec3(0.17, 0.26, 0.25) : gs < 0.88 ? vec3(0.2, 0.21, 0.23) : vec3(0.24, 0.21, 0.19);
+            frameC = gs < 0.65 ? vec3(0.5, 0.52, 0.55) : vec3(0.62, 0.63, 0.64);
+          }
           vec3 wallC = S2L(ws);
           if (st == 4 && seed < 0.45) brickT = 1.0;
           vec3 trim = S2L(trimC), frame = S2L(frameC), glass = S2L(glassC);
@@ -549,6 +607,8 @@ function buildingMaterial() {
               r = mix(vec3(0.05, 0.08, 0.14), vec3(0.7), gap);
               gGlass = (1.0 - gap) * 0.7;
             }
+            // the colour measured on the aerial photograph, with the same membrane/gravel grain
+            if (vTint.a > 0.5 && kind < 3.5) r = S2L(vTint.rgb) * 0.92 * mix(0.94, 1.06, nz.g) * (1.0 - seam * 0.1);
             col = r * mix(0.9, 1.08, nz2.g);
             gRough = 0.92;
           } else if (kind < 2.5) {
@@ -556,6 +616,7 @@ function buildingMaterial() {
             vec4 nz = texture2D(uNoise, vWall.xy / 9.0);
             float rows = step(0.85, fract(vWall.z / 0.3));
             vec3 r = st == 6 ? mix(vec3(0.2, 0.19, 0.18), vec3(0.34, 0.25, 0.2), seed) : mix(vec3(0.2, 0.21, 0.23), vec3(0.27, 0.28, 0.3), nz.r);
+            if (vTint.a > 0.5) r = S2L(vTint.rgb) * 0.85 * mix(0.9, 1.1, nz.r);
             r *= 1.0 - rows * 0.28 * (1.0 - smoothstep(0.05, 0.2, fwidth(vWall.z / 0.3)));
             col = r * mix(0.85, 1.1, nz.g);
             gRough = 0.72;
@@ -583,7 +644,7 @@ function buildingMaterial() {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += gEmis;`);
   };
-  m.customProgramCacheKey = () => 'gt-buildings-2';
+  m.customProgramCacheKey = () => 'gt-buildings-4';
   return m;
 }
 

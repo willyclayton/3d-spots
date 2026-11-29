@@ -113,3 +113,11 @@ body.flying .aim-tag { top: calc(50% + 10px); }
 @media (pointer: coarse) { .fly-tip .ft-touch { display: inline; } .fly-tip .ft-desk { display: none; } }
 body.touring .fly-tip, body.walking .fly-tip, body.flying .fly-tip, body.clean .fly-tip { display: none; }
 @media (pointer: coarse) { body.walking .walk-hint, body.flying .walk-hint { top: 168px; } }
+
+/* photographs on a building's card: a strip that scrolls sideways */
+.photos { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 8px 0 10px; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+.photos[hidden] { display: none; }
+.photos figure { flex: 0 0 auto; margin: 0; width: 200px; scroll-snap-align: start; }
+.photos img { display: block; width: 200px; height: 140px; object-fit: cover; border-radius: 8px; background: rgba(255,255,255,0.06); }
+.photos figcaption { font-size: 11px; line-height: 1.3; opacity: 0.7; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 560px) { .photos figure, .photos img { width: 160px; } .photos img { height: 112px; } }

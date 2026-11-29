@@ -203,17 +203,23 @@ the city of 100 CE are reconstructions, not surveys.
 
 The Georgia Tech campus in Atlanta in any year from the charter of 1885 to today:
 
-- **The whole neighbourhood round it**: about 5,900 footprints over 3.9 × 3.9 km (Midtown, the
-  north end of Downtown, Atlantic Station, Home Park, English Avenue), with heights from
-  OpenStreetMap or, where it has none, measured by USGS lidar (via Overture Maps,
-  `tools/gen_overture.py gatech`).
+- **The whole neighbourhood round it**: about 7,100 footprints over 3.9 × 5.1 km (Midtown,
+  Downtown, Atlantic Station, Home Park, English Avenue), each roof **measured by USGS lidar**
+  where the 2018 survey caught it (`tools/gen_lidar.py`): the real heights of its wings,
+  setbacks and penthouses, pitched roofs with their eaves and ridges, and the rooftop plant where
+  it stands; roofs in the colours of the county's 2022 photograph; the stadium's bowl as
+  measured; and the skyline's towers in the materials and crowns their articles describe
+  (`gatech/js/data/towers.js`). Elsewhere heights come from OpenStreetMap or Overture Maps.
+- **Photographs** on the cards of buildings with Wikipedia articles, with their authors and
+  licences (`tools/gen_photos.py`).
 - **Only confirmed dates.** The footprints, heights and building parts come from
   OpenStreetMap (`tools/gen_osm.py gatech`, written to `gatech/data/osm.json`); a history table
   (`gatech/js/data/history.js`) gives Georgia Tech's buildings, by building number or name, the
   year they were completed **and the source of that year** (Georgia Tech's Campus Historic
   Preservation Plan, `tools/gen_gtplan.py`; the City of Atlanta's survey of historic buildings,
   `tools/gen_atlsurvey.py`; and other sources one by one), their facade style and a line of
-  history. A building with no recorded year appears from the first map or photograph that shows
+  history; Wikipedia's articles date some 80 more, mostly Downtown and Midtown (`tools/gen_wiki.py`).
+  A building with no recorded year appears from the first map or photograph that shows
   it: the USGS topographic maps of 1954, 1968, 1973 and 1983 (`tools/gen_topo.py gatech`), Fulton
   County's aerial photographs of 2000–2022 (`tools/gen_aerial.py gatech`) or OpenStreetMap; its
   card says which. Walks and car parks come with the dated buildings around them. See
@@ -361,6 +367,13 @@ python3 tools/gen_aerial.py gatech fetch    # Fulton County aerial photographs 2
 python3 tools/gen_aerial.py gatech analyse  # compares each footprint across the photographs
 python3 tools/gen_aerial.py gatech decide   # writes gatech/data/aerial.json
 python3 tools/gen_gtplan.py                 # Georgia Tech's preservation plan -> gatech/js/data/gtplan.js
+python3 tools/gen_lidar.py fetch gatech     # USGS 3DEP lidar point tiles over the site (about 400 MB, cached)
+python3 tools/gen_lidar.py grid gatech      # 1 m grids of roof returns and bare ground
+python3 tools/gen_lidar.py zones gatech     # each building's roof levels, pitched roofs, rooftop plant -> gatech/data/lidar.json
+python3 tools/gen_lidar.py stadium gatech   # the stadium's bowl as measured (added to lidar.json)
+python3 tools/gen_aerial.py gatech roofs    # roof colours on the 2022 photograph -> gatech/data/roofs.json
+python3 tools/gen_wiki.py gatech            # years from Wikipedia articles about the buildings -> gatech/data/wiki.json
+python3 tools/gen_photos.py gatech          # photographs for the cards, with credits -> gatech/data/photos.json
 python3 tools/gen_atlsurvey.py gatech       # City of Atlanta historic building survey -> gatech/data/atlsurvey.json
 python3 tools/gen_textures.py gatech       # writes gatech/textures/* (brick, lawn, road, concrete, leaves)
 python3 tools/gen_textures.py              # writes giza/textures/*.jpg

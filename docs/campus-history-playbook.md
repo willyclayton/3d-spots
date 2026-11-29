@@ -137,7 +137,16 @@ In order of how many buildings each dated here:
 3. **The USGS topographic maps** (section 2a): buildings outside built-up areas, 1950s–80s.
 4. **The city's survey of historic buildings** (Atlanta's open data, "Historic Building" points with
    a date; `tools/gen_atlsurvey.py`).
-5. Sources found one by one with web search (National Register nominations, chapter histories).
+5. **Wikipedia's articles about the buildings** (`tools/gen_wiki.py`): a few *geographic*
+   searches (`list=geosearch`, 1 km radius, 500 results) find every article with coordinates over
+   the site, instead of one name search per building (Wikipedia rate-limits a shared address hard:
+   429s after a handful of quick calls). Match an article to a building only by OpenStreetMap's
+   `wikipedia` tag, by the building's name in the title (within 120 m), or, for a building with no
+   name, by the article's point inside its outline. Take the year from the infobox's
+   completion/opening fields of *building* infoboxes only, never `established` (an institution's
+   founding: the first pass dated Architecture West to 1885, Georgia Tech's founding), and skip
+   articles that say the building was demolished. 79 buildings, mostly Downtown and Midtown.
+6. Sources found one by one with web search (National Register nominations, chapter histories).
 
 What did *not* work: the city's building footprint layer has a `YEARBUILT` field that is empty;
 the county parcel layer has no building years; the county assessor's site refused connections
@@ -209,6 +218,38 @@ bucket with `?list-type=2&prefix=...`; the TNM API itself was blocked here, the 
   follows the ground and doors appear only where the ground floor meets it.
 - **Not blocky**: projecting cornices with a dark underside, roof overhangs with soffits, parapets,
   rooftop plant; these shadow lines read as architecture where a plain extrusion reads as a box.
+- **Measure every roof with lidar** (`tools/gen_lidar.py`). A map outline with one height is a box;
+  real buildings have wings, setbacks, penthouses, pitched roofs and plant. The USGS 3D Elevation
+  Program's airborne lidar is public as Entwine Point Tiles on AWS (`usgs-lidar-public`; find the
+  collection whose `ept.json` bounds hold the site, here GA_Statewide_B2_2018; ~85 M points,
+  400 MB for 20 km²). Grid it at 1 m, then for each outline, sampled in the building's own axes
+  (so boundaries come out straight): split the roof where neighbouring cells differ by more than
+  1.4 m, keep pieces over 20 m² as roof levels (each drawn as a part rising from the lowest
+  level), pieces of 2–60 m² standing 0.8–7 m proud as rooftop plant, and fit gabled and hipped
+  planes to tell pitched roofs. Things we learned:
+  * Georgia's statewide survey **classed no returns as buildings** (only ground, unclassified,
+    noise): use the highest *single* return per cell (a hard surface; leaves give several), and
+    under trees the lowest *last* return in a cell with no ground return.
+  * The returns are **sparse** (a hard-surface hit in about every other square metre) and steep
+    or shiny roofs return little (One Atlantic Center's copper pyramid only on its north faces):
+    fill gaps with a weighted mean of nearby returns, then the smoothest surface over wide gaps,
+    never "nearest value" (it turns slopes into terraces).
+  * Keep heights **above the building's base as the renderer stands it** (the ground along its
+    walls), not as elevations: the scene's terrain is coarser than the lidar's.
+  * A building **finished after the survey** shows as bare ground or a construction site: skip
+    outlines whose returns are mostly near the ground, and buildings dated after the survey.
+  * OpenStreetMap's 3D parts are good where they carry heights (Georgia-Pacific's steps) and
+    rough where they carry only storeys: use lidar for those.
+  * The stadium's bowl is best drawn straight from the grid: a surface over the stands with seat
+    rows along its slopes (from the year of the last rebuilding).
+- **Roof colours from the latest orthophoto** (`gen_aerial.py roofs`): the median colour inside
+  each outline (shrunk off the walls, leaves and deep shadow left out). A tall building leans on
+  the photograph, so move the outline to where the roof is most even. Grey boxes become the real
+  patchwork of white membrane, gravel, black and green roofs.
+- **Facades the sources describe**: the skyline's towers are what people recognise. Take the
+  material and the crown from each tower's article (pink Spanish granite and a copper pyramid
+  with a gold peak; two lit crowns; glass fins; a blue dome) and draw those; leave the rest to
+  the period's usual facade, with a few glass tints so the towers are not all alike.
 
 What made the biggest difference, in order:
 
@@ -265,6 +306,28 @@ quality; cars need no wheels detail; the terrain grid need not be finer than the
    `?still=2` and wait for `__stillDone`; serve the files from the test script (`page.route`) if a
    local server is not allowed.
 6. Ask someone who knows the campus to click ten buildings. They will find the mistakes.
+
+## 5b. How far it is verified (Georgia Tech, November 2026)
+
+Measured, not assumed:
+
+- **Heights**: 5,235 of 7,125 outlines have their roofs measured by the 2018 lidar survey (the
+  rest are newer than the survey, under trees where it saw no roof, or at the map's edge).
+  Against it, OpenStreetMap's own heights were within 3 m for only 29% of the 188 buildings that
+  had one (median error 6.9 m; "The Campanile" was tagged 200 m, it is 99 m): measure, do not
+  trust a tagged height.
+- **Positions**: 2,109 outlines over 300 m² that stood in 2018 were slid over the lidar's roofs
+  (±4 m): the median best offset is 1.0 m (the grid's own cell), 87% within 2 m, overlap 0.88.
+  Georgia Tech's own buildings: the same (median 1.0 m, 198 buildings).
+- **Years**: every dated building shows where its year comes from (`Date from` on its card):
+  the preservation plan (60), OpenStreetMap start dates (228), the city survey (60), Wikipedia
+  (43 more, plus the towers), the history table's sources, the USGS maps (73 first seen), the
+  county's photographs (2,780 first seen by), OpenStreetMap's first mapping (3,447). Those last
+  are "standing by", never "built in".
+
+Not verified (drawn from the period's usual practice): the facades of buildings no source
+describes (style by era and use), window patterns, interiors, the layout of Techwood Homes and the
+West Hemphill houses (schematic), the lost buildings' exact sizes.
 
 ## 6. Known gaps at Georgia Tech (to fill)
 

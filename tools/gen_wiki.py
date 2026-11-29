@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Building years from Wikipedia, for buildings with a name and an article.
 
-For each named building on the map (or one OpenStreetMap links to an article
-with its `wikipedia` tag): find the English Wikipedia article (the OSM link, or
-a search for the name with "Atlanta"), and accept it only if the article's
-coordinates lie within 250 m of the building, so an article about a company,
-a namesake or another building of the same name is never used. From the
+Every English Wikipedia article with coordinates over the site (a handful of
+geographic searches) is matched to a building: the article OpenStreetMap links
+with its `wikipedia` tag, else one whose title names a building within 120 m,
+else the one building whose outline holds the article's point; so an article
+about a company, a namesake or another building of the same name is never used. From the
 article's infobox take the year it was completed (completion_date, completed,
 built, opened, ...). Articles about buildings since demolished are skipped.
 
@@ -22,27 +22,45 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 API = 'https://en.wikipedia.org/w/api.php'
 UA = '3d-spots-history-tool/1.0 (static map research; generic client)'
 MLAT = 110857.0
+# the year a building was finished or opened (never 'established': that is when an institution
+# was founded, not when its building rose)
 FIELDS = ['completion_date', 'completed', 'completed_date', 'built', 'year_built', 'built_date', 'opened', 'opening',
-          'opened_date', 'opening_date', 'construction_end', 'completion', 'date_built', 'established']
+          'opened_date', 'opening_date', 'construction_end', 'completion', 'date_built']
+# infoboxes of buildings and structures (not of universities, companies, courts, museums...)
+BOXES = re.compile(r'building|skyscraper|nrhp|historic|church|religious|hotel|station|venue|stadium|arena|theat|tower|'
+                   r'courthouse|library|house|mall|hospital|apartment|residential|structure|monument|landmark', re.I)
 GONE = ['demolished', 'destroyed', 'demolition_date', 'closed_date']
 
 
-def api(params, cache):
+CALLS = [0]
+
+
+def api(params, cache, cpath=None):
     key = json.dumps(params, sort_keys=True)
     if key in cache: return cache[key]
     params = dict(params, format='json', formatversion='2')
-    for attempt in range(5):
+    for attempt in range(8):
         r = subprocess.run(['curl', '-sS', '--fail', '-m', '60', '-A', UA, API + '?' + urllib.parse.urlencode(params)], capture_output=True, text=True)
         if r.returncode == 0:
-            d = json.loads(r.stdout); cache[key] = d; time.sleep(0.15); return d
-        time.sleep(3 * (attempt + 1))
+            d = json.loads(r.stdout); cache[key] = d; time.sleep(1.5)
+            CALLS[0] += 1
+            # save as it goes, so a stopped run loses nothing
+            if cpath and CALLS[0] % 50 == 0:
+                json.dump(cache, open(cpath, 'w')); print('  calls', CALLS[0], flush=True)
+            return d
+        # Wikipedia limits how fast one address may ask (429, retry-after a few seconds)
+        print('  retry', attempt, r.stderr.strip()[:120], flush=True)
+        time.sleep(15 * (attempt + 1))
     return {}
 
 
 def infobox_year(text):
     """The completion year from the first infobox, or None; and whether it is gone."""
-    m = re.search(r'\{\{\s*Infobox', text, re.I)
-    if not m: return None, None, False
+    m = re.search(r'\{\{\s*Infobox[ _]*([^|\n}]*)', text, re.I)
+    if not m or not BOXES.search(m.group(1)): return None, None, False
+    # an article about a building since demolished (said in its opening)
+    lead = re.sub(r'\{\{.*?\}\}', '', text[:6000], flags=re.S)
+    if re.search(r'\b(was|were) (demolished|razed|torn down|destroyed)\b', lead.split('==')[0]): return None, None, True
     # the infobox: up to its matching braces
     i, depth = m.start(), 0
     for j in range(i, min(len(text), i + 20000)):
@@ -75,47 +93,55 @@ def main():
     osm = json.load(open(os.path.join(ROOT, site, 'data', 'osm.json'))); sc = osm['scale']
     cpath = os.path.join(ROOT, 'tools', '.osm-cache', 'wiki_cache.json')
     cache = json.load(open(cpath)) if os.path.exists(cpath) else {}
-    cands = []
-    for b in osm['buildings']:
-        ring = b['polys'][0][0]
-        cx = sum(x for x, _ in ring) / len(ring) / sc; cz = sum(z for _, z in ring) / len(ring) / sc
-        area = abs(sum((ring[k - 1][0] + ring[k][0]) * (ring[k - 1][1] - ring[k][1]) for k in range(len(ring))) / 2) / sc / sc
-        wp = b.get('wp', '')
-        name = b.get('name', '')
-        if wp.startswith('en:'): titles = [wp[3:]]
-        elif name and area >= 250 and not re.fullmatch(r'[\d\s\-–]+|(?i:(parking|building|garage|apartments?|house|office|storage)\b.*)', name):
-            d = api({'action': 'query', 'list': 'search', 'srsearch': f'{name} Atlanta', 'srlimit': 3, 'srprop': ''}, cache)
-            titles = [h['title'] for h in d.get('query', {}).get('search', [])]
-        else: continue
-        if titles: cands.append((b['id'], name, cx, cz, titles))
-    print('candidates', len(cands), flush=True)
-    # coordinates of every title, 50 at a time
-    allt = sorted({t for c in cands for t in c[4]})
-    coords = {}
-    for k in range(0, len(allt), 50):
-        d = api({'action': 'query', 'titles': '|'.join(allt[k:k + 50]), 'prop': 'coordinates', 'coprimary': 'primary', 'redirects': 1}, cache)
-        q = d.get('query', {})
-        red = {r['from']: r['to'] for r in q.get('redirects', [])} | {n['from']: n['to'] for n in q.get('normalized', [])}
-        for p in q.get('pages', []):
-            if p.get('coordinates'): coords[p['title']] = (p['coordinates'][0]['lat'], p['coordinates'][0]['lon'])
-        for a, b2 in red.items():
-            if b2 in coords: coords[a] = coords[b2]
-            elif b2 in red and red[b2] in coords: coords[a] = coords[red[b2]]
+    W, Sb, E, N = S['bbox']
+    # every article with coordinates over the site: a few geographic searches (Wikipedia limits
+    # how fast one address may ask, so one search per square kilometre or so, not one per building)
+    arts = {}
+    lat = Sb + 0.006
+    while lat < N + 0.006:
+        lon = W + 0.007
+        while lon < E + 0.007:
+            d = api({'action': 'query', 'list': 'geosearch', 'gscoord': f'{lat:.5f}|{lon:.5f}', 'gsradius': 1000, 'gslimit': 500}, cache, cpath)
+            for a in d.get('query', {}).get('geosearch', []):
+                arts[a['title']] = (a['lat'], a['lon'])
+            lon += 0.014
+        lat += 0.012
     json.dump(cache, open(cpath, 'w'))
-    # the article that is about this place
+    print('articles with coordinates here', len(arts), flush=True)
+    # the buildings: outline, centre, name, the article OpenStreetMap links
+    blds = []
+    for b in osm['buildings']:
+        ring = [(x / sc, z / sc) for x, z in b['polys'][0][0]]
+        cx = sum(x for x, _ in ring) / len(ring); cz = sum(z for _, z in ring) / len(ring)
+        blds.append((b, ring, cx, cz))
+    def inside(r, x, z):
+        c = False
+        for i in range(len(r)):
+            (xi, zi), (xj, zj) = r[i], r[i - 1]
+            if (zi > z) != (zj > z) and x < (xj - xi) * (z - zi) / (zj - zi) + xi: c = not c
+        return c
+    norm = lambda t: re.sub(r'[^a-z0-9]+', ' ', re.sub(r'\(.*?\)', '', t.lower())).strip()
     picks = {}
-    for oid, name, cx, cz, titles in cands:
-        for t in titles:
-            c = coords.get(t)
-            if not c: continue
-            x, z = (c[1] - S['lon0']) * mlon, (S['lat0'] - c[0]) * MLAT
-            if math.hypot(x - cx, z - cz) <= 250:
-                picks[oid] = t; break
-    print('articles matched by place', len(picks), flush=True)
+    for b, ring, cx, cz in blds:
+        wp = b.get('wp', '')
+        if wp.startswith('en:') and wp[3:] in arts: picks[b['id']] = wp[3:]
+    # an article whose point lies inside one outline, or whose title names a building within 120 m
+    for t, (la, lo) in arts.items():
+        if t in picks.values(): continue
+        x, z = (lo - S['lon0']) * mlon, (S['lat0'] - la) * MLAT
+        hit = [b for b, ring, cx, cz in blds if abs(cx - x) < 300 and abs(cz - z) < 300 and inside(ring, x, z)]
+        named = [b for b, ring, cx, cz in blds if b.get('name') and not re.search(r'(?i)parking|garage|deck', b['name']) and math.hypot(cx - x, cz - z) < 120 and norm(b['name']) and (norm(b['name']) in norm(t) or norm(t) in norm(b['name']))]
+        # a named building must be named in the article's title; the outline alone only
+        # identifies a building with no name of its own
+        b = named[0] if named else (hit[0] if len(hit) == 1 and not hit[0].get('name') else None)
+        if b is not None and b['id'] not in picks: picks[b['id']] = t
+    print('articles matched to buildings', len(picks), flush=True)
+    # for tools/gen_photos.py: every building's article, dated or not
+    json.dump(picks, open(os.path.join(ROOT, 'tools', '.osm-cache', f'{site}_wiki_picks.json'), 'w'), ensure_ascii=False)
     texts = {}
     ts = sorted(set(picks.values()))
     for k in range(0, len(ts), 40):
-        d = api({'action': 'query', 'titles': '|'.join(ts[k:k + 40]), 'prop': 'revisions', 'rvprop': 'content', 'rvslots': 'main', 'redirects': 1}, cache)
+        d = api({'action': 'query', 'titles': '|'.join(ts[k:k + 40]), 'prop': 'revisions', 'rvprop': 'content', 'rvslots': 'main', 'redirects': 1}, cache, cpath)
         q = d.get('query', {})
         red = {r['from']: r['to'] for r in q.get('redirects', [])} | {n['from']: n['to'] for n in q.get('normalized', [])}
         for p in q.get('pages', []):

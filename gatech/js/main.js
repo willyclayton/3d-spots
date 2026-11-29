@@ -35,9 +35,9 @@ const CONFIG = {
     techsq: [[300, 150, -120], [570, 25, -430]],
     west: [[-560, 230, -300], [-920, 0, -700]],
     aerial: [[-120, 1650, 520], [-160, 0, -360]],
-    // from above the campus, looking at the skylines (then move the year)
-    midtown: [[-330, 95, 420], [820, 95, -1150]],
-    downtown: [[-260, 95, -620], [560, 70, 1750]],
+    // from the top of Tech Tower, looking at the skylines (then move the year)
+    midtown: [[25, 62, 25], [720, 75, -1000]],
+    downtown: [[25, 62, 35], [520, 60, 1700]],
     portrait: [[560, 820, 900], [-170, 0, -330]],
   },
   places: [], groups: GROUPS,
@@ -61,9 +61,9 @@ class GaTech extends SpotApp {
     const mgr = new THREE.LoadingManager();
     const leafTex = new THREE.TextureLoader(mgr).loadAsync('textures/leaves.png').then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; });
     const opt = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const [osm, topo, survey, aerial] = await Promise.all([
+    const [osm, topo, survey, aerial, lidar, roofs, wiki, photos] = await Promise.all([
       fetch('data/osm.json').then((r) => r.json()),
-      opt('data/topo.json'), opt('data/atlsurvey.json'), opt('data/aerial.json'),
+      opt('data/topo.json'), opt('data/atlsurvey.json'), opt('data/aerial.json'), opt('data/lidar.json'), opt('data/roofs.json'), opt('data/wiki.json'), opt('data/photos.json'),
       loadTextures({ grass: ['grass_albedo.jpg', 'grass_normal.jpg'], soil: ['soil_albedo.jpg', 'soil_normal.jpg'], cobble: ['cobble_albedo.jpg', 'cobble_normal.jpg'], asphalt: ['asphalt_albedo.jpg', null], brick: ['brick_albedo.jpg', 'brick_normal.jpg'] }, mgr, renderer, '../colosseum/textures/'),
     ]);
     // Georgia Tech's own: American brick, Southern lawn, road asphalt, sidewalk concrete
@@ -78,8 +78,10 @@ class GaTech extends SpotApp {
     // level the pitch and the stands' footprint before anything is placed on the ground
     const pitch = osm.areas.find((ar) => ar.name && /Grant Field/.test(ar.name));
     if (pitch) terrain.addFlat(obb(pitch.p[0].map(([x, z]) => [x / osm.scale, z / osm.scale])), 34, 42, 26);
-    const records = buildCatalog(osm, terrain, topo, { survey: survey || {}, aerial });
+    const records = buildCatalog(osm, terrain, topo, { survey: survey || {}, aerial, lidar, roofs, wiki: wiki || {} });
     this.records = records;
+    // photographs from the Wikipedia articles about the buildings (tools/gen_photos.py)
+    for (const r of records) if (photos?.[r.id]) r.photos = photos[r.id];
     this.index = this.makeIndex(records);
     const nearYear = (x, z, r = 30) => this.nearYear(x, z, r);
 
@@ -102,7 +104,7 @@ class GaTech extends SpotApp {
     scene.add(this.roads);
 
     progress(0.65, 'Building Grant Field'); await this.nextFrame();
-    const lm = buildLandmarks({ terrain, osm, records, ground: terrain });
+    const lm = buildLandmarks({ terrain, osm, records, ground: terrain, lidar });
     scene.add(lm.group);
     this.landmarks = lm;
 
@@ -362,6 +364,7 @@ class GaTech extends SpotApp {
       this.follow = v === 'default';
       this.markView(v);
       this.flyToView(v);
+      if (v === 'midtown' || v === 'downtown') this.ui.toast?.(`From the top of Tech Tower toward ${v === 'midtown' ? 'Midtown' : 'Downtown'}: move the year to watch the skyline change`);
     });
   }
   markView(v) { for (const b of document.querySelectorAll('#viewChips button')) if (b.dataset.view !== 'blueprint') b.classList.toggle('on', b.dataset.view === v); }
@@ -404,6 +407,8 @@ class GaTech extends SpotApp {
     BUILD.uNight.value = THREE.MathUtils.clamp((0.1 - sunY) / 0.16, 0, 1);
     // the pencil building's crown is lit yellow-orange at night
     if (this.landmarks.crownMat) this.landmarks.crownMat.emissiveIntensity = 0.08 + 1.5 * BUILD.uNight.value;
+    // the crowns lit at night
+    for (const m of this.landmarks.litMats || []) m.emissiveIntensity = 0.9 * BUILD.uNight.value;
     if (this.landmarks.signs) {
       const alt = this.sky.sunDir?.y ?? 0.5;
       const lit = this.clock.year >= 1932 ? THREE.MathUtils.clamp(1 - alt * 4, 0.15, 1.6) : 0.1;

@@ -312,8 +312,65 @@ def decide(site, sims_path, step_t=0.4, after_t=0.5, flat_t=0.5, green_t=0.4, ma
     return seen, extra, []
 
 
+def roofs(site, year=2022):
+    """The colour of each roof on the latest photograph: the median colour inside the outline
+    (shrunk 1.2 m from the walls, leaves and deep shadow left out). A tall building leans on
+    the photograph, so its outline is moved (up to a quarter of its height) to where the roof
+    looks most even. Writes <site>/data/roofs.json { osm id: "rrggbb" }."""
+    import numpy as np, cv2
+    from PIL import Image
+    S = SITES[site]
+    cache = os.path.join(ROOT, 'tools', '.aerial-cache')
+    ts = tiles(S)
+    nx = max(i for i, _ in ts) + 1; nz = max(j for _, j in ts) + 1
+    img = np.zeros((nz * TILE, nx * TILE, 3), np.uint8)
+    for i, j in ts:
+        img[j * TILE:(j + 1) * TILE, i * TILE:(i + 1) * TILE] = np.asarray(Image.open(os.path.join(cache, f'{year}_{i}_{j}.jpg')).convert('RGB'))
+    f = img.astype(np.int16)
+    leafy = (2 * f[..., 1] - f[..., 0] - f[..., 2]) > 22
+    luma = (f[..., 0] * 3 + f[..., 1] * 6 + f[..., 2]) // 10
+    del f
+    x0, z0 = S['area'][:2]
+    osm = json.load(open(os.path.join(ROOT, site, 'data', 'osm.json'))); sc = osm['scale']
+    lid = json.load(open(os.path.join(ROOT, site, 'data', 'lidar.json')))['b'] if os.path.exists(os.path.join(ROOT, site, 'data', 'lidar.json')) else {}
+    items = [(b['id'], [[(x / sc, z / sc) for x, z in r] for r in b['polys'][0]], b.get('h') or b.get('hl') or (b.get('levels') or 2) * 3.6) for b in osm['buildings']]
+    items += [(e['id'], [e['ring']], e.get('h') or 6) for e in json.load(open(os.path.join(ROOT, site, 'data', 'aerial.json'))).get('extra', [])]
+    out = {}
+    H, W = luma.shape
+    for bid, rings, h in items:
+        L = lid.get(bid)
+        if L: h = (L.get('t') or (L.get('r') or [0, 0, 0])[2] or max(z[1] for z in L.get('z', [[0, 0]]))) / 10 or h
+        pts = [np.array([[(x - x0) / RES, (z - z0) / RES] for x, z in r]) for r in rings]
+        bx0, by0 = np.floor(pts[0].min(0)).astype(int) - 40; bx1, by1 = np.ceil(pts[0].max(0)).astype(int) + 40
+        if bx0 < 0 or by0 < 0 or bx1 >= W or by1 >= H: continue
+        m = np.zeros((by1 - by0, bx1 - bx0), np.uint8)
+        cv2.fillPoly(m, [((pts[0] - [bx0, by0]) * 16).round().astype(np.int32)], 1, shift=4)
+        for hr in pts[1:]: cv2.fillPoly(m, [((hr - [bx0, by0]) * 16).round().astype(np.int32)], 0, shift=4)
+        m = cv2.erode(m, np.ones((5, 5), np.uint8))
+        if m.sum() < 12: continue
+        sub = luma[by0:by1, bx0:bx1]
+        r = min(30, int(math.ceil(max(h, 0) * 0.22 / RES))) if h > 9 else 0
+        best = (1e9, 0, 0)
+        for dy in range(-r, r + 1, 2 if r > 8 else 1):
+            for dx in range(-r, r + 1, 2 if r > 8 else 1):
+                mm = np.roll(np.roll(m, dy, 0), dx, 1).astype(bool)
+                v = sub[mm].var() + 0.02 * (dx * dx + dy * dy)
+                if v < best[0]: best = (v, dx, dy)
+        mm = np.roll(np.roll(m, best[2], 0), best[1], 1).astype(bool)
+        px = img[by0:by1, bx0:bx1][mm]; lf = leafy[by0:by1, bx0:bx1][mm]; lu = sub[mm]
+        keep = ~lf & (lu > np.percentile(lu, 12))
+        if keep.sum() < max(8, 0.3 * len(px)): continue
+        c = np.median(px[keep], 0).astype(int)
+        out[bid] = '%02x%02x%02x' % tuple(c)
+    fn = os.path.join(ROOT, site, 'data', 'roofs.json')
+    json.dump({'source': f'Fulton County aerial photograph, {year}', 'c': out}, open(fn, 'w'), separators=(',', ':'))
+    print(f'wrote {fn}: {len(out)} roof colours')
+
+
 if __name__ == '__main__':
     site, cmd = sys.argv[1], sys.argv[2]
+    if cmd == 'roofs':
+        roofs(site); sys.exit()
     if cmd == 'fetch':
         fetch(site, [int(a) for a in sys.argv[3:]] or SITES[site]['years'])
     elif cmd == 'analyse':
