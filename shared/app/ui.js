@@ -110,6 +110,8 @@ export function createUI(app, act) {
       b.addEventListener('click', fn); acts.appendChild(b);
       return b;
     };
+    // a spot's own actions on a card (e.g. a stadium's history tour)
+    for (const a of p.actions || []) btn(a.label, () => a.run(), 'primary');
     const interior = app.isInterior(p);
     const hasMore = !!(rest || (p.facts && p.facts.length));
     if (interior && (state.mode !== 'orbit' || (!state.section && !state.xray))) btn('Cutaway', () => { act.setMode('orbit'); act.selectPlace(p.id); }, 'primary');
@@ -342,6 +344,7 @@ export function createUI(app, act) {
 
   function toast(msg) {
     const t = $('toast'); t.textContent = msg; t.classList.add('on');
+    $('walkHint')?.classList.add('faded');   // the two sit in the same place
     clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600);
   }
 

@@ -7,9 +7,9 @@ years, end to end and much faster.
 - This guide is the how-to. [campus-history-playbook.md](campus-history-playbook.md) is the
   raw log of lessons it was written from; every lesson there is here too, in the step where it
   applies.
-- Commands, file names, thresholds and numbers are taken from the code as of commit `215a99e`
-  (29 November 2026) and the working tree beside it. Georgia Tech numbers are given as worked
-  examples, so you know what a good result looks like.
+- Commands, file names, thresholds and numbers are taken from the code as of commit `4cce2b2`
+  (29 November 2026). Georgia Tech numbers are given as worked examples, so you know what a good
+  result looks like.
 - Section numbers and headings are meant to stay stable: add new material as new subsections
   (4.12, 4.13, ...) rather than renumbering.
 
@@ -37,7 +37,8 @@ A static web page (plain ES modules, three.js r170 vendored in `vendor/three`, n
 that shows the campus and the city round it in any year between the founding and today:
 
 - every building footprint in the map data, drawn on one mesh, standing only in the years it
-  stood, rising in the year before it was finished and sinking before it was pulled down;
+  stood, going up floor by floor in the year before it was finished and coming down floor by
+  floor before it was pulled down;
 - the lost buildings, in the outlines the old maps give where they show them;
 - streets, walks, lawns, car parks, trees, street furniture and parked cars that change with
   the years;
@@ -220,27 +221,46 @@ tools/                        the generators (Python) and dump_catalog.mjs
 
 ### 2.4 The building renderer
 
-`buildBuildings(records, terrain)` in `buildings.js` extrudes every record into **one mesh**.
-Each vertex carries:
+`buildBuildings(records, terrain)` in `buildings.js` extrudes every record into **one mesh**
+(about 4 million vertices at Georgia Tech, not indexed). A vertex carries only what differs
+within a building, 11 floats, built in typed arrays (`Float32Array`s that double when full):
 
 | Attribute | Floats | What |
 |---|---|---|
-| `position`, `normal` | 3 + 3 | |
+| `position` | 3 | |
 | `aWall` | 4 | position along the wall's run, height above the base, the run's length, kind (wall, door, flat, pitched, under, green, solar) |
-| `aLife` | 4 | `built` (negative when undated), `gone`, base, top |
-| `aLook` | 4 | style index, seed, storey height, record index (for highlighting) |
 | `aGround` | 1 | ground height under the vertex (plinth, doors, lower floors) |
-| `aTint` | 4 | roof colour from the photograph (w = 1 when known) |
-| `aWallC` | 4 | facade colour from a source (w = 1) or glass tint (w = 2) |
+| `aMisc` | 2 | the top of its part; a style override (rooftop plant), else −1 |
+| `aRec` | 1 | the record's index |
+
+Everything that is the same for a whole building is in a small float texture (`DataTexture`,
+1,024 texels wide, four texels per record), read in the vertex shader with `texelFetch`:
+
+| Texel | What |
+|---|---|
+| 0 | `built` (negative when undated), `gone`, base, the whole building's height (its parts included) |
+| 1 | style index, seed, storey height, highlight index (the host building's, so parts light up together) |
+| 2 | roof colour from the photograph (w = 1 when known) |
+| 3 | facade colour from a source (w = 1) or glass tint (w = 2) |
+
+There is no normal attribute: the material uses flat shading (normals from screen derivatives)
+and draws both sides. Once uploaded, the browser's copies of `aWall`, `aGround`, `aMisc` and
+`aRec` are dropped (`freeAfterUpload`); positions stay, for picking. (Before commit `4cce2b2`
+every vertex carried 27 floats, built in plain arrays; see 8.2.)
 
 The year is one uniform, `BUILD.uYear`. Changing the year changes the uniform; nothing is
-rebuilt. The vertex shader (`GROW`) computes, per vertex:
+rebuilt. The vertex shader (`GROW`) computes:
 
-- `gk = clamp((uYear - (built - 0.85)) / 0.85)`: the building rises through the 0.85 years
-  before completion (bare frame and floor slabs, then the facade);
+- `gk = clamp((uYear - (built - 0.85)) / 0.85)`: the building goes up through the 0.85 years
+  before completion;
 - undated buildings (negative `built`) use 0.0005 instead of 0.85: they appear at once, with no
   construction phase;
-- `min(gk, (gone - uYear) / 0.3)`: it sinks away in the 0.3 years before demolition;
+- `vis = min(gk, (gone - uYear) / 0.35)`: it comes down in the 0.35 years before demolition;
+- **floor by floor**: the number of floors is the whole height over the storey (at least
+  2.8 m), and fragments above the floor reached (`vLevel`) are discarded, so a building under
+  construction is cut off at a floor. Its back faces show as the cut concrete floor slab. It is a
+  bare concrete frame first and gets its facade when finished;
+- out of its years it is moved 60 m below its base, out of sight;
 - a glow for the first year after completion.
 
 Picking uses `triRec` (triangle index to record index) and checks `standing(r, year)`.
@@ -285,7 +305,7 @@ builds its scene in `build(progress)` and fills in the hooks it needs (`configur
 - The range is `YEAR0`..`YEAR1` in `site.js` (1885..2026). `TODAY` in `catalog.js` (2026) is the
   year undated buildings appear: keep both current.
 - Off-campus buildings can be hidden ("Show the city round the campus"): `setCityVisible()`
-  pushes their `aLife.x` to 99990 in the buffer, again without a rebuild.
+  sets their `built` to 99990 in the per-building texture, again without a rebuild.
 
 ### 2.8 The load sequence (`main.js`, `build()`)
 
@@ -808,8 +828,8 @@ python3 tools/gen_wiki.py <site>          # writes <site>/data/wiki.json
   500 results, on a grid of centres 0.012° of latitude by 0.014° of longitude over the bbox,
   finds every article with coordinates over the site. Wikipedia rate-limits a shared address
   hard (429s after a handful of quick calls): the tool waits 1.5 s between calls, backs off
-  15 s × attempt on errors, and caches every answer (`wiki_cache.json`). Georgia Tech: 456
-  articles with coordinates, 214 matched to buildings.
+  15 s × attempt on errors, and caches every answer (`wiki_cache.json`). Georgia Tech: 16
+  searches found 456 articles with coordinates; 150 are matched to buildings.
 - **Match an article to a building only** by OSM's `wikipedia` tag; by the building's name in
   the title, within 120 m (parking decks excluded); or, for a building with no name, by the
   article's point inside its outline. An article about a company, a namesake or another building
@@ -1104,6 +1124,7 @@ obelisk (lit orange at night), and the crowns of the other towers (`finial`, `tw
 | A 100 m sliver on a 16-storey building | roof levels found a metre in; thin pieces dropped |
 | Slopes turned to terraces | weighted-mean gap filling, never nearest value |
 | Wobbling stadium rows | median then light blur on the bowl grid |
+| Buildings inflating like a balloon as they went up or came down | floor by floor, a bare concrete frame with its cut floor slab showing, then the facade |
 
 ---
 
@@ -1278,13 +1299,15 @@ A perf script loads `?still=2`, waits for `__ready`, and reports the load time,
 of building triangles. Watch:
 
 - total triangles: about **1.5 M is fine on a phone**;
-- the building mesh's vertex count (every vertex carries 27 floats today, 2.4) and the time to
+- the building mesh's vertex count (about 4 million here; 11 floats each, 2.4) and the time to
   build it;
+- memory after load: 662 MB before the phone fix, 188 MB after it (177 MB with an iPhone's
+  settings), as recorded in commit `4cce2b2` (8.2);
 - tree instances (the budget by quality) and leaf cards per tree;
-- the land-cover canvases (8.2);
+- the land-cover canvases and the shadow map (8.1);
 - the time to `__ready` and any `pageerror`.
 
-The numbers measured on the current build are not recorded in this guide yet (11.1).
+Load times and triangle counts for the current build are not recorded in this guide yet (11.1).
 
 ---
 
@@ -1302,35 +1325,38 @@ settings override it.
 | leaf cards per tree | ×0.45 | ×0.72 | ×1 |
 | grass radius / spacing | 14 m / 0.55 m | 20 m / 0.42 m | 26 m / 0.42 m |
 | terrain grid | 12 m | 10 m | 8 m (the elevation model's own) |
-| land-cover canvases | 2048 px | 2048 px | 4096 px |
+| land-cover canvases (`ground.js`) | 2048 px | 2048 px | 4096 px |
+| shadow map (`shell.js`) | 2048 | 2048 | 4096 |
 
 Other things that keep it fast: cars, lamps and street trees thinner outside `CORE`; cars need no
 wheel detail; the terrain grid need not be finer than the elevation model; walk slabs only in
 `CORE`.
 
-### 8.2 An earlier memory fix: the land-cover maps
+### 8.2 What the phone-crash fix changed (commit `4cce2b2`)
 
-`ground.js` paints three land-cover canvases. At 4096 px each is 64 MB of RGBA before it is
-uploaded; phones crashed with them, so they are 4096 px only on `high` (desktops) and 2048 px
-otherwise.
+From the commit and the code:
+
+- **Building mesh**: 27 floats per vertex in plain JavaScript arrays (about 1 GB to build) became
+  11 floats per vertex in typed arrays, with the per-building data in a small texture and flat
+  normals from screen derivatives instead of a normal attribute (2.4).
+- **Copies freed once uploaded**: the building attributes other than positions, and the road,
+  kerb and walk-edge geometry (`freeAfterUpload` in `buildings.js`, used in `roads.js`).
+- **Smaller ground maps and shadows below `high`**: the three land-cover canvases (each 64 MB of
+  RGBA at 4096 px before upload) and the shadow map are 2048 px on `low` and `medium`.
+- Result recorded in the commit: 662 MB → 188 MB after load (177 MB with an iPhone's settings).
 
 ### 8.3 Phone memory budget
 
 > **Placeholder: the owner will fill this in.**
 >
 > Symptom: on an iPhone the tab crashed with "Can't open this page" after the lidar roofs (many
-> more parts and vertices) and extra per-vertex attributes were added to the building mesh.
-> The fix is being written now.
+> more parts and vertices) and extra per-vertex attributes were added to the building mesh. The
+> fix was being written while this guide was drafted, and landed in commit `4cce2b2` (8.2).
 >
-> To record here when it lands: the device and browser; the vertex and triangle counts and the
-> memory before and after; what changed in the building mesh's attributes and buffers; the
-> budget per quality level that is now safe; and how to test it (a phone, or a headless
-> measurement that predicts it).
->
-> For reference, as of commit `215a99e` the building mesh is not indexed and has 8 per-vertex
-> attributes (`position`, `normal`, `aWall`, `aLife`, `aLook`, `aGround`, `aTint`, `aWallC`:
-> 27 floats, 108 bytes per vertex), built from plain JavaScript arrays and then copied into
-> `Float32BufferAttribute`s.
+> Still to record here: the device and browser; how the 662 MB and 188 MB were measured (and the
+> "as an iPhone" setting); the vertex and triangle counts before and after; the memory budget per
+> quality level that is now safe on a phone; and how to check a new campus against it before it
+> reaches a phone (a headless measurement that predicts the crash).
 
 ---
 
@@ -1470,7 +1496,9 @@ Rendering and testing
 - `?still=2` without `&year=` renders 1885.
 - Orbit mode cannot take eye-level pictures: use walk mode.
 - Ctrl as a sprint key closes the tab (Ctrl+W).
-- Big canvases and big vertex buffers crash phone tabs (8.2, 8.3).
+- Big canvases and big vertex buffers crash phone tabs (8.2, 8.3). Build big meshes in typed
+  arrays, keep per-building data out of the vertices, and free the browser's copies once they are
+  on the graphics card.
 
 ---
 
@@ -1522,6 +1550,6 @@ Found while writing this guide (not fixed; this guide changes no code):
 Append newest last, one line per change, with the date.
 
 - **2026-11-29**: guide created from `docs/campus-history-playbook.md`, the README, the tools'
-  docstrings and code, and the `gatech/` and `shared/` sources (commit `215a99e` plus the working
-  tree: walk slabs and surfaces, grass blades, street furniture, clouds, street view with Buzz).
-  Section 8.3 left as a placeholder for the phone memory fix.
+  docstrings and code, and the `gatech/` and `shared/` sources as of commit `4cce2b2` (walk slabs
+  and surfaces, grass blades, street furniture, clouds, street view with Buzz, the phone-crash
+  fix). Section 8.3 left as a placeholder for the owner's write-up of the phone memory budget.

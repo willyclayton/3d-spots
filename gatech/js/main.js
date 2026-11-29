@@ -14,13 +14,14 @@ import { Grass } from './grass.js';
 import { buildFurniture } from './furniture.js';
 import { StreetView } from './streetview.js';
 import { buildClouds } from './clouds.js';
+import { Directions } from './directions.js';
 import { buildBuildings, buildSkirts, BUILD, obb } from './buildings.js';
 import { buildRoads } from './roads.js';
 import { buildCars, buildLamps } from './cars.js';
 import { buildLandmarks } from './landmarks.js';
 import { buildTrees } from './trees.js';
 import { YearClock } from './clock.js';
-import { gtTour } from './tour.js';
+import { gtTour, stadiumTour } from './tour.js';
 
 const CONFIG = {
   id: 'gatech', name: 'Atlanta',
@@ -136,6 +137,12 @@ class GaTech extends SpotApp {
     const gc = green ? green.p[0].reduce((s, [x, z]) => [s[0] + x / S / green.p[0].length, s[1] + z / S / green.p[0].length], [0, 0]) : [-236, -226];
     const places = makePlaces(records, terrain, { field: terrain.field, campanile: [-315.8, -185.6], techgreen: gc });
     this.places = this.cfg.places = places;
+    // walking directions between buildings
+    this.osm = osm;
+    this.directions = new Directions(this);
+    // the stadium's card: its own tour, stand by stand
+    const st = places.find((p) => p.id === 'stadium');
+    if (st) st.actions = [{ label: 'Its history, stand by stand', run: () => { this.ui.hideInfo(); this.tour.start(0, stadiumTour(this)); } }];
     this.cfg.shortNames = { 'r3178630': 'Price Gilbert', stadium: 'Grant Field' };
     Object.assign(this, { ground, skirt, osm });
     this.section = null;
@@ -357,6 +364,9 @@ class GaTech extends SpotApp {
     const known = this.places.find((p) => p.rec === rec.id || p.id === rec.id);
     const p = known || placeFor(rec, this.terrain);
     if (!known) { p.id = rec.id; }
+    // every building's card: directions to it on foot
+    const dir = { label: 'Directions here', run: () => this.directions?.to(p.name) };
+    p.actions = [...(p.actions || []).filter((a) => a.label !== dir.label), dir];
     this.state.selected = p.id;
     this.labels.select(p.id);
     this.ui.showInfo(p);
@@ -418,6 +428,7 @@ class GaTech extends SpotApp {
     // Buzz and street view (once the walker exists)
     if (!this.streetView && this.walk) this.streetView = new StreetView(this);
     this.streetView?.update(dt);
+    this.directions?.update(dt);
     if (this.wantPlay && this.time > 1.0 && !this.tour.active) { this.wantPlay = false; this.clock.play(); }
     this.clock.update(dt);
     if (this.state.selected === null && BUILD.uSel.value !== -1) BUILD.uSel.value = -1;
@@ -432,6 +443,12 @@ class GaTech extends SpotApp {
       const alt = this.sky.sunDir?.y ?? 0.5;
       const lit = this.clock.year >= 1932 ? THREE.MathUtils.clamp(1 - alt * 4, 0.15, 1.6) : 0.1;
       this.landmarks.signs.emissiveIntensity = lit;
+    }
+    // in the tour, the camera turns slowly round what is being built
+    if (this.tourOrbit && this.tour.active && this.state.mode === 'orbit' && !this.fly && this.tour.index >= 0) {
+      const t = this.controls.target, cam = this.camera.position;
+      const off = cam.clone().sub(t).applyAxisAngle(new THREE.Vector3(0, 1, 0), dt * this.tourOrbit.rate);
+      cam.copy(t).add(off);
     }
     // while the clock plays, the camera turns slowly round the campus
     if (this.follow && this.clock.playing && this.state.mode === 'orbit' && !this.fly && !this.tour.active) {

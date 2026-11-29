@@ -302,6 +302,11 @@ class MiniMap {
       g.fillStyle = it.r.campus ? '#b98b5c' : '#a7a29a';
       g.fill(it.path);
     }
+    // the route being walked
+    if (app.route) {
+      g.strokeStyle = 'rgba(30,120,230,0.9)'; g.lineWidth = 4 / k; g.setLineDash([]);
+      g.beginPath(); app.route.pts.forEach(([x, z], i) => (i ? g.lineTo(x, z) : g.moveTo(x, z))); g.stroke();
+    }
     g.restore();
     // you, facing up
     g.fillStyle = 'rgba(30,120,230,0.22)';

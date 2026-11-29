@@ -30,7 +30,8 @@ export function buildClouds() {
         float cover = smoothstep(0.52, 0.72, n);
         float dist = length(vW.xz - uCam.xz);
         float fade = 1.0 - smoothstep(5000.0, 11000.0, dist);
-        float a = cover * fade * 0.92;
+        // seen from near or above the layer they would be a smear over the map
+        float a = cover * fade * 0.92 * (1.0 - smoothstep(700.0, 1300.0, uCam.y));
         if (a < 0.01) discard;
         float lit = clamp(0.7 + (n - d) * 4.0 + 0.2 * uSun.y, 0.4, 1.08);
         vec3 col = mix(vec3(0.66, 0.7, 0.78), vec3(1.0, 0.99, 0.97), lit);

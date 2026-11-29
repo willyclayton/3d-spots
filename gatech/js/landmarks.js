@@ -146,6 +146,34 @@ export function buildLandmarks({ terrain, osm, records, ground, lidar = null }) 
     const frame = new THREE.Group(); frame.position.set(F.cx, gy, F.cz); frame.rotation.y = yaw;
     group.add(frame);
     const seats = seatsMaterial();
+    // today's field paint: GT at midfield, GEORGIA TECH across both end zones (gold, navy edge);
+    // shown with the rebuilt stadium of 2003
+    {
+      const W = 2048, H = Math.round(2048 * 48.8 / 109.7);
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const c = cv.getContext('2d');
+      const gold = '#c4a85a', navy = '#0b2a4a';
+      c.clearRect(0, 0, W, H);
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+      c.font = `bold ${Math.round(H * 0.36)}px Georgia, "Times New Roman", serif`;
+      c.lineWidth = H * 0.035; c.strokeStyle = navy; c.strokeText('GT', W / 2, H / 2);
+      c.fillStyle = gold; c.fillText('GT', W / 2, H / 2);
+      const ez = W * (9.14 / 109.7);
+      for (const [x, rot] of [[ez / 2, -Math.PI / 2], [W - ez / 2, Math.PI / 2]]) {
+        c.save(); c.translate(x, H / 2); c.rotate(rot);
+        c.font = `bold ${Math.round(ez * 0.5)}px Georgia, "Times New Roman", serif`;
+        c.lineWidth = ez * 0.06; c.strokeStyle = navy; c.strokeText('GEORGIA TECH', 0, 0);
+        c.fillStyle = gold; c.fillText('GEORGIA TECH', 0, 0);
+        c.restore();
+      }
+      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+      const paint = new THREE.Mesh(new THREE.PlaneGeometry(109.7, 48.8).rotateX(-Math.PI / 2),
+        new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+      paint.position.y = 0.37; paint.renderOrder = 2; paint.receiveShadow = true;
+      frame.add(paint);
+      add(paint, 2003, 99999, 0.3);
+      paint.castShadow = false;
+    }
     const halfL = 60, halfW = 24.4 + 5.5;          // touchline to the front row
     // the four sides: holder angle, outward direction in the world, end or side
     const cand = [

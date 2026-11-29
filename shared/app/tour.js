@@ -7,6 +7,7 @@ const $ = (id) => document.getElementById(id);
 
 export function createTour(app, stops) {
   let i = -1, playing = false, waiting = false, timer = 0, token = 0, active = false;
+  const base = stops;          // the spot's main tour; start(at, list) runs another one
   const card = $('tour');
 
   function render() {
@@ -39,7 +40,8 @@ export function createTour(app, stops) {
     get stops() { return stops; },
     get index() { return i; },
     get waiting() { return waiting; },
-    start(at = 0) {
+    start(at = 0, list = null) {
+      stops = list || base;
       active = true;
       document.body.classList.add('touring');
       card.classList.remove('hidden');
@@ -48,6 +50,7 @@ export function createTour(app, stops) {
     },
     stop() {
       token++; active = false; playing = false;
+      app.tourOrbit = null;
       app.walk.cancelAuto(false);
       app.walk.paused = false;
       document.body.classList.remove('touring');
