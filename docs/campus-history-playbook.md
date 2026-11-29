@@ -14,12 +14,14 @@ they trust nothing on the map. Rules now:
   `history.js`, shown on the card as "Date from").
 - If the date is less exact than a year, say so in words (`yt: 'the 1970s'`, `yt: 'begun 1935'`,
   `yt: 'after 1985'`) and place it in the middle of the range.
-- No source: the building is **undated**. If OpenStreetMap shows when it was first mapped as a
-  building (version 1 of the way, fetched in bulk with `/api/0.6/ways?ways=IDv1,...`), it appears
-  from that year with the card saying "not recorded; standing by 2014": that is a fact (it stood
-  by then), not a guess at when it was built. Otherwise it shows only today. In Atlanta most of
-  the city was first mapped 2009–2014, so recent years are nearly complete and older ones show
-  only the dated buildings.
+- No source: the building is **undated**. It appears from the first map that shows it, and the
+  card says which: the **USGS historical topographic maps** (section 2a: "standing by 1954", or
+  "between 1954 and 1968" when the earlier edition clearly leaves it out), else OpenStreetMap's
+  first mapping of it (version 1 of the way, fetched in bulk with `/api/0.6/ways?ways=IDv1,...`;
+  "standing by 2014"). Either is a fact (it stood by then), not a guess at when it was built.
+  Otherwise it shows only today. In Atlanta most of the city was first mapped in OSM 2009–2014,
+  so without the old maps the years before that look empty: readers notice at once ("an insane
+  amount of buildings not appearing").
 - Things whose dates are not recorded at all (walks, car parks) are not given dates either:
   they appear with the dated buildings near them (`nearYear()` in `main.js`).
 - Descriptions: no flourishes that are not in a source ("one of the first in the South", "its bells
@@ -74,6 +76,43 @@ Best single sources to look for at the start (they list most buildings with year
 
 Budget: web search allows roughly 40 queries per few hours. Spend them on the buildings people
 will click (landmarks, halls, the library, the stadium), in batches of 4–6 names per query.
+
+## 2a. The USGS historical topographic maps (do this early)
+
+The single best source for **which buildings stood when** turned out to be the USGS
+Historical Topographic Map Collection: GeoTIFFs of every edition of every quadrangle, free on
+`prd-tnm.s3.amazonaws.com/StagedProducts/Maps/HistoricalTopo/GeoTIFF/<state>/` (list the
+bucket with `?list-type=2&prefix=...`; the TNM API itself was blocked here, the bucket was not).
+`tools/gen_topo.py` does the rest. What we learned:
+
+- **Which editions help**: the 1:24,000 maps of the 1950s–80s draw every building outside
+  built-up areas as a solid black shape; **photorevised** editions add new buildings in purple
+  (each revision keeps the earlier purple). Read the edition note in the bottom margin: a
+  "1954, photorevised 1968" print is the 1968 state. The 1990s editions draw almost no buildings
+  in cities (only landmarks): useless here. The 1:62,500 and 1:125,000 maps of the 1890s are too
+  coarse for buildings.
+- **The pink (or purple) tint** marks built-up neighbourhoods: no houses are drawn there, only
+  landmarks (schools, churches with a cross, hospitals, big halls). So a missing building means
+  something only where the ground round it is untinted.
+- **Revisions add but do not reliably remove**: the Shop (demolished 1968) and the Naval Armory
+  (1980) are still on the 1983 map. So the maps date *first appearance* well; a demolition date
+  needs a source, a later edition that does leave it off, or a later building on its ground.
+- **Alignment**: resample each GeoTIFF into the spot's frame (pyproj; the 1950s–80s maps are
+  polyconic on NAD27), then shift each edition (up to ±40 m) to fit the footprints of buildings
+  whose years are sourced, **outside the tint** (fit 0.6–0.7 here). Residual error ~3 m.
+- **A footprint counts as drawn** when ≥60% of it (shrunk 2 m) is inked *and* the inked shape does
+  not spill far outside today's outlines: otherwise the ink may be a predecessor on the same
+  ground (a 1954 church filled most of a 2001 office block's footprint). Ink on the ground of a
+  building that sources date later is a predecessor, never the building.
+- **Check the sources against the maps**: the tool prints sourced buildings that a map shows
+  before their year. Here that caught a "1969" that was only the date of a photograph (the
+  building is on the 1954 map), and confirmed two predecessors (Knowles under the 1996 Success
+  Center, the Coliseum under McCamish Pavilion).
+- **Lost buildings**: leftover solid shapes are candidates. Lettering, railway ties, dashed road
+  edges and the tint's dot screen pass every automatic filter (width, boxiness, size), so **check
+  every kept shape by eye** (`--debug` writes contact sheets) and list a point inside each real one
+  in `keep`, naming churches and the lost buildings of the history (which then take the map's
+  outline). Here: 29 of ~120 candidates were buildings.
 
 ## 3. Modelling the history
 
@@ -159,6 +198,11 @@ quality; cars need no wheels detail; the terrain grid need not be finer than the
 
 - About 1,000 buildings are undated (most of the city round about, the Greek houses, many service
   and research buildings). The 2009 and 2023 preservation plans list many more; the PDFs were not
-  downloadable from the build machine.
+  downloadable from the build machine. The USGS maps date only what stood outside the tint by
+  1983; buildings of **1984–2008** with no source still appear only from their first OSM mapping
+  (2009 or later), so the 1990s are the thinnest decade. Georgia Tech's Fact Books (which may list
+  each building's year) and the county assessor's records were blocked here: try them first.
+- The West Hemphill neighbourhood is schematic; the 1954 map shows its real street grid (white
+  channels in the tint), which could place its houses and streets properly.
 - The east stands' first year (shown from 1919), the Wardlaw Center (after 1985), Boggs (the 1970s).
 - Positions and sizes of the lost buildings are approximate.

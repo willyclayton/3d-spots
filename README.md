@@ -207,15 +207,19 @@ The Georgia Tech campus in Atlanta in any year from the charter of 1885 to today
   OpenStreetMap (`tools/gen_osm.py gatech`, written to `gatech/data/osm.json`); a history table
   (`gatech/js/data/history.js`) gives Georgia Tech's buildings, by building number or name, the
   year they were completed **and the source of that year**, their facade style and a line of
-  history. A building with no confirmed year appears only in today's view and its card says so;
-  walks and car parks come with the dated buildings around them. See
+  history. A building with no confirmed year appears from the first map that shows it: the USGS
+  topographic maps of 1954, 1968, 1973 and 1983 (`tools/gen_topo.py gatech`, written to
+  `gatech/data/topo.json`) or OpenStreetMap; its card says which. Walks and car parks come with
+  the dated buildings around them. See
   [docs/campus-history-playbook.md](docs/campus-history-playbook.md) for why and how.
 - **Lost buildings**: the Shop of 1888 with the twin of Tech Tower's spire (burned 1892), its
   successor (demolished 1968), Knowles Dormitory (1897–1992), the Naval Armory (1934–1980), the
   Heisman Gymnasium, the Hightower Textile Building (1949–2002, now Tech Green), the Neely Nuclear
   Research Center (1963–2000), Alexander Memorial Coliseum before its rebuilding as McCamish
   Pavilion, the back of the Crum & Forster Building (demolished 2013 for Coda) and Techwood Homes
-  (1936–1995, schematic layout), placed where the sources say they stood.
+  (1936–1995, schematic layout), placed where the sources say they stood, in the outlines the USGS
+  maps give where they show them; and some twenty more buildings and churches that the maps show
+  and that are gone today.
 - **The clock**: a dock with play, pause, three speeds, one year back or on, a year you can type, the
   milestones (charter, opening, the Shop fire, Grant Field, the TECH signs, the renaming of 1948,
   women in 1952, integration in 1961, the 1996 Olympic Village, Tech Square, Clough, Kendeda and
@@ -345,6 +349,7 @@ python3 tools/gen_terrain.py colosseum     # writes colosseum/data/terrain.png
 python3 tools/gen_terrain.py petra         # writes petra/data/terrain.png
 python3 tools/gen_terrain.py gatech        # writes gatech/data/terrain.png
 python3 tools/gen_osm.py gatech            # downloads OpenStreetMap data, writes gatech/data/osm.json
+python3 tools/gen_topo.py gatech           # USGS historical topo maps (numpy, pillow, pyproj, opencv), writes gatech/data/topo.json
 python3 tools/gen_textures.py gatech       # writes gatech/textures/* (brick, lawn, road, concrete, leaves)
 python3 tools/gen_textures.py              # writes giza/textures/*.jpg
 python3 tools/gen_textures.py colosseum    # writes colosseum/textures/*.jpg
