@@ -147,7 +147,13 @@ bucket with `?list-type=2&prefix=...`; the TNM API itself was blocked here, the 
 
 - **Nothing may float**: level the ground under stadiums and other platforms (`terrain.addFlat`)
   before anything is placed; a stand on sloping ground (8 m here) hovers over the low side.
-  Buildings stand on the lowest ground under their outline with walls carried 2.5 m below it.
+  **Nor sink**: a building on a slope stands at the *top* of the ground along its walls (buried at
+  most 0.6 m), and its walls go down to the lowest ground, so the downhill side shows a lower
+  floor coming out of the hill, with windows, as real buildings on slopes do. Standing it on the
+  lowest ground (our first try) buried the uphill side a whole storey ("the building is sunk into
+  the ground"): 169 buildings here have more than 3 m of fall under them. The facade shader is
+  given the real ground height along each wall (walls split every 8 m), so the dark plinth
+  follows the ground and doors appear only where the ground floor meets it.
 - **Not blocky**: projecting cornices with a dark underside, roof overhangs with soffits, parapets,
   rooftop plant; these shadow lines read as architecture where a plain extrusion reads as a box.
 

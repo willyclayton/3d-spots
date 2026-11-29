@@ -16,7 +16,8 @@ const KIND = { wall: 0, door: 0.25, flat: 1, pitched: 2, under: 3, green: 4, sol
 
 // ------------------------------------------------------------ geometry --
 class Buf {
-  constructor() { this.pos = []; this.nrm = []; this.wall = []; this.life = []; this.look = []; }
+  // ground(x, z): the ground under each vertex, for the facade (plinth, doors, lower floors)
+  constructor(ground = null) { this.pos = []; this.nrm = []; this.wall = []; this.life = []; this.look = []; this.gnd = []; this.ground = ground; }
   get count() { return this.pos.length / 3; }
 }
 
@@ -30,6 +31,7 @@ function tri(B, a, b, c, wa, wb, wc, life, look, out) {
   if (out ? n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0 : n[1] < 0) { [b, c] = [c, b]; [wb, wc] = [wc, wb]; n = n.map((x) => -x); }
   for (const [p, w] of [[a, wa], [b, wb], [c, wc]]) {
     B.pos.push(p[0], p[1], p[2]); B.nrm.push(n[0], n[1], n[2]);
+    B.gnd.push(B.ground && w[3] < 0.5 ? B.ground(p[0], p[2]) : -1e4);
     B.wall.push(w[0], w[1], w[2], w[3]); B.life.push(...life); B.look.push(...look);
   }
 }
@@ -104,10 +106,16 @@ function walls(B, ring, hole, y0, y1, base, life, look, door = false) {
       if (s.u1 - s.u0 < 0.05) continue;
       const dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1];
       const out = [dz * o, 0, -dx * o];
-      const A0 = [s.a[0], y0, s.a[1]], B0 = [s.b[0], y0, s.b[1]], B1 = [s.b[0], y1, s.b[1]], A1 = [s.a[0], y1, s.a[1]];
       const w = (u, y) => [u, y - base, len, kindW];
-      tri(B, A0, B0, B1, w(s.u0, y0), w(s.u1, y0), w(s.u1, y1), life, look, out);
-      tri(B, A0, B1, A1, w(s.u0, y0), w(s.u1, y1), w(s.u0, y1), life, look, out);
+      const pieces = B.ground ? Math.max(1, Math.ceil((s.u1 - s.u0) / 8)) : 1;
+      for (let k = 0; k < pieces; k++) {
+        const t0 = k / pieces, t1 = (k + 1) / pieces;
+        const a = [s.a[0] + dx * t0, s.a[1] + dz * t0], b = [s.a[0] + dx * t1, s.a[1] + dz * t1];
+        const u0 = s.u0 + (s.u1 - s.u0) * t0, u1 = s.u0 + (s.u1 - s.u0) * t1;
+        const A0 = [a[0], y0, a[1]], B0 = [b[0], y0, b[1]], B1 = [b[0], y1, b[1]], A1 = [a[0], y1, a[1]];
+        tri(B, A0, B0, B1, w(u0, y0), w(u1, y0), w(u1, y1), life, look, out);
+        tri(B, A0, B1, A1, w(u0, y0), w(u1, y1), w(u0, y1), life, look, out);
+      }
     }
   });
 }
@@ -181,7 +189,8 @@ function addRecord(B, r, idx) {
   const life = [r.undated ? -r.built : r.built, r.gone, r.base, r.base + r.h];
   const seed = ((Math.sin(idx * 12.9898 + r.cx * 0.0137) * 43758.5453) % 1 + 1) % 1;
   const look = [LOOKS.indexOf(r.look), seed, r.storey, idx];
-  const y0 = r.minH > 0 ? r.base + r.minH : r.base - 2.5;
+  // walls down to below the lowest ground under them
+  const y0 = r.minH > 0 ? r.base + r.minH : Math.min(r.base, r.low ?? r.base) - 1.5;
   const y1 = r.base + r.h;
   const holes = r.polys.some((p) => p.length > 1);
   for (const poly of r.polys) {
@@ -264,8 +273,8 @@ function addRecord(B, r, idx) {
   }
 }
 
-export function buildBuildings(records) {
-  const B = new Buf();
+export function buildBuildings(records, terrain = null) {
+  const B = new Buf(terrain ? (x, z) => terrain.heightAt(x, z) : null);
   const ranges = [];
   records.forEach((r, i) => {
     if (r.hidden) return;
@@ -279,6 +288,7 @@ export function buildBuildings(records) {
   g.setAttribute('aWall', new THREE.Float32BufferAttribute(B.wall, 4));
   g.setAttribute('aLife', new THREE.Float32BufferAttribute(B.life, 4));
   g.setAttribute('aLook', new THREE.Float32BufferAttribute(B.look, 4));
+  g.setAttribute('aGround', new THREE.Float32BufferAttribute(B.gnd, 1));
   g.computeBoundingSphere();
   const mat = buildingMaterial();
   const mesh = new THREE.Mesh(g, mat);
@@ -356,18 +366,18 @@ function buildingMaterial() {
     Object.assign(sh.uniforms, BUILD, { tBrick: { value: TEX.gtbrick || TEX.brick }, uNoise: { value: TEX.noise } });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
-        attribute vec4 aWall; attribute vec4 aLife; attribute vec4 aLook;
+        attribute vec4 aWall; attribute vec4 aLife; attribute vec4 aLook; attribute float aGround;
         uniform float uYear;
-        varying vec4 vWall; varying vec4 vLook; varying float vK; varying float vNew; varying float vH; varying vec3 vWPos; varying vec3 vWNrm;`)
+        varying vec4 vWall; varying vec4 vLook; varying float vK; varying float vNew; varying float vH; varying vec3 vWPos; varying vec3 vWNrm; varying float vGround;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         ${GROW}
-        vWall = aWall; vLook = aLook; vH = aLife.w - aLife.z;
+        vWall = aWall; vLook = aLook; vH = aLife.w - aLife.z; vGround = aGround;
         vNew = aLife.x < 0.0 ? 0.0 : (1.0 - clamp((uYear - aLife.x) / 1.0, 0.0, 1.0)) * step(0.999, gk);
         vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vWNrm = normalize(mat3(modelMatrix) * objectNormal);`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform sampler2D tBrick, uNoise; uniform float uSel, uYear, uDim, uNight;
-        varying vec4 vWall; varying vec4 vLook; varying float vK; varying float vNew; varying float vH; varying vec3 vWPos; varying vec3 vWNrm;
+        varying vec4 vWall; varying vec4 vLook; varying float vK; varying float vNew; varying float vH; varying vec3 vWPos; varying vec3 vWNrm; varying float vGround;
         float gGlass = 0.0; float gRough = 0.86; vec3 gEmis = vec3(0.0);
         ${FRAG}
         ${STYLE}`)
@@ -394,12 +404,14 @@ function buildingMaterial() {
             float u = x / bayW;
             float lx = (fract(u) - 0.5) * bayW;                 // metres from the bay's centre
             float fl = floor(y / storey), fy = fract(y / storey);
-            float shop = groundShop * step(fl, 0.5);
+            float gy = vWPos.y - vGround;                         // metres above the ground here
+            float above = vWPos.y - y - vGround;                  // the ground floor's height above the ground here
+            float shop = groundShop * step(abs(fl), 0.5);
             float a0 = mix(s0, 0.06, shop), a1 = mix(s1, 0.92, shop);
             float winW = (curtain > 0.5 ? bayW : ww * bayW), winH = (a1 - a0) * storey;
             float ly = (fy - a0) * storey;                        // metres above the sill
             float fade = smoothstep(0.25, 0.7, max(fwidth(u), fwidth(y / storey)));
-            float ok = step(0.7, y) * step(y, H - 0.9) * step(1.6, len) * step(0.45, x) * step(x, len - 0.45) * step(0.01, ww);
+            float ok = step(0.7, gy) * step(y, H - 0.9) * step(1.6, len) * step(0.45, x) * step(x, len - 0.45) * step(0.01, ww);
             // antialiased edges: everything is measured in metres and smoothed over a pixel
             float ax = max(fwidth(lx), 1e-4), ay = max(fwidth(ly), 1e-4);
             float inX = 1.0 - smoothstep(winW * 0.5 - ax, winW * 0.5 + ax, abs(lx));
@@ -476,7 +488,7 @@ function buildingMaterial() {
             float sill = stoneSill * ok * step(abs(lx), winW * 0.5 + 0.1) * step(-0.14, ly) * step(ly, 0.0);
             float lintel = stoneSill * ok * step(abs(lx), winW * 0.5 + 0.14) * step(winH, ly) * step(ly, winH + 0.24);
             float qn = quoin * (step(x, 0.5) + step(len - 0.5, x)) * step(0.55, fract(y / 0.62)) * step(0.6, y) * 0.55;
-            float plinth = step(y, 0.7);
+            float plinth = step(gy, 0.7);
             float coping = step(H - 0.35, y);
             float course = quoin * step(fract(y / storey), 0.028) * step(0.7, y) * step(abs(fl - 1.0), 0.1);   // one band over the ground floor
             col = wc;
@@ -484,7 +496,7 @@ function buildingMaterial() {
             col = mix(col, stone, max(max(sill * 0.85, lintel * 0.7), max(qn, max(coping, course * 0.8))));
             col = mix(col, wc * 0.7, plinth);
             // grime toward the ground
-            col *= mix(0.84, 1.0, smoothstep(0.0, 5.0, y));
+            col *= mix(0.84, 1.0, smoothstep(0.0, 5.0, gy));
             // put the window in
             vec3 win = mix(g, frame, max(fr, bar));
             float cover = ww * (a1 - a0) * ok;
@@ -502,7 +514,8 @@ function buildingMaterial() {
             if (kind > 0.2) {
               float mid = floor(nb * 0.5);
               float dw = st == 6 ? 1.0 : min(bayW * 0.8, 2.0), dh = st == 6 ? 2.1 : 2.6;
-              float isBay = step(abs(floor(u) - mid), 0.1) * step(fl, 0.5) * step(3.0, len);
+              // only where the ground floor meets the ground (not over a lower floor out of the slope)
+              float isBay = step(abs(floor(u) - mid), 0.1) * step(abs(fl), 0.5) * step(3.0, len) * step(above, 0.9);
               float dx2 = max(fwidth(lx), 1e-4), dy2 = max(fwidth(y), 1e-4);
               float dm = isBay * (1.0 - smoothstep(dw * 0.5 - dx2, dw * 0.5 + dx2, abs(lx))) * (1.0 - smoothstep(dh - dy2, dh + dy2, y)) * step(0.05, y);
               float dfr = dm * (1.0 - (1.0 - smoothstep(dw * 0.5 - 0.1 - dx2, dw * 0.5 - 0.1 + dx2, abs(lx))) * (1.0 - smoothstep(dh - 0.1 - dy2, dh - 0.1 + dy2, y)));

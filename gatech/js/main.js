@@ -87,7 +87,7 @@ class GaTech extends SpotApp {
     scene.add(ground, skirt);
 
     progress(0.45, 'Raising the buildings'); await this.nextFrame();
-    const { mesh, triRec } = buildBuildings(records);
+    const { mesh, triRec } = buildBuildings(records, terrain);
     scene.add(mesh);
     this.bmesh = mesh; this.triRec = triRec;
     scene.add(buildSkirts(records, terrain));
