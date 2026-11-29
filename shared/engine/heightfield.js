@@ -2,14 +2,16 @@
 //
 // Heightmaps are 8-bit RGB PNGs written by tools/gen_terrain.py:
 //     v = round((elevation_asl_m + 20) * 400)   ->  R = v >> 8, G = v & 255
-// covering a square of `size` metres centred on (cx, cz) in world x/z.
+// covering a square of `size` metres centred on (cx, cz) in world x/z
+// (a site may use other constants: enc = { off, scale } for
+// v = round((elevation + off) * scale)).
 // World y = elevation above sea level - baseASL.
 import * as THREE from 'three';
 import { clamp, lerp } from './util.js';
 
 export class HeightField {
-  constructor({ cx, cz, size, baseASL = 0 }) {
-    Object.assign(this, { cx, cz, size, baseASL });
+  constructor({ cx, cz, size, baseASL = 0, enc = { off: 20, scale: 400 } }) {
+    Object.assign(this, { cx, cz, size, baseASL, enc });
     this.data = null; this.res = 0;
   }
 
@@ -24,7 +26,8 @@ export class HeightField {
     const px = ctx.getImageData(0, 0, img.width, img.height).data;
     const n = img.width;
     this.data = new Float32Array(n * n);
-    for (let i = 0; i < n * n; i++) this.data[i] = (px[i * 4] * 256 + px[i * 4 + 1]) / 400 - 20 - this.baseASL;
+    const { off, scale } = this.enc;
+    for (let i = 0; i < n * n; i++) this.data[i] = (px[i * 4] * 256 + px[i * 4 + 1]) / scale - off - this.baseASL;
     this.res = n;
     return this;
   }

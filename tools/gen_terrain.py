@@ -11,10 +11,12 @@ on the valley floor, whose buildings the radar saw as terrain).
 Output encoding (8-bit RGB PNG, RES x RES; SRTM is ~30 m so nothing is lost
 at 10 m per pixel):
     v = round((elevation_asl_m + 20) * 400)   ->  R = v >> 8, G = v & 255
+(a site may set enc=(offset, scale) for v = round((elevation + offset) * scale):
+Petra's relief needs more range than 400 steps per metre allow)
 World frame: x = east, z = south, origin at the site's (lat0, lon0).
 The heightmap covers [cx - size/2, cx + size/2] x [cz - size/2, cz + size/2].
 
-Usage:  python3 tools/gen_terrain.py <site> [cache_dir]      (site: giza, colosseum)
+Usage:  python3 tools/gen_terrain.py <site> [cache_dir]      (site: giza, colosseum, petra)
 """
 import math, os, sys, urllib.request
 import numpy as np
@@ -45,6 +47,13 @@ SITES = {
         footprints=[(0.0, 0.0, 94 + 30)],        # the amphitheatre itself
         open=60,                                  # metres: wider than a city block
         smooth=dict(light=20, heavy=40, low=-100.0, blend=8.0),
+    ),
+    "petra": dict(
+        lat0=30.32222, lon0=35.45150,            # the Treasury (al-Khazneh)
+        cx=0.0, cz=-600.0, size=6144.0, res=768,
+        footprints=[],
+        smooth=dict(light=10, heavy=10, low=-1e9, blend=1.0),
+        enc=(-650.0, 75.0),                       # 650..1523 m ASL, 1.3 cm steps
     ),
 }
 
@@ -174,7 +183,8 @@ def main():
     w = np.clip((sm["low"] - heavy) / sm["blend"], 0, 1)        # 1 on low ground
     h = light * (1 - w) + heavy * w
 
-    v = np.clip(np.round((h + 20.0) * 400.0), 0, 65535).astype(np.uint16)
+    off, scale = S.get("enc", (20.0, 400.0))
+    v = np.clip(np.round((h + off) * scale), 0, 65535).astype(np.uint16)
     rgb = np.zeros((RES, RES, 3), np.uint8)
     rgb[..., 0] = v >> 8
     rgb[..., 1] = v & 255

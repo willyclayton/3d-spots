@@ -282,7 +282,6 @@ export function createUI(app, act) {
       $('eraBtnLabel').textContent = eras[other].short;
       press('eraBtn', e === 'built');
       $('eraBadge').textContent = eras[e].long;
-      toast(eras[e].long);
     },
     syncXray(on) { press('xrayBtn', on); $('xrayChk').checked = on; },
     syncSection(on) {

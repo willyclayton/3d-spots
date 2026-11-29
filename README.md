@@ -5,7 +5,7 @@ Explorable 3D maps of the world's great places, served as a static site on GitHu
 - **[Giza Pyramids](giza/)**: live
 - **[Colosseum](colosseum/)**: preview, in progress
 - **[Eiffel Tower](eiffel/)**: its construction, 1887–1889, animated
-- Petra: coming soon
+- **[Petra](petra/)**: the Siq, the Treasury, the Royal Tombs, the Monastery; the city around 100 CE
 
 No build step. Everything is plain ES modules; [three.js r170](vendor/three) and
 [polygon-clipping](vendor/polygon-clipping.js) are vendored, so the site works without any CDN.
@@ -156,6 +156,48 @@ Structurae. The leg sections, the second-floor width, the arrangement of the bra
 tower has more, smaller members) and the heights between the dated milestones are estimates; the
 streets and buildings round about are typical of Paris rather than its actual plan.
 
+## Petra
+
+The rose-red city of the Nabataeans, carved into the sandstone of the Wadi Musa (Jordan):
+
+- **The ground** from SRTM elevation data (`tools/gen_terrain.py petra`), 6 km square round the
+  Treasury, worked into sandstone at close range: rounded domes and stepped ledges on the rocky
+  slopes (kept off the paths), bare rock above the valley floors, gravel and sand below.
+- **Rock-cut space** (`rockcut.js`): the open spaces are voids described in plan by signed
+  distance (the Siq as a winding corridor of varying width, the Treasury's plaza and niche, the
+  forecourts and niches of the façades, the theatre's bowl). From them: the cliff walls (the
+  outline by marching squares, extruded up to the rock above, worn by noise but never into the
+  path near the ground, leaning and closing in overhead, flat where a façade is carved, with the
+  water channel cut along the Siq), the floors, holes cut in the terrain over the voids (an atlas
+  of the distance fields read by the ground shader, also for its shadows), and the walking floor.
+- **The Siq**: about 1.2 km from the dam to the Treasury, 3 to 12 m wide and up to 80 m deep; its
+  line is traced along the elevation model (a least-cost path) and its winding added, which the
+  30 m data cannot see. At its end the Treasury appears in the slit.
+- **The façades** (`kit.js`, `monuments.js`): columns free and engaged, Corinthian and Nabataean
+  capitals, entablatures, pediments whole and broken, the tholos with its conical roof and urn,
+  door frames, crow-step crowns: al-Khazneh (25.3 × 39.1 m), Ad Deir (47 × 48.3 m), the Urn Tomb
+  on its vaulted terrace with the stair, the Silk, Corinthian and Palace tombs, the Obelisk Tomb
+  over the Bab as-Siq Triclinium, the Street of Façades. Façades on hillsides are pushed back into
+  the slope until they meet rock; the rock behind is raised as a dome where the data has blurred it.
+- **Chambers**: behind every doorway a room cut into the rock (the Treasury's hall with its
+  alcoves, the Urn Tomb's hall 18.7 × 20 m, the Monastery's hall with its niche), with steps up to
+  high sills, all walkable.
+- **The sandstone** (`rock.js`): rose-red, pink, white, ochre and maroon in warped horizontal
+  bands, strongest in places such as the Siq and the Royal Tombs; triplanar rock detail.
+- **Two eras**: today (the paving, re-erected columns, the walls of Qasr al-Bint, footings), and
+  around 100 CE (`city.js`): the Colonnaded Street with colonnades, porticoes and shops, the
+  Temenos Gate, Qasr al-Bint roofed, the Great Temple, the Nymphaeum, the pool and garden, the
+  theatre's stage building, the arch over the entrance to the Siq, houses across the valley.
+- **The theatre**: 45 rows in three bands round the orchestra, cut into the hillside.
+- **Navigation**: one-tap views (Overview, Siq, Treasury, Royal Tombs, Monastery, Aerial), places,
+  and a guided tour largely on foot: into the Siq, out of it to the Treasury and into its hall,
+  up the Urn Tomb's stair, the city around 100 CE, the Monastery in the afternoon light.
+
+Accuracy: positions from published coordinates checked against the elevation model; the
+Treasury's and the Monastery's overall dimensions and the Urn Tomb's hall from published figures.
+The Siq's winding, the façades' details and proportions, the chambers other than those named, and
+the city of 100 CE are reconstructions, not surveys.
+
 ## Code
 
 ### Layout
@@ -204,6 +246,14 @@ eiffel/js/works.js         foundations, caissons, scaffolds, cranes, stockpiles,
 eiffel/js/timeline.js      the build clock and its panel
 eiffel/js/terrain.js, city.js  the ground, the Seine and Paris of 1889
 eiffel/js/facade.js        windows, balconies and mansards drawn in the shader on plain boxes
+petra/js/main.js           Petra's SpotApp subclass: config, scene build, views, walking
+petra/js/data/site.js      coordinates, the heightmap and the walking routes (traced on the DEM)
+petra/js/rockcut.js        voids by signed distance -> cliff walls, floors, terrain mask, walking floors
+petra/js/layout.js         where everything is carved: the Siq, plazas, niches, forecourts, chambers
+petra/js/terrain.js        the ground from the heightmap, domes and ledges, rock massifs
+petra/js/rock.js           sandstone and ground shaders (strata, triplanar detail, the holes)
+petra/js/kit.js, monuments.js  the façade-carving kit; façades, chambers, theatre, High Place
+petra/js/city.js           the built city in both eras
 colosseum/js/terrain.js    hills from the heightmap, the valley floor and streets sculpted
 tools/                     generators for the terrain and textures (Python + numpy)
 ```
@@ -220,6 +270,7 @@ coordinates to `SITES` in `tools/gen_terrain.py` for its heightmap.
 ```
 python3 tools/gen_terrain.py giza          # downloads SRTM tiles, writes giza/data/terrain.png
 python3 tools/gen_terrain.py colosseum     # writes colosseum/data/terrain.png
+python3 tools/gen_terrain.py petra         # writes petra/data/terrain.png
 python3 tools/gen_textures.py              # writes giza/textures/*.jpg
 python3 tools/gen_textures.py colosseum    # writes colosseum/textures/*.jpg
 ```

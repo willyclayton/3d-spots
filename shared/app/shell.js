@@ -23,6 +23,7 @@
 //   reserved           ids of extra page panels that map labels must keep clear of
 //   welcome            false: no welcome screen on the first visit
 //   fogDensity         haze density (default 0.00017)
+//   noFitViews         named views in tight spaces: not pulled back on tall screens
 //
 // Cutaway tool (this.section), built by the site:
 //   enabled, target, plane ('x' | 'z'), offset, flip, era    current cut
@@ -603,7 +604,7 @@ export class SpotApp {
     if (name === 'default' && this.camera.aspect < 0.8 && v.portrait) name = 'portrait';
     const [p, t] = v[name] || v.default;
     const pos = new THREE.Vector3(...p), tgt = new THREE.Vector3(...t);
-    if (name !== 'portrait') pos.sub(tgt).multiplyScalar(this.fitScale()).add(tgt);
+    if (name !== 'portrait' && !this.cfg.noFitViews?.includes(name)) pos.sub(tgt).multiplyScalar(this.fitScale()).add(tgt);
     return this.flyTo(pos, tgt);
   }
 
