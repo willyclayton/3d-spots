@@ -14,8 +14,12 @@ they trust nothing on the map. Rules now:
   `history.js`, shown on the card as "Date from").
 - If the date is less exact than a year, say so in words (`yt: 'the 1970s'`, `yt: 'begun 1935'`,
   `yt: 'after 1985'`) and place it in the middle of the range.
-- No source: the building is **undated**. It shows only in today's view, and its card says "not
-  confirmed". The dock says how many undated buildings are waiting for "today".
+- No source: the building is **undated**. If OpenStreetMap shows when it was first mapped as a
+  building (version 1 of the way, fetched in bulk with `/api/0.6/ways?ways=IDv1,...`), it appears
+  from that year with the card saying "not recorded; standing by 2014": that is a fact (it stood
+  by then), not a guess at when it was built. Otherwise it shows only today. In Atlanta most of
+  the city was first mapped 2009–2014, so recent years are nearly complete and older ones show
+  only the dated buildings.
 - Things whose dates are not recorded at all (walks, car parks) are not given dates either:
   they appear with the dated buildings near them (`nearYear()` in `main.js`).
 - Descriptions: no flourishes that are not in a source ("one of the first in the South", "its bells

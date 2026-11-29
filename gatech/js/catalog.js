@@ -102,7 +102,9 @@ export function buildCatalog(osm, terrain) {
     // a year only from a source: the history table or the map data; otherwise undated
     const year = H?.y ?? b.year ?? null;
     const undated = year === null;
-    const built = undated ? TODAY : year;
+    // no recorded date: shown from the year it was first mapped (it stood by then), else today
+    const seenBy = undated && b.seen && b.seen < TODAY ? b.seen : null;
+    const built = undated ? (seenBy || TODAY) : year;
     const approx = false;
     const look = H?.look || guessLook(b, undated ? (campus ? 1990 : 2000) : built, campus);
     // Georgia Tech's newer buildings are red brick with large windows, not glass boxes
@@ -115,8 +117,8 @@ export function buildCatalog(osm, terrain) {
     const h = H?.h ?? b.h ?? lv * storey + (look === 'deck' ? 0.8 : 1.2);
     out.push({
       id: b.id, name: H?.nm || b.short || b.name || '', fullName: b.name || '', num: b.num || '', campus,
-      built, gone: H?.g ?? FOREVER, approx, undated, yt: H?.yt || '', src: H?.src || (b.year && !H?.y ? 'OpenStreetMap' : ''), polys, minH: b.minH ?? (b.minLevel ? b.minLevel * storey : 0), h,
-      levels: lv, storey, look: look2, roof: roof || 'flat', note: H?.note || '', arch: H?.arch || '', src: 'osm', type: b.type,
+      built, gone: H?.g ?? FOREVER, approx, undated, seenBy, yt: H?.yt || '', src: H?.src || (b.year && !H?.y ? 'OpenStreetMap (start date)' : seenBy ? 'first mapped in OpenStreetMap' : ''), polys, minH: b.minH ?? (b.minLevel ? b.minLevel * storey : 0), h,
+      levels: lv, storey, look: look2, roof: roof || 'flat', note: H?.note || '', arch: H?.arch || '', from: 'osm', type: b.type,
       cx: b.cx, cz: b.cz, area: b.area, base: 0, ...extra,
     });
     return out[out.length - 1];
@@ -162,7 +164,7 @@ export function buildCatalog(osm, terrain) {
     const lv = L.lv ?? Math.max(1, Math.round((L.h || 8) / storey));
     out.push({
       id: 'lost-' + L.id, name: L.nm, fullName: L.nm, num: '', campus: true, built: L.y, gone: L.g, approx: false, yt: L.yt || '', polys: [[ring]], minH: 0,
-      h: L.h ?? lv * storey + 1.2, levels: lv, storey, look, roof: L.roof || 'flat', note: L.note, arch: '', src: 'lost', lost: true,
+      h: L.h ?? lv * storey + 1.2, levels: lv, storey, look, roof: L.roof || 'flat', note: L.note, arch: '', from: 'lost', lost: true,
       cx: L.at[0], cz: L.at[1], area: Math.abs(ringArea(ring)), base: 0, spire: !!L.spire, reactor: !!L.reactor, dome: !!L.dome,
     });
   }
@@ -178,7 +180,7 @@ export function buildCatalog(osm, terrain) {
         const ring = rectRing(x + w / 2 - 22, z, w, d, 0);
         out.push({
           id: 'techwood-' + k, name: 'Techwood Homes', fullName: 'Techwood Homes', num: '', campus: false, built: T.y, gone: T.g, approx: false,
-          polys: [[ring]], minH: 0, h: 3 * 3.1 + 1.2, levels: 3, storey: 3.1, look: 'brick', roof: k % 3 === 0 ? 'hip' : 'flat', src: 'techwood', techwood: true,
+          polys: [[ring]], minH: 0, h: 3 * 3.1 + 1.2, levels: 3, storey: 3.1, look: 'brick', roof: k % 3 === 0 ? 'hip' : 'flat', from: 'techwood', techwood: true,
           note: 'The first federally funded public housing in the United States, dedicated by President Franklin Roosevelt at Grant Field on 29 November 1935 and finished in 1936. For white residents only until 1968. Demolished in 1995–1996 for the Olympics; Centennial Place stands on its site. (The layout of the blocks here is schematic.)',
           cx: x, cz: z, area: w * d, base: 0,
         });

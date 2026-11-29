@@ -178,7 +178,7 @@ class GaTech extends SpotApp {
       if (!list) continue;
       for (const i of list) {
         const q = this.records[i];
-        if (q.undated || q.built >= best || q.techwood) continue;
+        if ((q.undated && !q.seenBy) || q.built >= best || q.techwood) continue;
         const dx = Math.max(q.bb[0] - x, 0, x - q.bb[1]), dz = Math.max(q.bb[2] - z, 0, z - q.bb[3]);
         if (dx * dx + dz * dz <= r * r) best = q.built;
       }

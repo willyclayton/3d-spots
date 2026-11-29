@@ -87,7 +87,7 @@ const groupFor = (r) => {
 };
 
 export function yearText(r) {
-  if (r.undated) return 'not confirmed';
+  if (r.undated) return r.seenBy ? `not recorded; standing by ${r.seenBy}` : 'not confirmed';
   return r.yt || String(r.built);
 }
 
@@ -99,7 +99,9 @@ export function placeFor(r, terrain) {
   if (r.num) facts.push(['Building no.', r.num]);
   if (r.fullName && r.fullName !== r.name) facts.push(['Full name', r.fullName]);
   if (r.src) facts.push(['Date from', r.src]);
-  const undated = 'The year this building went up is not confirmed yet, so it appears only in today’s view.';
+  const undated = r.seenBy
+    ? `The year this building went up is not recorded; it appears from ${r.seenBy}, when it was first mapped in OpenStreetMap (it stood by then, and may be much older).`
+    : 'The year this building went up is not confirmed yet, so it appears only in today’s view.';
   const desc = r.undated ? (r.note ? r.note + ' ' + undated : undated)
     : r.note || (r.campus ? `A Georgia Tech building of ${yearText(r)}.` : `Built in ${yearText(r)}.`);
   return {

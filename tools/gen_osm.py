@@ -11,6 +11,9 @@ tools/.osm-cache) and keeps what the 3D map draws:
              bridge / tunnel flags
   areas      grass, parks, pitches, parking, water, woods, plazas, tracks
   trees      single trees
+  seen       for each building, the year it was first mapped as a building
+             (version 1 of the way or relation): proof that it stood by then,
+             used for buildings with no recorded construction date
 
 Coordinates are metres in the spot's world frame (x = east, z = south),
 rounded to decimetres and stored as integers (divide by 10).
@@ -69,6 +72,30 @@ def load(files):
             elif el.tag == "relation":
                 rels[i] = ([(m.get("type"), int(m.get("ref")), m.get("role")) for m in el.findall("member")], t)
     return nodes, ways, rels
+
+
+def first_seen(kind_ids, cache):
+    """Year each way / relation was first mapped, if its first version was
+    already a building (fetched in batches, cached)."""
+    path = os.path.join(cache, "first_seen.json")
+    seen = json.load(open(path)) if os.path.exists(path) else {}
+    todo = [k for k in kind_ids if k not in seen]
+    for kind, word in (("w", "ways"), ("r", "relations")):
+        ids = [k[1:] for k in todo if k[0] == kind]
+        for i in range(0, len(ids), 120):
+            batch = ids[i:i + 120]
+            url = f"https://api.openstreetmap.org/api/0.6/{word}?{word}=" + ",".join(f"{x}v1" for x in batch)
+            r = subprocess.run(["curl", "-sS", "--fail", "--max-time", "120", url], capture_output=True, text=True)
+            if r.returncode != 0:
+                continue
+            for el in ET.fromstring(r.stdout):
+                t = {x.get("k"): x.get("v") for x in el.findall("tag")}
+                key = kind + el.get("id")
+                ok = "building" in t or "building:part" in t
+                seen[key] = int(el.get("timestamp")[:4]) if ok else 0
+            time.sleep(1.0)
+    json.dump(seen, open(path, "w"))
+    return seen
 
 
 def join_rings(segs):
@@ -239,6 +266,11 @@ def main():
     for i, (la, lo, t) in nodes.items():
         if t.get("natural") == "tree":
             trees.append(xy(i))
+
+    seen = first_seen([b["id"] for b in buildings + parts], cache)
+    for b in buildings + parts:
+        y = seen.get(b["id"])
+        if y: b["seen"] = y
 
     out = {
         "attribution": "© OpenStreetMap contributors (ODbL)",

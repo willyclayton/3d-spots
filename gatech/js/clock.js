@@ -25,6 +25,7 @@ export class YearClock {
     }
     this.ev(1936).built.push('Techwood Homes'); this.ev(1995).gone.push('Techwood Homes');
     this.undatedCount = records.filter((r) => r.undated && !r.partOf && !r.hidden).length;
+    this.undatedLate = (Y) => records.filter((r) => r.undated && !r.partOf && !r.hidden && r.built > Y).length;
     this.bindUI();
   }
   ev(y) { if (!this.events.has(y)) this.events.set(y, { built: [], gone: [] }); return this.events.get(y); }
@@ -135,7 +136,8 @@ export class YearClock {
     if (ev?.gone.length) parts.push('Gone: ' + ev.gone.join(', '));
     let cur = null;
     for (const m of MILESTONES) if (m.y === Y) cur = m;
-    const note = Y < YEAR1 ? `Shown: buildings with a confirmed year (${this.undatedCount} undated appear in ${YEAR1})` : '';
+    const hiddenN = Y < YEAR1 ? this.undatedLate(Y) : 0;
+    const note = hiddenN ? `${hiddenN} buildings with no recorded date appear later, from when they were first mapped` : '';
     $('ybNews').textContent = cur ? cur.label + (parts.length ? ' · ' + parts.join(' · ') : '') : parts.length ? parts.join(' · ') : note;
     $('ybNews').title = cur ? cur.text : '';
     document.querySelectorAll('.yb-mark').forEach((b, i) => b.classList.toggle('past', MILESTONES[i].y <= Y));
