@@ -1,0 +1,141 @@
+// The year clock and its dock: a year from the charter (1885) to today that
+// drives everything on the map. Play, pause, three speeds, a slider with
+// the milestones on it, a year you can type, one year back or on, the
+// school's name and what was built or torn down that year.
+import { YEAR0, YEAR1, MILESTONES, schoolName } from './data/site.js';
+import { BUILD } from './buildings.js';
+
+const $ = (id) => document.getElementById(id);
+
+export class YearClock {
+  constructor({ records, onYear }) {
+    this.year = YEAR1; this.playing = false; this.speed = 2.2; this.onYear = onYear; this.onPlay = null;
+    this.anim = null;
+    this.records = records;
+    // campus buildings by the year they went up or came down
+    this.events = new Map();
+    const seen = new Set();
+    for (const r of records) {
+      // only buildings whose years are on record (estimates are not news)
+      if (!r.campus || r.partOf || !r.name || r.approx) continue;
+      const key = r.name + r.built;
+      if (r.techwood) continue;
+      if (!seen.has(key)) { seen.add(key); this.ev(r.built).built.push(r.name); }
+      if (r.gone < 9999) this.ev(r.gone).gone.push(r.name);
+    }
+    this.ev(1936).built.push('Techwood Homes'); this.ev(1995).gone.push('Techwood Homes');
+    this.bindUI();
+  }
+  ev(y) { if (!this.events.has(y)) this.events.set(y, { built: [], gone: [] }); return this.events.get(y); }
+
+  // campus buildings standing in a year
+  count(y = this.year) {
+    let n = 0;
+    for (const r of this.records) if (r.campus && !r.partOf && !r.techwood && y >= r.built && y < r.gone) n++;
+    return n;
+  }
+
+  set(year, { stop = true } = {}) {
+    if (stop) this.anim = null;
+    this.year = Math.max(YEAR0, Math.min(YEAR1 + 0.999, year));
+    BUILD.uYear.value = this.year;
+    this.onYear?.(this.year);
+    this.render();
+  }
+  play() { if (this.year >= YEAR1) this.set(YEAR0); this.playing = true; this.anim = null; this.render(); this.onPlay?.(); }
+  pause() { this.playing = false; this.anim = null; this.render(); }
+  toggle() { this.playing ? this.pause() : this.play(); }
+  // run the clock to `year` over `secs` seconds (the guided tour)
+  animateTo(year, secs) { this.playing = false; this.anim = { from: this.year, to: year, t: 0, secs: Math.max(0.01, secs) }; this.render(); }
+  step(d) { this.playing = false; this.set(Math.round(this.year) + d); }
+
+  update(dt) {
+    if (this.anim) {
+      const a = this.anim;
+      a.t = Math.min(1, a.t + dt / a.secs);
+      const e = a.t * a.t * (3 - 2 * a.t);
+      this.set(a.from + (a.to - a.from) * e, { stop: false });
+      if (a.t >= 1) this.anim = null;
+      return;
+    }
+    if (!this.playing) return;
+    this.set(this.year + dt * this.speed, { stop: false });
+    if (this.year >= YEAR1) { this.set(YEAR1); this.pause(); }
+  }
+
+  // ---------------------------------------------------------------- UI
+  bindUI() {
+    const sl = $('ybSlider');
+    if (!sl) return;
+    sl.min = YEAR0; sl.max = YEAR1;
+    sl.addEventListener('input', () => { this.playing = false; this.set(parseFloat(sl.value)); });
+    $('ybPlay').addEventListener('click', () => this.toggle());
+    $('ybPrev').addEventListener('click', () => this.step(-1));
+    $('ybNext').addEventListener('click', () => this.step(1));
+    const speeds = [[2.2, '1×', 'normal'], [7, '3×', 'fast'], [0.7, '⅓×', 'slow']];
+    let si = 0;
+    $('ybSpeed').addEventListener('click', (e) => {
+      si = (si + 1) % speeds.length;
+      const [v, t, n] = speeds[si];
+      this.speed = v; e.currentTarget.textContent = t; e.currentTarget.setAttribute('aria-label', `Speed: ${n}`);
+    });
+    // type a year
+    const yr = $('ybYear'), inp = $('ybInput');
+    const open = () => { yr.classList.add('hidden'); inp.classList.remove('hidden'); inp.value = Math.floor(this.year); inp.focus(); inp.select(); };
+    const close = (apply) => {
+      if (apply) { const v = parseInt(inp.value, 10); if (v >= YEAR0 && v <= YEAR1) { this.playing = false; this.set(v); } }
+      inp.classList.add('hidden'); yr.classList.remove('hidden');
+    };
+    yr.addEventListener('click', open);
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') close(true); if (e.key === 'Escape') close(false); e.stopPropagation(); });
+    inp.addEventListener('blur', () => close(true));
+    const marks = $('ybMarks');
+    for (const m of MILESTONES) {
+      const b = document.createElement('button');
+      b.className = 'yb-mark'; b.style.left = `${((m.y - YEAR0) / (YEAR1 - YEAR0)) * 100}%`;
+      b.title = `${m.y}: ${m.label}`;
+      b.setAttribute('aria-label', b.title);
+      b.addEventListener('click', () => { this.playing = false; this.set(m.y); });
+      marks.appendChild(b);
+    }
+    // decade ticks
+    const ticks = $('ybTicks');
+    for (let y = 1890; y <= 2020; y += 10) {
+      const t = document.createElement('span');
+      t.className = 'yb-tick' + (y % 50 === 0 ? ' major' : '');
+      t.style.left = `${((y - YEAR0) / (YEAR1 - YEAR0)) * 100}%`;
+      if (y % 50 === 0 || y === 1900 || y === 1950 || y === 2000) t.dataset.y = y;
+      ticks.appendChild(t);
+    }
+    addEventListener('keydown', (e) => {
+      if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+      if (e.code === 'KeyP' || (e.code === 'Space' && !document.body.classList.contains('walking'))) { e.preventDefault(); this.toggle(); }
+      if (e.code === 'BracketRight' || e.code === 'Period') this.step(1);
+      if (e.code === 'BracketLeft' || e.code === 'Comma') this.step(-1);
+    });
+  }
+
+  render() {
+    if (!$('ybSlider')) return;
+    const y = this.year;
+    if (document.activeElement !== $('ybSlider')) $('ybSlider').value = y;
+    $('ybPlay').textContent = this.playing || this.anim ? '❚❚' : '▶';
+    $('ybPlay').setAttribute('aria-label', this.playing ? 'Pause' : 'Play');
+    const Y = Math.floor(y + 1e-6);
+    if (Y === this._last) return;
+    this._last = Y;
+    $('ybYear').textContent = Y;
+    $('ybName').textContent = schoolName(Y);
+    const n = this.count(Y);
+    $('ybCount').textContent = `${n} building${n === 1 ? '' : 's'}`;
+    const ev = this.events.get(Y);
+    const parts = [];
+    if (ev?.built.length) parts.push('New: ' + ev.built.slice(0, 3).join(', ') + (ev.built.length > 3 ? ` +${ev.built.length - 3}` : ''));
+    if (ev?.gone.length) parts.push('Gone: ' + ev.gone.join(', '));
+    let cur = null;
+    for (const m of MILESTONES) if (m.y === Y) cur = m;
+    $('ybNews').textContent = cur ? cur.label + (parts.length ? ' · ' + parts.join(' · ') : '') : parts.join(' · ');
+    $('ybNews').title = cur ? cur.text : '';
+    document.querySelectorAll('.yb-mark').forEach((b, i) => b.classList.toggle('past', MILESTONES[i].y <= Y));
+  }
+}

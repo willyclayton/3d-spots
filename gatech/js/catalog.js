@@ -1,0 +1,206 @@
+// The building catalogue: every footprint in the map data with the years it
+// stood, plus the lost buildings and Techwood Homes, ready to be drawn.
+//
+// A record: { id, name, num, campus, built, gone, approx, polys (rings of
+// [x, z]), minH, h (above the base), levels, storey, look, roof, base
+// (ground level), cx, cz, area, note, arch, src }.
+import { BY_NUM, BY_NAME, LOST, TECHWOOD } from './data/history.js';
+
+const BY_ID = {
+  r3156682: { y: 2002, a: 1, h: 11, look: 'concrete', nm: 'Russ Chandler Stadium', note: 'Baseball has been played here since 1930; the stadium was rebuilt in 2002.' },
+};
+export const FOREVER = 99999;
+
+export function ringArea(r) { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]); return a / 2; }
+export function inRing(r, x, z) {
+  let c = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const [xi, zi] = r[i], [xj, zj] = r[j];
+    if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c;
+  }
+  return c;
+}
+export function inPolys(polys, x, z) {
+  for (const p of polys) if (inRing(p[0], x, z) && !p.slice(1).some((h) => inRing(h, x, z))) return true;
+  return false;
+}
+function centroid(r) {
+  let x = 0, z = 0, A = 0;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const f = r[j][0] * r[i][1] - r[i][0] * r[j][1];
+    x += (r[j][0] + r[i][0]) * f; z += (r[j][1] + r[i][1]) * f; A += f;
+  }
+  if (Math.abs(A) < 1e-6) return [r[0][0], r[0][1]];
+  return [x / (3 * A), z / (3 * A)];
+}
+const rectRing = (cx, cz, w, d, rotDeg) => {
+  const a = (rotDeg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+  return [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([u, v]) => [cx + u * c + v * s, cz - u * s + v * c]);
+};
+const circleRing = (cx, cz, r, n = 40) => Array.from({ length: n }, (_, i) => [cx + r * Math.cos((i / n) * Math.PI * 2), cz + r * Math.sin((i / n) * Math.PI * 2)]);
+
+// facade style when the history table gives none
+function guessLook(b, year, campus) {
+  const t = b.type || 'yes', lv = b.levels ?? 0;
+  if (/parking|garage|carport/.test(t)) return 'deck';
+  if (/house|detached|semidetached|bungalow|cabin|terrace/.test(t)) return 'house';
+  if (/shed|industrial|warehouse|service|hut|roof|kiosk|transportation|train_station|guardhouse|storage/.test(t)) return 'shed';
+  if (!campus && lv && lv <= 2 && b.area < 260 && /residential|yes|apartments/.test(t)) return 'house';
+  if (lv >= 10 || (b.h ?? 0) > 38) return 'glass';
+  if (year < 1920) return 'oldbrick';
+  if (year < 1950) return 'brick';
+  if (year < 1978) return campus ? 'buff' : 'concrete';
+  if (year < 2000) return 'brick';
+  return lv >= 6 ? 'glass' : 'modern';
+}
+
+// a year for buildings no record dates (marked as estimates)
+function guessYear(b, campus) {
+  const t = b.type || 'yes', lv = b.levels ?? 0, h = b.h ?? lv * 3.4;
+  if (campus) return 1975;
+  if (/house|detached|semidetached|bungalow/.test(t) || (lv && lv <= 2 && b.area < 260)) return 1925;
+  if (/apartments/.test(t)) return lv >= 5 || h > 16 ? 2012 : 2000;
+  if (lv >= 10 || h > 38) return 2002;
+  if (/parking|garage/.test(t)) return 1995;
+  if (/church|religious/.test(t)) return 1930;
+  if (/industrial|warehouse|shed|service|commercial|retail/.test(t)) return 1955;
+  return 1965;
+}
+
+const STOREY = { oldbrick: 4.3, brick: 3.8, buff: 3.8, concrete: 4.0, modern: 4.0, glass: 4.0, house: 3.1, deck: 3.0, shed: 4.5 };
+
+export function buildCatalog(osm, terrain) {
+  const S = osm.scale;
+  const conv = (polys) => polys.map((p) => p.map((r) => r.map(([x, z]) => [x / S, z / S])));
+  const out = [];
+
+  // parts belong to the building whose outline holds their centre
+  const blds = osm.buildings.map((b) => ({ ...b, polys: conv(b.polys) }));
+  for (const b of blds) {
+    const o = b.polys[0][0];
+    b.area = b.polys.reduce((s, p) => s + Math.abs(ringArea(p[0])), 0);
+    [b.cx, b.cz] = centroid(o);
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const [x, z] of o) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    b.bb = [x0, x1, z0, z1];
+    b.partsOf = [];
+  }
+  const loose = [];
+  for (const p of osm.parts) {
+    const polys = conv(p.polys);
+    const [cx, cz] = centroid(polys[0][0]);
+    const host = blds.filter((b) => cx > b.bb[0] && cx < b.bb[1] && cz > b.bb[2] && cz < b.bb[3] && inPolys(b.polys, cx, cz))
+      .sort((a, c) => a.area - c.area)[0];
+    const q = { ...p, polys, cx, cz, area: Math.abs(ringArea(polys[0][0])) };
+    if (host) host.partsOf.push(q); else loose.push(q);
+  }
+
+  const histOf = (b) => {
+    if (BY_ID[b.id]) return BY_ID[b.id];
+    if (b.name && BY_NAME[b.name]) return BY_NAME[b.name];
+    if (b.num && BY_NUM[b.num]) return BY_NUM[b.num];
+    return null;
+  };
+
+  const baseOf = (polys) => {
+    let m = Infinity;
+    for (const p of polys) for (const [x, z] of p[0]) m = Math.min(m, terrain.heightAt(x, z, false));
+    return m;
+  };
+
+  const push = (b, H, polys, extra = {}) => {
+    const campus = !!(b.num || H?.campus || extra.campus);
+    const built = H?.y ?? b.year ?? guessYear(b, campus);
+    const approx = H ? !!H.a : !b.year;
+    const look = H?.look || guessLook(b, built, campus);
+    const lv = H?.lv ?? b.levels ?? (b.h ? Math.max(1, Math.round(b.h / 3.5)) : campus ? 3 : look === 'house' ? 2 : 2);
+    const storey = STOREY[look] || 3.6;
+    const roofTag = b.roof;
+    let roof = H?.roof || (roofTag && /gabled|hipped|pyramidal|half-hipped|gambrel|mansard/.test(roofTag) ? (roofTag === 'gabled' ? 'gable' : 'hip') : null);
+    if (!roof && look === 'house') roof = (b.cx * 7 + b.cz * 13) % 2 > 1 ? 'gable' : 'hip';
+    const h = H?.h ?? b.h ?? lv * storey + (look === 'deck' ? 0.8 : 1.2);
+    out.push({
+      id: b.id, name: H?.nm || b.short || b.name || '', fullName: b.name || '', num: b.num || '', campus,
+      built, gone: H?.g ?? FOREVER, approx, polys, minH: b.minH ?? (b.minLevel ? b.minLevel * storey : 0), h,
+      levels: lv, storey, look, roof: roof || 'flat', note: H?.note || '', arch: H?.arch || '', src: 'osm', type: b.type,
+      cx: b.cx, cz: b.cz, area: b.area, base: 0, ...extra,
+    });
+    return out[out.length - 1];
+  };
+
+  for (const b of blds) {
+    // the stadium's stands are drawn by landmarks.js, stand by stand
+    if (b.type === 'grandstand' && b.cx > 60 && b.cx < 280 && b.cz > -140 && b.cz < 140) continue;
+    const H = histOf(b);
+    if (b.partsOf.length) {
+      // draw the parts, with the building's dates; the outline is hidden by them
+      const rec = push(b, H, b.polys, { hidden: true });
+      for (const p of b.partsOf) {
+        if (p.part === 'dome') { rec.domePart = { cx: p.cx, cz: p.cz, r: Math.sqrt(p.area / Math.PI) }; continue; }
+        const lv = p.levels ?? (p.h ? Math.round(p.h / 3.6) : rec.levels);
+        const ph = p.h ?? (p.levels !== undefined ? Math.max(0.6, p.levels * rec.storey + (p.levels ? 1 : 0)) : rec.h);
+        const isTower = p.part === 'tower';
+        out.push({ ...rec, id: p.id, partOf: rec.id, hidden: false, polys: p.polys, h: isTower && rec.num === '35' ? 31 : ph, minH: p.minH ?? (p.minLevel ? p.minLevel * rec.storey : 0),
+          levels: isTower && rec.num === '35' ? 7 : lv, roof: isTower ? 'pyramid' : (p.roof === 'gabled' ? 'gable' : p.roof && /hipped|pyramidal/.test(p.roof) ? 'hip' : 'flat'),
+          cx: p.cx, cz: p.cz, area: p.area, tower: isTower && rec.num === '35' });
+      }
+      // parts that leave the outline mostly bare: draw the outline too
+      const cover = b.partsOf.filter((p) => p.part !== 'dome').reduce((s, p) => s + p.area, 0);
+      if (cover < b.area * 0.6) rec.hidden = false;
+    } else push(b, H, b.polys);
+  }
+  for (const p of loose) {
+    if (p.part === 'roof' || p.part === 'stairs') continue;
+    push({ ...p, type: p.type || 'yes' }, null, p.polys);
+  }
+
+  // the lost buildings
+  for (const L of LOST) {
+    let ring;
+    if (L.round) {
+      const m = out.find((r) => r.domePart);
+      const [cx, cz] = m ? [m.domePart.cx, m.domePart.cz] : L.at;
+      ring = circleRing(cx, cz, L.round, 48);
+      L.at = [cx, cz];
+    } else ring = rectRing(L.at[0], L.at[1], L.w, L.d, L.rot || 0);
+    const look = L.look;
+    const storey = STOREY[look] || 3.8;
+    const lv = L.lv ?? Math.max(1, Math.round((L.h || 8) / storey));
+    out.push({
+      id: 'lost-' + L.id, name: L.nm, fullName: L.nm, num: '', campus: true, built: L.y, gone: L.g, approx: !!L.a, polys: [[ring]], minH: 0,
+      h: L.h ?? lv * storey + 1.2, levels: lv, storey, look, roof: L.roof || 'flat', note: L.note, arch: '', src: 'lost', lost: true,
+      cx: L.at[0], cz: L.at[1], area: Math.abs(ringArea(ring)), base: 0, spire: !!L.spire, reactor: !!L.reactor, dome: !!L.dome,
+    });
+  }
+
+  // Techwood Homes: rows of three-storey blocks (schematic layout)
+  {
+    const T = TECHWOOD;
+    let k = 0;
+    for (let z = T.z0 + 14; z < T.z1 - 8; z += 38) {
+      const stagger = (Math.round((z - T.z0) / 38) % 2) * 22;
+      for (let x = T.x0 + 18 + stagger; x < T.x1 - 24; x += 62) {
+        const w = 44 + ((k * 7) % 3) * 4, d = 11;
+        const ring = rectRing(x + w / 2 - 22, z, w, d, 0);
+        out.push({
+          id: 'techwood-' + k, name: 'Techwood Homes', fullName: 'Techwood Homes', num: '', campus: false, built: T.y, gone: T.g, approx: false,
+          polys: [[ring]], minH: 0, h: 3 * 3.1 + 1.2, levels: 3, storey: 3.1, look: 'brick', roof: k % 3 === 0 ? 'hip' : 'flat', src: 'techwood', techwood: true,
+          note: 'The first federally funded public housing in the United States, dedicated by President Franklin Roosevelt at Grant Field on 29 November 1935 and finished in 1936. For white residents only until 1968. Demolished in 1995–1996 for the Olympics; Centennial Place stands on its site. (The layout of the blocks here is schematic.)',
+          cx: x, cz: z, area: w * d, base: 0,
+        });
+        k++;
+      }
+    }
+  }
+
+  // a footprint that a later one replaced on the same ground: keep the
+  // lost building out of the way of its successor's dates
+  for (const r of out) r.base = baseOf(r.polys);
+  // parts sit on their building's base
+  const byId = new Map(out.map((r) => [r.id, r]));
+  for (const r of out) if (r.partOf) r.base = byId.get(r.partOf).base;
+  return out;
+}
+
+// is a record standing in `year` (fractional years: under construction in the year before)
+export const standing = (r, year) => year >= r.built && year < r.gone;

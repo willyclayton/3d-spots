@@ -1,0 +1,281 @@
+// When each building went up (and came down).
+//
+// y: year completed (the clock shows it built from then on); a: 1 = the year
+// is an estimate; g: year demolished (gone from then on); lv: storeys; h:
+// height (m); look: facade style (see buildings.js: brick, oldbrick, buff,
+// concrete, modern, glass, house, deck, shed); roof: hip | gable | flat;
+// nm: name to show; note: one line of history.
+//
+// Sources: the National Register nomination of the Georgia Tech Historic
+// District (1978), Georgia Tech Housing, the Georgia Tech Archives, the
+// Institute's news office and athletics department, the campus historic
+// preservation plans (2009, 2023), as reported by web search in November
+// 2026. Years marked a: 1 are estimates from the building's style, its
+// neighbours and the campus's growth; treat them as approximate.
+
+// ---------------------------------------------- by Georgia Tech building number
+export const BY_NUM = {
+  // the Hill: the original campus
+  '35': { y: 1888, lv: 4, look: 'oldbrick', roof: 'hip', nm: 'Tech Tower', note: 'Built as the Academic Building, the first building of the school, with the Shop beside it. Now the Lettie Pate Whitehead Evans Administration Building.', arch: 'Bruce & Morgan' },
+  '30': { y: 1898, lv: 3, look: 'oldbrick', nm: 'A. French Building', note: 'Built for the A. French Textile School, which opened in 1899.' },
+  '38': { y: 1901, lv: 2, look: 'oldbrick', nm: 'Savant Building', note: 'Built as the Electrical Engineering Building; named for Domenico P. Savant.' },
+  '39': { y: 1901, lv: 3, look: 'oldbrick', nm: 'Swann Building', note: 'The Janie Austell Swann Dormitory, given by James Swann in memory of his wife.' },
+  '29A': { y: 1906, lv: 2, look: 'oldbrick', nm: 'Lyman Hall', note: 'The Lyman Hall Laboratory of Chemistry, begun in 1905.' },
+  '36': { y: 1907, lv: 2, look: 'oldbrick', roof: 'hip', nm: 'Carnegie Building', note: 'The first library, paid for by Andrew Carnegie; the library until 1953, now the President’s office.' },
+  '25': { y: 1910, lv: 2, look: 'oldbrick', nm: 'Chapin Building', note: 'Built as the first campus infirmary.' },
+  '74': { y: 1910, a: 1, lv: 3, look: 'oldbrick', nm: 'Bradley Building' },
+  '45': { y: 1912, lv: 3, look: 'oldbrick', nm: 'Coon Building', note: 'Built as the Mechanical Engineering Building; one of the oldest on campus.' },
+  '24': { y: 1923, lv: 3, look: 'oldbrick', nm: 'D. M. Smith Building', note: 'Built in 1923; renovated for its hundredth year.' },
+  '29B': { y: 1925, lv: 3, look: 'oldbrick', nm: 'Emerson Building', note: 'Added to the Lyman Hall chemistry laboratories; named for William Henry Emerson, head of chemistry.' },
+  '26': { y: 1927, a: 1, lv: 2, look: 'oldbrick', nm: 'Holland Building', note: 'The campus power plant.' },
+  '22; 22A': { y: 1938, a: 1, lv: 2, look: 'brick', nm: 'Daniel Laboratory' },
+  '23A': { y: 1950, a: 1, lv: 2, look: 'brick' },
+  '58': { y: 1939, a: 1, lv: 3, look: 'brick', nm: 'Old Civil Engineering Building' },
+  '59': { y: 1946, a: 1, lv: 3, look: 'brick', nm: 'Hall Building' },
+  '40': { y: 1931, lv: 3, look: 'oldbrick', nm: 'Guggenheim Building', note: 'The Daniel Guggenheim School of Aeronautics, founded with a grant of March 1930; the building was dedicated on 8 June 1931.' },
+  '41': { y: 1950, a: 1, lv: 3, look: 'brick', nm: 'ESM Building' },
+  '101': { y: 1965, a: 1, lv: 3, look: 'buff', nm: 'Knight Building' },
+  '31': { y: 1996, a: 1, lv: 3, look: 'brick', nm: 'Bill Moore Student Success Center', note: 'Built on the site of Knowles Dormitory (1897–1992), ready for the 1996 Olympics.' },
+  '3': { y: 1964, a: 1, lv: 2, look: 'buff', nm: 'Alumni and Faculty House' },
+  // East Campus residence halls
+  '7': { y: 1925, lv: 3, look: 'oldbrick', nm: 'Brown Hall', note: 'The oldest residence hall still in use.' },
+  '11': { y: 1926, a: 1, lv: 4, look: 'oldbrick', nm: 'Harris Hall' },
+  '12': { y: 1928, a: 1, lv: 3, look: 'oldbrick', roof: 'gable', nm: 'Brittain Dining Hall', note: 'The Collegiate Gothic dining hall, with its stained glass.' },
+  '13': { y: 1931, a: 1, lv: 4, look: 'oldbrick', nm: 'Cloudman Hall', note: 'First designed as the dormitory for co-op students.' },
+  '10': { y: 1939, lv: 3, look: 'brick', nm: 'Howell Hall' },
+  '14': { y: 1939, lv: 3, look: 'brick', nm: 'Harrison Hall' },
+  '6': { y: 1947, lv: 4, look: 'brick', nm: 'Smith Hall', note: 'Built in 1947, first for athletes.' },
+  '15': { y: 1947, lv: 4, look: 'brick', nm: 'Towers Hall' },
+  '16': { y: 1947, lv: 4, look: 'brick', nm: 'Glenn Hall' },
+  '93': { y: 1961, lv: 4, look: 'buff', nm: 'Hanson Hall' },
+  '90': { y: 1961, a: 1, lv: 4, look: 'buff', nm: 'Field Hall' },
+  '91': { y: 1961, a: 1, lv: 4, look: 'buff', nm: 'Matheson Hall' },
+  '92': { y: 1961, a: 1, lv: 4, look: 'buff', nm: 'Perry Hall' },
+  '94': { y: 1961, a: 1, lv: 4, look: 'buff', nm: 'Hopkins Hall' },
+  '134': { y: 1956, a: 1, lv: 3, look: 'brick', nm: 'Stein and Goldin Houses' },
+  '9': { y: 1990, a: 1, lv: 3, look: 'deck', nm: 'Burge Parking Deck' },
+  '8': { y: 1988, a: 1, lv: 5, look: 'deck', nm: 'Peters Parking Deck' },
+  // the core: library, classrooms, student center
+  '77': { y: 1953, lv: 4, look: 'buff', nm: 'Price Gilbert Library', note: 'The library from 1953; designed by Bush-Brown, Gailey & Heffernan. Renewed with Crosland Tower in 2018–2020.' },
+  '100': { y: 1968, lv: 8, look: 'concrete', nm: 'Crosland Tower', note: 'The library’s Graduate Addition, completed in 1968 and named for Dorothy Crosland in 1985.' },
+  '75': { y: 1952, lv: 3, look: 'modern', nm: 'Architecture West', note: 'The 1952 Architecture Building, a landmark of Southern modernism by Paul Heffernan.' },
+  '76': { y: 1980, a: 1, lv: 4, look: 'concrete', nm: 'Architecture East' },
+  '2': { y: 1959, lv: 4, look: 'buff', nm: 'Skiles Building', note: 'Built in 1959 for the humanities and mathematics.' },
+  '85': { y: 1961, lv: 4, look: 'buff', nm: 'Van Leer Building', note: 'The Electrical Engineering Building, occupied in January 1962; named for President Blake Van Leer.' },
+  '86': { y: 1965, a: 1, lv: 4, look: 'buff', nm: 'Bunger-Henry Building' },
+  '81': { y: 1967, a: 1, lv: 4, look: 'concrete', nm: 'Howey Physics Building' },
+  '84': { y: 1966, a: 1, lv: 3, look: 'concrete', nm: 'Weber SST I' },
+  '98': { y: 1979, a: 1, lv: 3, look: 'concrete', nm: 'Weber SST III' },
+  '103': { y: 1970, a: 1, lv: 4, look: 'concrete', nm: 'Boggs Building' },
+  '111': { y: 1969, a: 1, lv: 4, look: 'concrete', nm: 'Mason Building' },
+  '104': { y: 1970, lv: 3, look: 'concrete', nm: 'Student Center', note: 'Opened in 1970, 100,000 square feet for a campus of 7,000 students; enlarged in the 1980s and 1996; renewed and named for John Lewis in 2022.' },
+  '54': { y: 1989, a: 1, lv: 4, look: 'deck', nm: 'Student Center Parking Deck' },
+  '123': { y: 1990, a: 1, lv: 3, look: 'brick', nm: 'Flag Building' },
+  '124': { y: 1992, lv: 3, look: 'brick', nm: 'Ferst Center for the Arts' },
+  '55': { y: 1972, a: 1, lv: 2, look: 'concrete', nm: 'Instructional Center' },
+  '56': { y: 1972, a: 1, lv: 4, look: 'concrete', nm: 'Groseclose Building' },
+  '57': { y: 1972, a: 1, lv: 3, look: 'concrete', nm: 'ISyE Annex' },
+  '145': { y: 1950, a: 1, lv: 2, look: 'brick', nm: 'Allen Sustainable Education Building' },
+  '60A': { y: 2013, a: 1, lv: 2, look: 'modern', nm: 'Caddell Building', note: 'Built on the site of the Naval Armory of about 1952.' },
+  '166': { y: 2011, lv: 5, look: 'glass', roof: 'green', nm: 'Clough Commons', note: 'The G. Wayne Clough Undergraduate Learning Commons, dedicated on 24 September 2011, with a green roof.' },
+  // research: the 1980s and after
+  '50': { y: 1989, a: 1, lv: 3, look: 'brick', nm: 'College of Computing Building' },
+  '66': { y: 1990, a: 1, lv: 3, look: 'brick', nm: 'Cherry Emerson Building' },
+  '95': { y: 1988, lv: 3, look: 'brick', nm: 'Pettit Microelectronics Building' },
+  '153': { y: 2006, a: 1, lv: 4, look: 'glass', nm: 'Klaus Advanced Computing Building' },
+  '126': { y: 1990, lv: 3, look: 'brick', nm: 'Manufacturing Research Center' },
+  '135': { y: 1992, a: 1, lv: 4, look: 'brick', nm: 'MRDC' },
+  '144': { y: 2003, a: 1, lv: 4, look: 'brick', nm: 'Love Manufacturing Building' },
+  '146': { y: 1999, a: 1, lv: 4, look: 'brick', nm: 'Petit Biotechnology Building' },
+  '165': { y: 2003, a: 1, lv: 4, look: 'brick', nm: 'Whitaker Building' },
+  '147': { y: 2002, a: 1, lv: 4, look: 'brick', nm: 'Ford ES&T Building' },
+  '167': { y: 2006, a: 1, lv: 4, look: 'brick', nm: 'Molecular Science and Engineering Building' },
+  '181': { y: 2009, a: 1, lv: 4, look: 'glass', nm: 'Marcus Nanotechnology Building', note: 'Built on the site of the Neely Nuclear Research Center (1963–2000).' },
+  '148': { y: 1998, a: 1, lv: 5, look: 'deck', nm: 'North Campus Parking Deck' },
+  '61': { y: 1970, a: 1, lv: 3, look: 'concrete', nm: 'GTRI North Building' },
+  '61A': { y: 1970, a: 1, lv: 3, look: 'concrete', nm: 'GTRI South Building' },
+  '99': { y: 1968, a: 1, lv: 4, look: 'concrete', nm: 'Baker Building' },
+  '790': { y: 1985, a: 1, lv: 4, look: 'brick', nm: 'Centennial Research Building' },
+  '791': { y: 2000, a: 1, lv: 2, look: 'brick', nm: 'Landon Learning Center' },
+  '129': { y: 1992, a: 1, lv: 5, look: 'brick', nm: 'Paper Tricentennial Building' },
+  '125': { y: 1975, a: 1, lv: 3, look: 'concrete' },
+  // athletics
+  '73': { y: 2012, h: 14, look: 'modern', nm: 'McCamish Pavilion', note: 'Alexander Memorial Coliseum (1956) rebuilt round its 32-rib steel dome and reopened in 2012.' },
+  '73A': { y: 1980, a: 1, lv: 3, look: 'brick' },
+  '73B': { y: 2009, a: 1, lv: 2, look: 'brick', nm: 'Zelnak Basketball Center' },
+  '200': { y: 2011, a: 1, h: 26, look: 'shed', nm: 'Brock Indoor Practice Facility' },
+  '196': { y: 2009, a: 1, lv: 2, look: 'brick', nm: 'Mewborn Field building' },
+  '160': { y: 1977, a: 1, lv: 4, look: 'concrete', nm: 'Campus Recreation Center', note: 'The Student Athletic Complex, enlarged with the Aquatic Center for the 1996 Olympic swimming and diving, and again in 2004.' },
+  '162': { y: 1996, a: 1, lv: 5, look: 'deck', nm: 'CRC Parking Deck' },
+  '33': { y: 1923, a: 1, lv: 3, look: 'oldbrick', nm: 'O’Keefe Building', note: 'Built as O’Keefe School and later taken over by Georgia Tech.' },
+  '33A': { y: 1950, a: 1, lv: 2, look: 'brick', nm: 'O’Keefe Gymnasium' },
+  '33B': { y: 1960, a: 1, lv: 1, look: 'brick' },
+  '33C': { y: 1960, a: 1, lv: 1, look: 'brick' },
+  // West Campus
+  '106': { y: 1969, lv: 3, look: 'buff', nm: 'Fulmer Hall' },
+  '107': { y: 1969, lv: 4, look: 'buff', nm: 'Hefner Hall' },
+  '110': { y: 1969, lv: 4, look: 'buff', nm: 'Folk Hall' },
+  '105': { y: 1969, a: 1, lv: 2, look: 'buff', nm: 'Commander Building' },
+  '117': { y: 1972, a: 1, lv: 3, look: 'buff', nm: 'Freeman Hall' },
+  '118': { y: 1972, a: 1, lv: 3, look: 'buff', nm: 'Montag Hall' },
+  '119': { y: 1972, lv: 4, look: 'buff', nm: 'Fitten Hall' },
+  '115': { y: 1935, a: 1, lv: 2, look: 'oldbrick', nm: 'Couch Building', note: 'Built as Couch School; now the School of Music.' },
+  '116': { y: 1984, lv: 5, look: 'brick', nm: 'Woodruff Hall' },
+  '116A': { y: 1984, lv: 2, look: 'brick', nm: 'Woodruff Dining Hall' },
+  '130': { y: 1996, lv: 5, look: 'brick', nm: 'Eighth Street Apartments', note: 'Built for the 1996 Olympic Village.' },
+  '131': { y: 1996, lv: 5, look: 'brick', note: 'Built for the 1996 Olympic Village.' },
+  '133': { y: 1996, a: 1, lv: 4, look: 'brick' },
+  '133A': { y: 1996, a: 1, lv: 4, look: 'brick' },
+  '64': { y: 1996, lv: 5, look: 'brick', nm: 'Nelson-Shell Hall', note: 'Built for the 1996 Olympic Village.' },
+  '65': { y: 1996, lv: 5, look: 'brick', nm: 'Zbar Hall', note: 'Built for the 1996 Olympic Village.' },
+  '65A': { y: 1996, lv: 5, look: 'brick', nm: 'Maulding Hall', note: 'Built for the 1996 Olympic Village.' },
+  '139': { y: 2000, a: 1, lv: 5, look: 'deck', nm: 'Curran Street Parking Deck' },
+  '177': { y: 2003, a: 1, lv: 3, look: 'brick', nm: 'Stamps Health Services' },
+  '177J': { y: 2003, a: 1, lv: 1, look: 'brick' },
+  '20': { y: 1970, a: 1, lv: 1, look: 'shed', nm: 'WREK transmitter' },
+  '71': { y: 1949, a: 1, lv: 2, look: 'house', roof: 'hip', nm: 'President’s House' },
+  '71A': { y: 1949, a: 1, lv: 1, look: 'house', roof: 'gable' },
+  '52': { y: 1996, a: 1, lv: 6, look: 'brick', nm: 'Graduate Living Center' },
+  '180': { y: 2004, a: 1, lv: 5, look: 'brick', nm: 'Tenth and Home' },
+  '182': { y: 2004, a: 1, lv: 5, look: 'deck' },
+  // North Avenue Research Area and service buildings
+  '136': { y: 1960, a: 1, lv: 2, look: 'shed' }, '149': { y: 1965, a: 1, lv: 2, look: 'shed' }, '151': { y: 1965, a: 1, lv: 2, look: 'shed' },
+  '158': { y: 1960, a: 1, lv: 2, look: 'shed' }, '159': { y: 1960, a: 1, lv: 2, look: 'shed' }, '163': { y: 1960, a: 1, lv: 2, look: 'shed' },
+  '780': { y: 1990, a: 1, lv: 2, look: 'shed' }, '137': { y: 1965, a: 1, lv: 3, look: 'concrete' }, '138': { y: 1960, a: 1, lv: 2, look: 'shed' },
+  '156': { y: 1965, a: 1, lv: 2, look: 'concrete' }, '184': { y: 1965, a: 1, lv: 2, look: 'concrete' }, '164': { y: 1960, a: 1, lv: 2, look: 'brick' },
+  '142': { y: 1960, a: 1, lv: 2, look: 'brick' }, '32': { y: 1960, a: 1, lv: 1, look: 'shed' }, '67': { y: 1960, a: 1, lv: 1, look: 'shed' },
+  '67A': { y: 1960, a: 1, lv: 1, look: 'shed' }, '83C': { y: 1960, a: 1, lv: 1, look: 'shed' }, '161': { y: 1990, a: 1, lv: 1, look: 'shed' },
+  '152': { y: 2000, a: 1, lv: 2, look: 'house' }, '155': { y: 1960, a: 1, lv: 2, look: 'house' }, '155B': { y: 1960, a: 1, lv: 2, look: 'house' },
+  '168': { y: 1990, a: 1, lv: 1, look: 'brick' }, '185': { y: 1990, a: 1, lv: 1, look: 'shed' }, '189': { y: 1990, a: 1, lv: 1, look: 'shed' },
+  '198': { y: 1941, lv: 2, look: 'oldbrick', roof: 'hip', nm: 'Academy of Medicine', note: 'The Medical Association of Atlanta’s neoclassical hall of 1941, now Georgia Tech’s.' },
+  '720': { y: 1925, a: 1, lv: 2, look: 'house', roof: 'gable', nm: 'Heffernan House' },
+  // Technology Square, across the Connector
+  '170': { y: 2003, lv: 4, look: 'glass', nm: 'Global Learning Center' },
+  '171': { y: 2003, lv: 8, look: 'glass', nm: 'Georgia Tech Hotel' },
+  '172': { y: 2003, lv: 4, look: 'glass', nm: 'Scheller College of Business' },
+  '172A': { y: 2003, lv: 3, look: 'glass', nm: 'Barnes & Noble at Georgia Tech' },
+  '173': { y: 2003, lv: 4, look: 'glass', nm: 'Economic Development Building' },
+  '174': { y: 2003, lv: 5, look: 'deck', nm: 'Technology Square Parking Deck' },
+  '175': { y: 2003, lv: 5, look: 'glass', nm: 'TSRB' },
+  '176': { y: 2003, a: 1, lv: 14, look: 'glass', nm: 'Centergy One' },
+  '190': { y: 1996, lv: 5, look: 'deck' },
+  '191': { y: 1996, look: 'brick', nm: 'North Avenue Apartments', note: 'Built as part of the 1996 Olympic Village.' },
+  '191A': { y: 1996, lv: 2, look: 'brick', nm: 'North Avenue Dining Hall' },
+};
+
+// Greek houses and campus ministries: built over several decades; one estimate for all
+const GREEK = { y: 1960, a: 1, lv: 2, look: 'house', roof: 'hip' };
+for (const n of ['300', '302', '303', '304', '305', '307', '308', '309', '310', '311', '312', '314', '315', '316', '317', '318', '319', '320', '321', '322', '323', '324', '325', '326', '327', '328', '329A', '330', '331', '332', '333', '334', '335', '336', '337', '338', '341', '343', '344', '346', '362']) BY_NUM[n] = { ...GREEK };
+
+// ---------------------------------------- by name (buildings without a number)
+export const BY_NAME = {
+  'Caldwell Residence Hall': { y: 1969, lv: 4, look: 'buff', nm: 'Caldwell Hall' },
+  'Armstrong Residence Hall': { y: 1969, lv: 3, look: 'buff', nm: 'Armstrong Hall' },
+  'Center Street Apartments': { y: 1996, lv: 5, look: 'brick' },
+  'John Patrick Crecine Apartments': { y: 1996, lv: 5, look: 'brick', nm: 'Crecine Hall' },
+  'Kendeda Building for Innovative Sustainable Design': { y: 2019, lv: 2, look: 'modern', roof: 'solar', nm: 'Kendeda Building', note: 'Dedicated on 24 October 2019; designed by Lord Aeck Sargent with The Miller Hull Partnership to make more energy and collect more water than it uses. Certified a Living Building in 2021.' },
+  'Rodger A. and Helen B. Krone Engineered Biosystems Building': { y: 2015, lv: 5, look: 'glass', nm: 'Engineered Biosystems Building', note: 'Opened in 2015 and dedicated on 11 September.' },
+  'West Village Dining Commons': { y: 2017, a: 1, look: 'modern', nm: 'West Village' },
+  'Exhibition Hall': { y: 2019, a: 1, lv: 2, look: 'modern' },
+  'The Pavilion': { y: 2019, a: 1, lv: 1, look: 'modern' },
+  "Jimmy John's": { y: 2019, a: 1, lv: 1, look: 'modern' },
+  "Dunkin'": { y: 2019, a: 1, lv: 1, look: 'modern' },
+  'Dalney Street Office Building': { y: 2019, a: 1, lv: 4, look: 'modern' },
+  'Dalney Street Parking Deck': { y: 2019, a: 1, lv: 6, look: 'deck' },
+  'Georgia Tech Police': { y: 2019, a: 1, lv: 2, look: 'modern', note: 'The Campus Safety Building at Tenth and Hemphill, on the site of a former church demolished in 2017.' },
+  'Carbon Neutral Energy Solutions Lab': { y: 2012, a: 1, lv: 2, look: 'modern' },
+  'Science Square Labs': { y: 2024, a: 1, lv: 7, look: 'glass' },
+  'The Grace Residences': { y: 2025, a: 1, lv: 8, look: 'modern' },
+  "Veteran's Resource Center": { y: 2015, a: 1, lv: 1, look: 'house' },
+  'Environmental Science, Health, and Safety': { y: 1990, a: 1, lv: 2, look: 'shed' },
+  'Capital Assets Accounting Staging': { y: 1970, a: 1, lv: 1, look: 'shed' },
+  'Ken Byers Tennis Complex': { y: 2013, a: 1, h: 12, look: 'shed' },
+  'Wardlaw Center': { y: 1987, a: 1, lv: 4, look: 'brick', nm: 'Wardlaw Center', note: 'At the south end of the stadium.' },
+  'Hayes and Gray Houses': { y: 1956, a: 1, lv: 3, look: 'brick' },
+  'Glenn-Towers Connector': { y: 2014, a: 1, lv: 2, look: 'modern' },
+  'Alpha Phi': GREEK, 'Kappa Alpha Theta': GREEK, 'Phi Mu': GREEK,
+  'George Tower | Scheller Tower': { y: 2026, a: 1, lv: 24, h: 98, look: 'glass', nm: 'Scheller Tower', note: 'Under construction: the new tower of the Scheller College of Business in Tech Square.' },
+  'CODA': { y: 2019, lv: 21, look: 'glass', nm: 'Coda', note: 'Opened in May 2019: John Portman & Associates’ 21-storey tower for computing research and companies, keeping the front of the Crum & Forster Building.' },
+  'High Performance Computing Center': { y: 2019, lv: 5, look: 'glass', nm: 'Coda data center' },
+  'Crum and Forster Building': { y: 1928, look: 'oldbrick', lv: 2, nm: 'Crum & Forster Building (front)', note: 'The front third of the 1928 office building, kept when the rest was demolished in 2013 for Coda.' },
+  'Shirley Clements Mewborn Field': { y: 2009, a: 1, lv: 2, look: 'brick' },
+  // landmarks round the campus
+  'The Varsity': { y: 1928, note: 'The drive-in on North Avenue since 1928.' },
+  'Bank of America Plaza': { y: 1992, note: 'At 312 m the tallest building in the South.' },
+  'One Coca-Cola Plaza': { y: 1979, a: 1 },
+  'Coca-Cola USA Building': { y: 1986, a: 1 },
+  'Fox Theatre': { y: 1929 },
+  'Federal Reserve Bank of Atlanta': { y: 2001 },
+  'NCR Global Headquarters': { y: 2018, a: 1 },
+  'Square on 5th': { y: 2007, a: 1 },
+  'Renaissance Atlanta Midtown Hotel': { y: 2008, a: 1 },
+  'Biltmore Innovation Center': { y: 1924, nm: 'The Biltmore' },
+  'Emory University Hospital Midtown': { y: 1908, a: 1, note: 'Crawford Long Hospital.' },
+  'Turner Broadcasting System': { y: 1975, a: 1 },
+  'Alexan on 8th': { y: 2018, a: 1 }, 'Nine15 Midtown': { y: 2018, a: 1 }, 'University House Apartments': { y: 2016, a: 1 },
+  'Modera Midtown': { y: 2015, a: 1 }, 'Hub Atlanta': { y: 2019, a: 1 }, 'The Standard': { y: 2008, a: 1 },
+  'Elevance Health Technology Center': { y: 2022 }, 'Rambler Atlanta': { y: 2021, a: 1 }, 'Spire': { y: 2005, a: 1 },
+  'Crest On Peachtree': { y: 2012, a: 1 }, 'Trace Midtown': { y: 2017, a: 1 }, 'Midcity Lofts': { y: 2001, a: 1 },
+  'Biltmore at Midtown Apartments': { y: 2003, a: 1 }, '10 10th': { y: 2009, a: 1 }, 'MAA Midtown': { y: 2009, a: 1 },
+  '77 12th Street': { y: 2008, a: 1 }, 'Southern Company Gas': { y: 1992, a: 1 }, 'Home2 Suites by Hilton Atlanta Midtown': { y: 2015, a: 1 },
+  'The Mark Atlanta': { y: 2019, a: 1 }, 'Momentum Midtown': { y: 2019, a: 1 }, 'Kinetic': { y: 2020, a: 1 },
+  'Ten Twenty Spring': { y: 2024, a: 1 }, '100 Midtown Student Apartments': { y: 2014, a: 1 }, 'Inspire Atlanta 1': { y: 2022, a: 1 },
+  'Inspire Atlanta 2': { y: 2022, a: 1 }, 'Inspire Atlanta 3': { y: 2022, a: 1 }, 'Hampton Inn Atlanta-Georgia Tech Downtown': { y: 2007, a: 1 },
+  'Arthur M. Blank Family Youth YMCA': { y: 2001, a: 1 }, 'Paloma West Midtown (building 2)': { y: 2020, a: 1 }, 'Paloma West Midtown (Building 1)': { y: 2020, a: 1 },
+  '765 Echo': { y: 2020, a: 1 }, 'The Rive Atlanta': { y: 2022, a: 1 }, 'Centergy Parking Deck': { y: 2003, a: 1 },
+  'Cotting Court Midtown': { y: 2001 }, 'Peachtree Lofts': { y: 2001, a: 1 }, 'Plaza Midtown': { y: 2006, a: 1 },
+  'Midtown Center': { y: 2001 }, 'Tower Square': { y: 1980 }, 'The Exchange at Tower Square': { y: 1980, a: 1 },
+  'AT&T Midtown Center II': { y: 2002 }, 'Circa 730': { y: 1970, a: 1 }, 'Windsor Over Peachtree': { y: 1964 },
+  '712 West Peachtree': { y: 2020 }, 'The Connector Apartments': { y: 2021 }, 'Sora at Spring Quarter': { y: 2024 },
+  'Midtown Transit Station': { y: 1982, a: 1 }, 'North Avenue Train Station': { y: 1981 },
+};
+
+// ---------------------------------------- lost buildings (no longer on the map)
+// at: centre [x, z]; w × d (m) along / across rot (degrees from east, anticlockwise
+// seen from above); positions from where the sources say they stood
+// (approximate: there is no survey of them in the map data).
+export const LOST = [
+  { id: 'shop1', nm: 'The Shop (1888)', y: 1888, g: 1892, at: [-46, -12], w: 58, d: 15, rot: 90, lv: 2, look: 'oldbrick', roof: 'gable', spire: true,
+    note: 'The workshop where students made goods that helped pay for the school. Its tower was the twin of the Academic Building’s; both burned with the Shop in 1892.' },
+  { id: 'shop2', nm: 'The Shop (1892)', y: 1892, g: 1968, at: [-46, -12], w: 58, d: 15, rot: 90, lv: 2, look: 'oldbrick', roof: 'gable',
+    note: 'Rebuilt in 1892 after the fire, without the spire; it burned again more than once and was demolished in 1968. Its site is Harrison Square.' },
+  { id: 'knowles', nm: 'Knowles Dormitory', y: 1897, g: 1992, at: [76, 24], w: 42, d: 14, rot: 0, lv: 3, look: 'oldbrick', roof: 'hip',
+    note: 'The first permanent residence hall, finished in September 1897 and named for Clarence Knowles; no electricity or steam heat at first. Offices from 1947; demolished in 1992. The Bill Moore Student Success Center stands on its site.' },
+  { id: 'armory', nm: 'Naval Armory', y: 1934, g: 1980, a: 1, at: [228, -92], w: 46, d: 26, rot: 0, h: 11, look: 'brick', roof: 'gable',
+    note: 'A 1,150-seat hall built in the mid-1930s on the site of the temporary gym, used by the Navy ROTC and for basketball. Torn down in 1980 for the Edge Athletic Center.' },
+  { id: 'heisman', nm: 'Heisman Gymnasium', y: 1937, g: 1985, a: 1, at: [168, -88], w: 52, d: 34, rot: 0, h: 14, look: 'brick', roof: 'gable',
+    note: 'The gymnasium named for coach John Heisman, a New Deal project begun in 1935, where the first intercollegiate basketball game televised in the South was played. It stood at the north end of the stadium, where the North Stands and Callaway Plaza are now (its demolition date is uncertain).' },
+  { id: 'hightower', nm: 'Hightower Textile Building', y: 1949, g: 2002, at: [-236, -226], w: 82, d: 44, rot: 8, lv: 3, look: 'buff',
+    note: 'The Hightower Textile Engineering Building, finished in 1949. It flooded whenever it rained; it was demolished in 2002 to make Tech Green.' },
+  { id: 'neely', nm: 'Neely Nuclear Research Center', y: 1963, g: 2000, at: [-350, -690], w: 46, d: 36, rot: 0, lv: 3, look: 'concrete', reactor: true,
+    note: 'Georgia Tech’s research reactor, completed in 1963; it was shut down after the 1996 Olympics and the building demolished in 2000. The Marcus Nanotechnology Building stands on its site.' },
+  { id: 'crum', nm: 'Crum & Forster Building (rear)', y: 1928, g: 2013, at: [605, -335], w: 34, d: 26, rot: 0, lv: 2, look: 'oldbrick',
+    note: 'Two-thirds of the 1928 office building on Spring Street were demolished in September 2013 to clear the site for Coda; a court made Georgia Tech keep the front.' },
+  { id: 'church490', nm: 'Church at 490 Tenth Street', y: 1950, g: 2017, a: 1, at: [-802, -955], w: 30, d: 22, rot: 0, h: 10, look: 'brick', roof: 'gable',
+    note: 'A former church demolished in 2017 for the Campus Safety Building.' },
+  { id: 'coliseum', nm: 'Alexander Memorial Coliseum', y: 1956, g: 2011, at: [184, -858], round: 41, h: 14, look: 'concrete', dome: true,
+    note: 'Opened in 1956 at Tenth and Fowler, 82 m across under a dome of 32 steel ribs; named for coach William Alexander. Rebuilt inside its dome as McCamish Pavilion, 2011–2012.' },
+];
+
+// Techwood Homes (1936–1995), the first federally funded public housing in
+// the United States, between Georgia Tech and Coca-Cola. Dedicated by
+// President Roosevelt at Grant Field on 29 November 1935; demolished for the
+// Olympics. Drawn here as rows of three-storey blocks on its site south of
+// North Avenue (the layout is schematic).
+export const TECHWOOD = { y: 1936, g: 1995, x0: -118, x1: 238, z0: 166, z1: 410 };
+
+// Grant Field / Bobby Dodd Stadium, built up stand by stand round the pitch
+// (pitch x 152–203, z -41–70 in the map data). Years after the athletics
+// department's history; the order of the side stands' growth is approximate.
+export const STADIUM = {
+  field: 1913,
+  stands: [
+    { side: 'W', y: 1913, rows: 22, note: 'Built by students in 1913' },
+    { side: 'E', y: 1919, rows: 22, a: 1 },
+    { side: 'S', y: 1925, rows: 26, note: 'South stands, 1925: 30,000 seats' },
+    { side: 'W2', y: 1958, rows: 20, a: 1 },
+    { side: 'E2', y: 1962, rows: 20, a: 1 },
+    { side: 'N', y: 1985, rows: 26, a: 1 },
+    { side: 'N2', y: 2003, rows: 22, note: 'North end zone upper deck, 2003' },
+  ],
+};

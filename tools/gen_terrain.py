@@ -16,7 +16,7 @@ Petra's relief needs more range than 400 steps per metre allow)
 World frame: x = east, z = south, origin at the site's (lat0, lon0).
 The heightmap covers [cx - size/2, cx + size/2] x [cz - size/2, cz + size/2].
 
-Usage:  python3 tools/gen_terrain.py <site> [cache_dir]      (site: giza, colosseum, petra)
+Usage:  python3 tools/gen_terrain.py <site> [cache_dir]      (site: giza, colosseum, petra, gatech)
 """
 import math, os, sys, urllib.request
 import numpy as np
@@ -54,6 +54,14 @@ SITES = {
         footprints=[],
         smooth=dict(light=10, heavy=10, low=-1e9, blend=1.0),
         enc=(-650.0, 75.0),                       # 650..1523 m ASL, 1.3 cm steps
+    ),
+    "gatech": dict(
+        lat0=33.77263, lon0=-84.39477,           # Tech Tower
+        cx=-150.0, cz=-350.0, size=4096.0, res=512,
+        footprints=[],
+        open=55,                                  # the radar saw roofs and tree canopies
+        smooth=dict(light=26, heavy=26, low=-1e9, blend=1.0),
+        enc=(-200.0, 300.0),                      # 200..418 m ASL, 3.3 mm steps
     ),
 }
 
