@@ -149,7 +149,7 @@ function addRecord(B, r, idx) {
     const pitched = ['hip', 'gable', 'pyramid'].includes(r.roof) && !holes && poly[0].length <= 60;
     if (pitched) {
       const O = obb(poly[0]);
-      let rise = r.roof === 'pyramid' ? (r.tower ? 7.5 : Math.min(O.W * 1.1, 9)) : Math.min(O.W * (r.look === 'house' ? 0.62 : 0.5), r.look === 'house' ? 4.2 : 6);
+      let rise = r.roof === 'pyramid' ? (r.tower ? 9 : Math.min(O.W * 1.1, 9)) : Math.min(O.W * (r.look === 'house' ? 0.62 : 0.5), r.look === 'house' ? 4.2 : r.num === '35' ? 4.5 : 6);
       flatCap(B, poly, y1, KIND.flat, life, look);           // the ceiling, in case the roof leaves gaps
       pitchedRoof(B, poly[0], y1 + 0.02, r.roof, r.base, [life[0], life[1], life[2], y1 + rise], look, rise, r.look);
     } else {
@@ -261,7 +261,7 @@ function buildingMaterial() {
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         ${GROW}
         vWall = aWall; vLook = aLook; vH = aLife.w - aLife.z;
-        vNew = (1.0 - clamp((uYear - aLife.x) / 1.6, 0.0, 1.0)) * step(0.999, gk);`)
+        vNew = (1.0 - clamp((uYear - aLife.x) / 1.0, 0.0, 1.0)) * step(0.999, gk);`)
       .replace('#include <fog_vertex>', '#include <fog_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
@@ -365,7 +365,7 @@ function buildingMaterial() {
           }
           // selected, and newly finished
           if (abs(vLook.w - uSel) < 0.5) { col = mix(col, vec3(1.0, 0.85, 0.5), 0.1); gEmis += vec3(0.2, 0.13, 0.04); }
-          gEmis += vec3(1.0, 0.66, 0.28) * vNew * 0.35;
+          gEmis += vec3(1.0, 0.7, 0.35) * vNew * 0.14;
           col = mix(col, vec3(dot(col, vec3(0.33))), uDim);
           diffuseColor.rgb = col;
         }`)

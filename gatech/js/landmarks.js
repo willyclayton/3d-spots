@@ -158,8 +158,8 @@ export function buildLandmarks({ terrain, osm, records, ground }) {
       // faces: along the OBB axes
       const ox = [O.ex, -O.ez, -O.ex, O.ez][k], oz = [O.ez, O.ex, -O.ez, -O.ex][k];
       const half = (k % 2 === 0 ? O.L : O.W) + 0.12;
-      p.position.set(cx + ox * half, base + 20.5, cz + oz * half);
-      p.lookAt(cx + ox * (half + 5), base + 20.5, cz + oz * (half + 5));
+      p.position.set(cx + ox * half, base + 27.8, cz + oz * half);
+      p.lookAt(cx + ox * (half + 5), base + 27.8, cz + oz * (half + 5));
       void nx; void nz; void side;
       signs.add(p);
     }

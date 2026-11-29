@@ -58,7 +58,9 @@ function guessLook(b, year, campus) {
 function guessYear(b, campus) {
   const t = b.type || 'yes', lv = b.levels ?? 0, h = b.h ?? lv * 3.4;
   if (campus) return 1975;
-  if (/house|detached|semidetached|bungalow/.test(t) || (lv && lv <= 2 && b.area < 260)) return 1925;
+  if (/MARTA/.test(b.name || '')) return 1982;
+  if (/transportation|train_station|kiosk|roof|service|shed|hut|guardhouse/.test(t)) return 1975;
+  if (/house|detached|semidetached|bungalow/.test(t) || (/^(yes|residential)$/.test(t) && lv && lv <= 2 && b.area < 260)) return 1925;
   if (/apartments/.test(t)) return lv >= 5 || h > 16 ? 2012 : 2000;
   if (lv >= 10 || h > 38) return 2002;
   if (/parking|garage/.test(t)) return 1995;
@@ -140,7 +142,7 @@ export function buildCatalog(osm, terrain) {
         const lv = p.levels ?? (p.h ? Math.round(p.h / 3.6) : rec.levels);
         const ph = p.h ?? (p.levels !== undefined ? Math.max(0.6, p.levels * rec.storey + (p.levels ? 1 : 0)) : rec.h);
         const isTower = p.part === 'tower';
-        out.push({ ...rec, id: p.id, partOf: rec.id, hidden: false, polys: p.polys, h: isTower && rec.num === '35' ? 31 : ph, minH: p.minH ?? (p.minLevel ? p.minLevel * rec.storey : 0),
+        out.push({ ...rec, id: p.id, partOf: rec.id, hidden: false, polys: p.polys, h: isTower && rec.num === '35' ? 34 : ph, minH: p.minH ?? (p.minLevel ? p.minLevel * rec.storey : 0),
           levels: isTower && rec.num === '35' ? 7 : lv, roof: isTower ? 'pyramid' : (p.roof === 'gabled' ? 'gable' : p.roof && /hipped|pyramidal/.test(p.roof) ? 'hip' : 'flat'),
           cx: p.cx, cz: p.cz, area: p.area, tower: isTower && rec.num === '35' });
       }
