@@ -74,7 +74,9 @@ const STOREY = { oldbrick: 4.3, brick: 3.8, buff: 3.8, concrete: 4.0, modern: 4.
 export function buildCatalog(osm, terrain, topo = null, more = {}) {
   const S = osm.scale;
   const survey = more.survey || {};
-  const aerial = more.aerial?.seen || {};
+  const aerial = { ...(more.aerial?.seen || {}) };
+  const traced = more.aerial?.extra || [];
+  for (const e of traced) aerial[e.id] = e.seen;
   const mapSeen = topo?.seen || {};
   const mapLost = topo?.lost || [];
   const EDS = topo?.editions || [];
@@ -206,6 +208,29 @@ export function buildCatalog(osm, terrain, topo = null, more = {}) {
   for (const p of loose) {
     if (p.part === 'roof' || p.part === 'stairs') continue;
     push({ ...p, type: p.type || 'yes' }, null, p.polys);
+  }
+  // buildings OpenStreetMap lacks: outlines Microsoft's model traced from aerial imagery (via
+  // Overture Maps) that stand plainly on Fulton County's photographs
+  for (const e of traced) {
+    const ring = e.ring.map(([x, z]) => [x, z]);
+    const [cx, cz] = centroid(ring);
+    push({ id: e.id, type: 'yes', h: e.h && e.h > 2.5 ? e.h : undefined, cx, cz, area: Math.abs(ringArea(ring)) },
+      { note: 'Not in OpenStreetMap: its outline was traced from aerial imagery by Microsoft’s building model (published by Overture Maps), and it stands on Fulton County’s aerial photographs.' }, [[ring]]);
+  }
+
+  // buildings demolished since about 2000: outlines Microsoft's model traced that stand on the
+  // county's photographs for a run of years and then no longer
+  for (const g of more.aerial?.gone || []) {
+    const ring = g.ring.map(([x, z]) => [x, z]);
+    const [cx, cz] = centroid(ring);
+    const lv = g.h && g.h > 2.5 ? Math.max(1, Math.round(g.h / 3.8)) : 2;
+    out.push({
+      id: 'air-' + g.id, name: 'Building', fullName: '', num: '', campus: false, built: g.first, gone: g.goneBy, approx: false, undated: true,
+      seenBy: g.first, seenHow: 'aerial', airAfter: g.before || 0, goneText: `between ${g.last} and ${g.goneBy} (aerial photographs)`, yt: '',
+      src: 'Fulton County aerial photographs', polys: [[ring]], minH: 0, h: g.h && g.h > 2.5 ? g.h : lv * 3.8 + 1.2, levels: lv, storey: 3.8,
+      look: 'brick', roof: 'flat', note: `A building on Fulton County’s aerial photographs from ${g.first} to ${g.last}, gone by ${g.goneBy}; its outline was traced from aerial imagery by Microsoft’s building model (published by Overture Maps). Its name and the years it was built and pulled down are not recorded here.`,
+      arch: '', from: 'aerial', lost: true, maplost: true, cx, cz, area: Math.abs(ringArea(ring)), base: 0,
+    });
   }
 
   // the lost buildings: the outline from the USGS maps where they show it

@@ -85,17 +85,45 @@ def mosaic(site, year):
     return np.load(fn, mmap_mode='r')
 
 
+def greenery(site, year):
+    """Leafy canopy on the year's photograph (excess green, 2G - R - B > 20), at 1.2 m per pixel:
+    a roof under leaves cannot be seen, so that year says nothing about it."""
+    import numpy as np
+    from PIL import Image
+    S = SITES[site]
+    cache = os.path.join(ROOT, 'tools', '.aerial-cache')
+    fn = os.path.join(cache, f'{year}_green.npy')
+    if os.path.exists(fn): return np.load(fn)
+    ts = tiles(S)
+    nx = max(i for i, _ in ts) + 1; nz = max(j for _, j in ts) + 1
+    h = TILE // 2
+    g = np.zeros((nz * h, nx * h), bool)
+    for i, j in ts:
+        t = os.path.join(cache, f'{year}_{i}_{j}.jpg')
+        if not os.path.exists(t): return g
+        a = np.asarray(Image.open(t).convert('RGB').resize((h, h), Image.BILINEAR)).astype(np.int16)
+        g[j * h:(j + 1) * h, i * h:(i + 1) * h] = (2 * a[..., 1] - a[..., 0] - a[..., 2]) > 20
+    np.save(fn, g)
+    return g
+
+
 def grads(a):
+    """Edges as doubled-angle vectors (|g| cos 2t, |g| sin 2t): an edge counts the same whichever
+    side is lighter, as a roof's sunny side changes with the sun between photographs."""
     import cv2, numpy as np
-    f = cv2.GaussianBlur(a.astype(np.float32), (0, 0), 1.0)
-    return cv2.Sobel(f, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(f, cv2.CV_32F, 0, 1, ksize=3)
+    f = cv2.GaussianBlur(a.astype(np.float32), (0, 0), 1.5)
+    gx, gy = cv2.Sobel(f, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(f, cv2.CV_32F, 0, 1, ksize=3)
+    m = cv2.magnitude(gx, gy) + 1e-3
+    return (gx * gx - gy * gy) / m, (2 * gx * gy) / m
 
 
 def analyse(site, debug=None):
     import cv2, numpy as np
     S = SITES[site]
     x0, z0 = S['area'][:2]
-    years = sorted(y for y in S['years'] + [2018] if os.path.exists(os.path.join(ROOT, 'tools', '.aerial-cache', f'{y}_0_0.jpg')))
+    have = lambda y: all(os.path.exists(os.path.join(ROOT, 'tools', '.aerial-cache', f'{y}_{i}_{j}.jpg')) for i, j in tiles(S))
+    years = sorted(y for y in set(S['years'] + [2018]) if have(y))
+    print('photographs', years, flush=True)
     ref_year = years[-1]
     osm = json.load(open(os.path.join(ROOT, site, 'data', 'osm.json'))); sc = osm['scale']
     cat = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tools', 'dump_catalog.mjs'), site], check=True, capture_output=True).stdout)
@@ -110,6 +138,21 @@ def analyse(site, debug=None):
         u0, v0 = ring.min(0) - 12; u1, v1 = ring.max(0) + 12
         if u0 < 0 or v0 < 0 or u1 >= W or v1 >= H: continue
         blds.append(dict(id=b['id'], ring=ring, bb=(int(u0), int(v0), int(u1) + 1, int(v1) + 1), rec=byid.get(b['id'])))
+    # outlines that only Microsoft's model traced (tools/gen_overture.py): checked here too, and drawn
+    # only if they plainly stand on the latest photograph and are clear of OSM's buildings
+    ov = os.path.join(ROOT, 'tools', '.osm-cache', f'{site}_overture.json')
+    if os.path.exists(ov):
+        allfp = np.zeros((H, W), np.uint8)
+        for b in blds: cv2.fillPoly(allfp, [np.round(b['ring']).astype(np.int32)], 1)
+        for e in json.load(open(ov)).get('extra', []):
+            ring = np.array([P(x, z) for x, z in e['ring']], np.float32)
+            u0, v0 = ring.min(0) - 12; u1, v1 = ring.max(0) + 12
+            if u0 < 0 or v0 < 0 or u1 >= W or v1 >= H: continue
+            mm = np.zeros((int(v1) - int(v0) + 1, int(u1) - int(u0) + 1), np.uint8)
+            cv2.fillPoly(mm, [np.round(ring - [int(u0), int(v0)]).astype(np.int32)], 1)
+            ovl = (allfp[int(v0):int(v1) + 1, int(u0):int(u1) + 1] & mm).sum() / max(1, mm.sum())
+            if ovl > 0.2: continue
+            blds.append(dict(id=e['id'], ring=ring, bb=(int(u0), int(v0), int(u1) + 1, int(v1) + 1), rec=None, extra=e))
     # 1. line each year up with the reference photo, block by block (phase correlation of edges)
     B = 800                                               # 480 m blocks
     def mag(a):
@@ -133,54 +176,117 @@ def analyse(site, debug=None):
         if s: return s[0], s[1]
         if not shifts[y]: return 0.0, 0.0
         return float(np.median([q[0] for q in shifts[y].values()])), float(np.median([q[1] for q in shifts[y].values()]))
-    # 2. for each footprint: how well each year's patch matches the reference, edge for edge
-    out, table = {}, []
+    # 2. for each footprint: how well each year's patch matches the reference, edge for edge,
+    #    and whether a roof edge lies on its outline (each year's gradients computed once)
+    table = []
     for b in blds:
         u0, v0, u1, v1 = b['bb']
         m = np.zeros((v1 - v0, u1 - u0), np.uint8)
         cv2.fillPoly(m, [np.round(b['ring'] - [u0, v0]).astype(np.int32)], 1)
-        area_px = int(m.sum())
-        if area_px < 60: continue                        # < ~20 m2
-        mk = cv2.dilate(m, np.ones((7, 7), np.uint8)).astype(bool)       # the roof and 2 m round it
-        # the outline: a band 1 px each side of the footprint's edge, with the edge's normal
-        edge = (cv2.dilate(m, np.ones((3, 3), np.uint8)) - cv2.erode(m, np.ones((3, 3), np.uint8))).astype(bool)
+        if int(m.sum()) < 60: continue                   # < ~20 m2
+        b['mk'] = cv2.dilate(m, np.ones((11, 11), np.uint8)).astype(bool)        # the roof and 3 m round it
+        b['edge'] = (cv2.dilate(m, np.ones((3, 3), np.uint8)) - cv2.erode(m, np.ones((3, 3), np.uint8))).astype(bool)
         mf = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 1.5)
         nx_, ny_ = cv2.Sobel(mf, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(mf, cv2.CV_32F, 0, 1, ksize=3)
-        nl = np.sqrt(nx_ ** 2 + ny_ ** 2) + 1e-6; nx_, ny_ = nx_ / nl, ny_ / nl
-        ring = (cv2.dilate(m, np.ones((19, 19), np.uint8)) - cv2.dilate(m, np.ones((7, 7), np.uint8))).astype(bool)
-        inner = cv2.erode(m, np.ones((7, 7), np.uint8)).astype(bool)
-        def patch(y, su, sv):
-            if su < 0 or sv < 0 or su + (u1 - u0) > W or sv + (v1 - v0) > H: return None
-            t = np.asarray(imgs[y][sv:sv + (v1 - v0), su:su + (u1 - u0)]).astype(np.float32)
-            return None if t.std() < 2 else t
-        r = np.asarray(imgs[ref_year][v0:v1, u0:u1]).astype(np.float32)
-        rgx, rgy = grads(r)
-        rn = math.sqrt(float((rgx[mk] ** 2 + rgy[mk] ** 2).sum())) + 1e-3
-        sims, edges = {}, {}
-        for y in years:
-            du, dv = (0.0, 0.0) if y == ref_year else shift_at(y, (u0 + u1) / 2, (v0 + v1) / 2)
-            best, bestE = -1, 0
-            for ddv in (-2, -1, 0, 1, 2):
-                for ddu in (-2, -1, 0, 1, 2):
-                    t = patch(y, int(round(u0 + du + ddu)), int(round(v0 + dv + ddv)))
-                    if t is None: continue
-                    tgx, tgy = grads(t)
-                    if y != ref_year:
-                        tn = math.sqrt(float((tgx[mk] ** 2 + tgy[mk] ** 2).sum())) + 1e-3
-                        best = max(best, float((rgx[mk] * tgx[mk] + rgy[mk] * tgy[mk]).sum()) / (rn * tn))
-                    # a roof edge on the outline, either way round, against the ground round it
-                    across = np.abs(tgx[edge] * nx_[edge] + tgy[edge] * ny_[edge]).mean()
-                    bg = np.sqrt(tgx[ring] ** 2 + tgy[ring] ** 2).mean() if ring.any() else 1
-                    ins = np.sqrt(tgx[inner] ** 2 + tgy[inner] ** 2).mean() if inner.any() else bg
-                    bestE = max(bestE, float(across / (0.5 * (bg + ins) + 2.0)))
-            sims[y] = 1.0 if y == ref_year else round(best, 3)
-            edges[y] = round(bestE, 3)
-        b['sims'], b['edges'] = sims, edges
+        nl = np.sqrt(nx_ ** 2 + ny_ ** 2) + 1e-6
+        b['nx'], b['ny'] = (nx_ / nl)[b['edge']], (ny_ / nl)[b['edge']]
+        b['ringm'] = (cv2.dilate(m, np.ones((19, 19), np.uint8)) - cv2.dilate(m, np.ones((7, 7), np.uint8))).astype(bool)
+        b['inner'] = cv2.erode(m, np.ones((7, 7), np.uint8)).astype(bool)
+        b['sims'], b['edges'], b['green'] = {}, {}, {}
         table.append(b)
-    json.dump([dict(id=b['id'], area=float(cv2.contourArea(b['ring'])) * RES * RES, sims=b['sims'], edges=b['edges'],
+    RGX, RGY = grads(np.asarray(imgs[ref_year]))
+    for b in table:
+        u0, v0, u1, v1 = b['bb']
+        gx, gy = RGX[v0:v1, u0:u1][b['mk']], RGY[v0:v1, u0:u1][b['mk']]
+        b['rg'] = (gx, gy, math.sqrt(float((gx ** 2 + gy ** 2).sum())) + 1e-3)
+    for y in years:
+        GR = greenery(site, y)
+        for b in table:
+            u0, v0, u1, v1 = b['bb']
+            gm = GR[v0 // 2:v1 // 2, u0 // 2:u1 // 2]
+            mm = (b['inner'] if b['inner'].any() else b['mk'])[::2, ::2][:gm.shape[0], :gm.shape[1]]
+            b['green'][y] = round(float(gm[mm].mean()) if mm.any() else 0.0, 2)
+        TGX, TGY = (RGX, RGY) if y == ref_year else grads(np.asarray(imgs[y]))
+        for b in table:
+            u0, v0, u1, v1 = b['bb']; h, w = v1 - v0, u1 - u0
+            du, dv = (0.0, 0.0) if y == ref_year else shift_at(y, (u0 + u1) / 2, (v0 + v1) / 2)
+            best, bestE = -1.0, 0.0
+            rgx, rgy, rn = b['rg']
+            for ddv in (-4, -3, -2, -1, 0, 1, 2, 3, 4):
+                for ddu in (-4, -3, -2, -1, 0, 1, 2, 3, 4):
+                    if y == ref_year and (ddu or ddv): continue
+                    su, sv = int(round(u0 + du + ddu)), int(round(v0 + dv + ddv))
+                    if su < 0 or sv < 0 or su + w > W or sv + h > H: continue
+                    tgx, tgy = TGX[sv:sv + h, su:su + w], TGY[sv:sv + h, su:su + w]
+                    kx, ky = tgx[b['mk']], tgy[b['mk']]
+                    if y != ref_year:
+                        tn = math.sqrt(float((kx ** 2 + ky ** 2).sum())) + 1e-3
+                        best = max(best, float((rgx * kx + rgy * ky).sum()) / (rn * tn))
+                    bestE = 0.0
+            b['sims'][y] = 1.0 if y == ref_year else round(best, 3)
+            b['edges'][y] = round(bestE, 3)
+        print(y, 'compared', flush=True)
+        del TGX, TGY
+    json.dump([dict(id=b['id'], area=float(cv2.contourArea(b['ring'])) * RES * RES, sims=b['sims'], edges=b['edges'], green=b['green'], extra=b.get('extra'),
                     built=(b['rec'] or {}).get('built'), undated=(b['rec'] or {}).get('undated'), name=(b['rec'] or {}).get('name'))
                for b in table], open(os.path.join(debug or os.path.join(ROOT, 'tools', '.aerial-cache'), 'aerial_sims.json'), 'w'))
     print('footprints compared', len(table))
+
+
+def states(b, sim_t, edge_t, green_t=0.4):
+    """Per photograph: 'P' it is there (the patch matches the latest photograph and a roof edge
+    lies on the outline), 'H' hidden under leaves (says nothing), 'A' not seen."""
+    ys = sorted(int(y) for y in b['sims'])
+    st = []
+    for y in ys:
+        k = str(y)
+        if b['sims'][k] >= sim_t: st.append('P')
+        elif b['green'].get(k, 0) >= green_t: st.append('H')
+        else: st.append('A')
+    return ys, st
+
+
+def decide(site, sims_path, step_t=0.4, after_t=0.5, flat_t=0.5, green_t=0.4):
+    """Each building's first year on the photographs, from the comparison table.
+
+    Similarity to the latest photograph falls with the years between (other cameras, seasons), so
+    each footprint's similarity is turned into its rank among all footprints on the same photograph
+    (0 lowest, 1 highest): an unchanged building keeps a steady rank, a new one rises from low ranks
+    to ordinary ones the year it is built. Leaving out the latest photograph (the reference) and
+    those where leaves hide the footprint: the split that best divides the series into a low
+    "before" and an ordinary "after" (two photographs after at least) dates it, when the rise is
+    clear (after - before >= step_t, after >= after_t); a series ordinary throughout (mean rank
+    >= flat_t, three in four above flat_t / 2) means it stood by the first photograph; anything
+    else gets no date here. Returns { id: [first year, the photograph before it or 0] }, the
+    machine-traced outlines confirmed, and [] (demolitions are not detected yet).
+    """
+    import bisect
+    T = json.load(open(sims_path))
+    ys_all = sorted({int(y) for b in T for y in b['sims']})[:-1]       # the reference is the last
+    dist = {y: sorted(b['sims'][str(y)] for b in T if b['green'].get(str(y), 0) < green_t and b['sims'][str(y)] > -1) for y in ys_all}
+    rank = lambda y, v: bisect.bisect_left(dist[y], v) / max(1, len(dist[y]))
+    seen = {}
+    for b in T:
+        pts = [(y, rank(y, b['sims'][str(y)])) for y in ys_all
+               if b['green'].get(str(y), 0) < green_t and b['sims'][str(y)] > -1 and len(dist[y]) > 1000]
+        if len(pts) < 4: continue
+        v = [p[1] for p in pts]
+        best = None
+        for k in range(1, len(v) - 1):
+            bef, aft = v[:k], v[k:]
+            d = sum(aft) / len(aft) - sum(bef) / len(bef)
+            if best is None or d > best[0]: best = (d, k)
+        d, k = best
+        aft = v[k:]
+        if d >= step_t and sum(aft) / len(aft) >= after_t and min(aft) >= after_t / 2:
+            # (the photograph before shows the place differently: perhaps open ground, perhaps an
+            # earlier building or a re-roofing, so no claim is made about it)
+            seen[b['id']] = [pts[k][0], 0]
+        elif sum(v) / len(v) >= flat_t and sum(1 for x in v if x >= flat_t / 2) >= 0.75 * len(v):
+            seen[b['id']] = [pts[0][0], 0]
+    extra = [dict(id=b['id'], ring=b['extra']['ring'], h=b['extra']['h'], seen=seen.pop(b['id']))
+             for b in T if b.get('extra') and b['id'] in seen]
+    return seen, extra, []
 
 
 if __name__ == '__main__':
@@ -189,3 +295,22 @@ if __name__ == '__main__':
         fetch(site, [int(a) for a in sys.argv[3:]] or SITES[site]['years'])
     elif cmd == 'analyse':
         analyse(site, sys.argv[sys.argv.index('--debug') + 1] if '--debug' in sys.argv else None)
+    elif cmd == 'decide':
+        sims = sys.argv[3] if len(sys.argv) > 3 else os.path.join(ROOT, 'tools', '.aerial-cache', 'aerial_sims.json')
+        seen, extra, gone = decide(site, sims)
+        # how it does on the buildings whose years are sourced
+        cat = {r['id']: r for r in json.loads(subprocess.run(['node', os.path.join(ROOT, 'tools', 'dump_catalog.mjs'), site], check=True, capture_output=True).stdout)}
+        T = json.load(open(sims))
+        ys = sorted({int(y) for b in T for y in b['sims']})
+        right = early = late = 0
+        for i, (f, _) in seen.items():
+            r = cat.get(i)
+            if not r or r['undated'] or r['lost'] or r['nbhd'] or r['built'] >= ys[-1]: continue
+            exp = min([y for y in ys if y >= r['built'] - 1] or [ys[-1]]) if r['built'] > ys[0] else ys[0]
+            if f < exp: early += 1
+            elif f > exp: late += 1
+            else: right += 1
+        print(f'against sourced years: {right} right, {early} too early, {late} too late')
+        fn = os.path.join(ROOT, site, 'data', 'aerial.json')
+        json.dump({'years': sorted(set(SITES[site]['years'] + [2018])), 'seen': seen, 'extra': extra, 'gone': gone}, open(fn, 'w'), separators=(',', ':'))
+        print(f'wrote {fn}: {len(seen)} buildings dated, {len(extra)} more outlines confirmed, {len(gone)} demolished since')

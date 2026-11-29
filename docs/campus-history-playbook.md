@@ -105,6 +105,44 @@ shapes that may be out of date). Overture also gives **measured heights** (USGS 
 buildings OSM has no height for: 2,236 here. Lidar measures the top of the roof: take a pitched
 roof's rise off it.
 
+## 1b. The sources that date the most buildings (go to them first)
+
+In order of how many buildings each dated here:
+
+1. **The county's aerial photographs.** Fulton County publishes an orthophoto of the county for
+   2000, 2003, 2005–08, 2010, 2012 and every year 2015–2022 (ArcGIS MapServers named
+   `Imagery/Pictometry<year>_NAIP`, ~0.3 m). A building of today first shows on the photograph of
+   the year it was finished. Most US counties publish something similar: look in the county GIS's
+   REST services directory (`/arcgis/rest/services?f=pjson`, folder "Imagery").
+   `tools/gen_aerial.py` exports them in lon/lat so pixels line up with the spot's frame, then for
+   each footprint compares its patch on every photograph with the latest one. What worked, and
+   what did not:
+   - **Not** "is there a roof edge on the outline": tall roofs lean off their footprints on these
+     photographs, so built and empty sites scored the same.
+   - Edge similarity to the latest photograph, with edges as doubled-angle vectors (a gable's
+     sunny side flips with the sun) and a ±2.4 m search per footprint.
+   - Similarity falls with the years between photographs (other cameras, seasons): turn it into the
+     footprint's **rank among all footprints on the same photograph**; an old building keeps a
+     steady rank, a new one rises from low to ordinary the year it is built.
+   - Leaves hide roofs: measure green canopy (2G − R − B) on the roof itself and leave those
+     photographs out instead of counting them as "not built" (2008 and 2010 here were leaf-on).
+   - Calibrate on the buildings whose years are sourced: here 98 right, 19 too late, 10 too early
+     (all but one an earlier building on the same spot, or one under construction). So cards say
+     "on the county's photograph of 2000", never "built between".
+   - It dated 2,809 buildings (1,947 standing by 2000) and confirmed 100 outlines OSM lacked.
+2. **The university's own historic preservation plan**, appendix "Catalog of Resources": a page
+   per building with its number, *completion date*, architect and style. Georgia Tech's 2023
+   update (facilities site, PDF) dated 67 buildings and corrected 7 of my dates
+   (`tools/gen_gtplan.py`).
+3. **The USGS topographic maps** (section 2a): buildings outside built-up areas, 1950s–80s.
+4. **The city's survey of historic buildings** (Atlanta's open data, "Historic Building" points with
+   a date; `tools/gen_atlsurvey.py`).
+5. Sources found one by one with web search (National Register nominations, chapter histories).
+
+What did *not* work: the city's building footprint layer has a `YEARBUILT` field that is empty;
+the county parcel layer has no building years; the county assessor's site refused connections
+from the build machine. Check a field's values, not just its name.
+
 ## 2a. The USGS historical topographic maps (do this early)
 
 The single best source for **which buildings stood when** turned out to be the USGS
@@ -236,10 +274,10 @@ quality; cars need no wheels detail; the terrain grid need not be finer than the
   1983; buildings of **1984–2008** with no source still appear only from their first OSM mapping
   (2009 or later), so the 1990s are the thinnest decade. Georgia Tech's Fact Books (which may list
   each building's year) and the county assessor's records were blocked here: try them first.
-- Of ~5,900 buildings, ~4,800 have no evidence older than OpenStreetMap's first tracing of them
-  (2009–2014), so every year before ~2010 is far emptier than it was. The fix is the county
-  assessor's *year built* for each parcel (Fulton County's property records), with the parcels
-  from the county's GIS to match buildings to them.
+- Before 2000 the photographs say nothing: of ~6,000 buildings, ~2,700 are dated only by the
+  aerial photographs and ~2,600 only by OpenStreetMap, so the 1990s and earlier are thinner than
+  they were. The county assessor's *year built* for each parcel would fill it; its site refused
+  connections from the build machine.
 - The West Hemphill neighbourhood is schematic; the 1954 map shows its real street grid (white
   channels in the tint), which could place its houses and streets properly.
 - The east stands' first year (shown from 1919), the Wardlaw Center (after 1985), Boggs (the 1970s).
