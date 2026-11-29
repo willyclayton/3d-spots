@@ -117,9 +117,13 @@ export function buildCatalog(osm, terrain, topo = null) {
     // no recorded date: shown from the first map that draws it, the USGS maps of 1954–1983 or
     // OpenStreetMap (it stood by then), else only today
     let seenBy = undated && b.seen && b.seen < TODAY ? b.seen : null;
+    // how we know: OpenStreetMap ('osm'; 'gt' for Georgia Tech's own building data, imported in
+    // 2009), a record that it stood by a year ('record', H.by), the USGS maps ('usgs')
+    let seenHow = seenBy ? (b.num && seenBy === 2009 ? 'gt' : 'osm') : '';
+    if (undated && H?.by && (!seenBy || H.by < seenBy)) { seenBy = H.by; seenHow = 'record'; }
     const ms = undated ? mapSeen[b.id] : null;      // [first edition showing it, last edition clearly without it]
     const mapBy = ms && (!seenBy || ms[0] < seenBy) ? ms[0] : null;
-    if (mapBy) seenBy = mapBy;
+    if (mapBy) { seenBy = mapBy; seenHow = 'usgs'; }
     const built = undated ? (seenBy || TODAY) : year;
     const approx = false;
     const look = H?.look || guessLook(b, undated ? (mapBy ? mapBy - 10 : campus ? 1990 : 2000) : built, campus);
@@ -138,8 +142,8 @@ export function buildCatalog(osm, terrain, topo = null) {
     out.push({
       id: b.id, name: H?.nm || b.short || b.name || '', fullName: b.name || '', num: b.num || '', campus,
       built: nbhd ? 1925 : built, gone: H?.g ?? FOREVER, approx, undated, seenBy: nbhd ? 1925 : seenBy, nbhd, yt: H?.yt || '',
-      mapBy: nbhd ? null : mapBy, mapAfter: mapBy && !nbhd ? ms[1] : 0,
-      src: H?.src || (b.year && !H?.y ? 'OpenStreetMap (start date)' : nbhd ? '' : mapBy ? 'USGS topographic maps' : seenBy ? 'first mapped in OpenStreetMap' : ''), polys, minH: b.minH ?? (b.minLevel ? b.minLevel * storey : 0), h,
+      mapBy: nbhd ? null : mapBy, mapAfter: mapBy && !nbhd ? ms[1] : 0, seenHow: nbhd ? '' : seenHow,
+      src: (mapBy && !H?.y ? 'USGS topographic maps' : H?.src) || (b.year && !H?.y ? 'OpenStreetMap (start date)' : nbhd ? '' : seenHow === 'gt' ? 'Georgia Tech’s building data (in OpenStreetMap, 2009)' : seenBy ? 'first mapped in OpenStreetMap' : ''), polys, minH: b.minH ?? (b.minLevel ? b.minLevel * storey : 0), h,
       levels: lv, storey, look: look2, roof: roof || 'flat', note: H?.note || '', arch: H?.arch || '', from: 'osm', type: b.type,
       cx: b.cx, cz: b.cz, area: b.area, base: 0, ...extra,
     });
@@ -177,7 +181,11 @@ export function buildCatalog(osm, terrain, topo = null) {
   for (const L of LOST) {
     let ring;
     const M = L.map && mapLost.find((m) => m.kind === L.map);
-    if (M) {
+    const F = !M && L.fp && out.find((r) => r.id === L.fp);
+    if (F) {
+      ring = F.polys[0][0].map(([x, z]) => [x, z]);
+      L.at = centroid(ring);
+    } else if (M) {
       ring = M.ring.map(([x, z]) => [x, z]);
       usedMap.add(M.id);
       L.at = centroid(ring);
@@ -191,7 +199,7 @@ export function buildCatalog(osm, terrain, topo = null) {
     const storey = STOREY[look] || 3.8;
     const lv = L.lv ?? Math.max(1, Math.round((L.h || 8) / storey));
     out.push({
-      id: 'lost-' + L.id, name: L.nm, fullName: L.nm, num: '', campus: true, built: L.y, gone: L.g, approx: false, yt: L.yt || '', polys: [[ring]], minH: 0,
+      id: 'lost-' + L.id, name: L.nm, fullName: L.nm, num: '', campus: true, built: L.y, gone: L.g, goneText: L.gt || '', approx: false, yt: L.yt || '', polys: [[ring]], minH: 0,
       h: L.h ?? lv * storey + 1.2, levels: lv, storey, look, roof: M && M.ring.length > 4 ? 'flat' : L.roof || 'flat', note: L.note + (M ? ' (Its outline is from the USGS topographic maps.)' : ''), arch: '', from: 'lost', lost: true,
       cx: L.at[0], cz: L.at[1], area: Math.abs(ringArea(ring)), base: 0, spire: !!L.spire, reactor: !!L.reactor, dome: !!L.dome,
     });

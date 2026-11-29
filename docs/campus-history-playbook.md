@@ -48,6 +48,19 @@ noticed at Georgia Tech, and what fixed it:
   prefer the plan and note the conflict.
 - **Modern streets and walks in old years** give it away at once: walks, service roads and
   West Campus's streets now come with the buildings they serve.
+- **Fraternity and sorority houses** ("frat houses on Fowler before 2003"): they are owned by the
+  chapters, so the university's lists leave them out, and the USGS maps leave out houses even
+  beside the campus (the 1929 Chi Phi house is missing from the 1954 map). Sources that worked:
+  the National Register nomination of any listed house (it describes its neighbours too: "the
+  Phi Delta Theta house to its north, built in the 1940s"), the chapters' own history and
+  housing-corporation pages, architects' and builders' portfolios, the local Jewish paper for
+  AEPi, the archives' finding aids ("house renovation drawings, 1992" = it stood by 1992). Search
+  by street address. Many chapters rebuilt before 1996 (Olympic money helped), so record a
+  chapter's year as "a chapter house here since 1956" when the source does not say the present
+  building is that one.
+- **Imported campus data is evidence too**: Georgia Tech's own building outlines were imported
+  into OSM in 2009 with only `gatech:*` tags (no `building=*`), so the first-mapped check skipped
+  them and 137 buildings showed only today; count such imports.
 - What the map still cannot show: buildings that stood and are gone without a record of where
   (WWI barracks, the shacks), the houses east and south of campus in the early years, and the
   older, smaller shapes of buildings later enlarged (footprints are today's).

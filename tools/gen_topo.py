@@ -220,7 +220,9 @@ def main():
             tint = float(ed['tint'][w][b['ring']].mean())
             ids = np.unique(lab[b['e'] & sol]); ids = ids[ids > 0]
             spill = float(ed['outside'][ids].sum()) / max(1, int((np.isin(lab, ids) & b['d']).sum())) if len(ids) else 0
-            st = 'P' if (fill >= 0.6 and spill <= 0.35) or (fill >= 0.85 and spill <= 0.5) else 'A' if fill <= 0.12 and tint <= 0.3 else '?'
+            # absent only where the map draws everything: well clear of the tint, and not a
+            # house-sized building (the 1954 map leaves out the Chi Phi house of 1929 by campus)
+            st = 'P' if (fill >= 0.6 and spill <= 0.35) or (fill >= 0.85 and spill <= 0.5) else 'A' if fill <= 0.12 and tint <= 0.15 and b['area'] >= 500 else '?'
             b['st'].append(st); b.setdefault('dbg', []).append((round(fill, 2), round(spill, 2), round(tint, 2)))
     seen, report = {}, []
     for b in blds:

@@ -107,6 +107,10 @@ export function placeFor(r, terrain) {
     ? ''
     : r.mapBy
     ? `The year this building went up is not recorded. It is on the USGS topographic map of ${r.mapBy}${r.mapAfter ? ` but not on that of ${r.mapAfter}, so it went up between those years` : ' (it stood by then, and may be older)'}; it appears from ${r.mapBy}.`
+    : r.seenHow === 'record'
+    ? `The year this building went up is not recorded; it appears from ${r.seenBy}, when it is known to have stood.`
+    : r.seenHow === 'gt'
+    ? `The year this building went up is not recorded; it appears from ${r.seenBy}, when Georgia Tech’s own map of its buildings, which shows it, was added to OpenStreetMap (it stood by then, and may be much older).`
     : r.seenBy
     ? `The year this building went up is not recorded; it appears from ${r.seenBy}, when it was first mapped in OpenStreetMap (it stood by then, and may be much older).`
     : 'The year this building went up is not confirmed yet, so it appears only in today’s view.';

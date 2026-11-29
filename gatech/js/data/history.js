@@ -169,9 +169,25 @@ export const BY_NUM = {
   '191A': { y: 1996, lv: 2, look: 'brick', nm: 'North Avenue Dining Hall' },
 };
 
-// Greek houses and campus ministries: built over several decades; one estimate for all
+// Greek houses and campus ministries: the look for all; years only where a source gives one
+// (the rest appear from the first map that shows them). Many chapters rebuilt their houses in
+// the years before the 1996 Olympics (Georgia Tech Sorority and Fraternity Life), so a chapter's
+// "since" year is the year it has had a house on that lot, not always today's building.
 const GREEK = { lv: 2, look: 'house', roof: 'hip' };
 for (const n of ['300', '302', '303', '304', '305', '307', '308', '309', '310', '311', '312', '314', '315', '316', '317', '318', '319', '320', '321', '322', '323', '324', '325', '326', '327', '328', '329A', '330', '331', '332', '333', '334', '335', '336', '337', '338', '341', '343', '344', '346', '362']) BY_NUM[n] = { ...GREEK };
+Object.assign(BY_NUM, {
+  '304': { ...GREEK, y: 1929, note: 'The Omega Chapter of Chi Phi’s house at 720 Fowler Street, built from June 1928 to the autumn of 1929 to designs by William Parsons, a 1922 graduate of the architecture school; Tudor Revival. On the National Register of Historic Places since 1982.', src: 'National Register of Historic Places (Omega Chapter of the Chi Phi Fraternity)' },
+  '303': { ...GREEK, y: 1926, yt: 'a Beta house on Fowler since 1926', note: 'Beta Theta Pi built its house on Fowler Street in 1926, starting the fraternities’ move to Fowler from the Williams and Spring Street area; the chapter is at 764 Fowler Street. Whether today’s building is the 1926 house is not recorded here.', src: 'Omega Chapter of the Chi Phi Fraternity (Wikipedia, from its National Register nomination)' },
+  '314': { ...GREEK, y: 1945, yt: 'the 1940s', note: 'Phi Delta Theta’s house at 734 Fowler Street. The National Register nomination of the Chi Phi house next door (1982) gives the Phi Delta Theta house to its north as built in the 1940s (shown from 1945); whether today’s building is that house is not recorded here.', src: 'National Register nomination of the Chi Phi house (1982)' },
+  '315': { ...GREEK, y: 1962, yt: 'a chapter house here since 1962', note: 'Phi Gamma Delta (FIJI) at 841 Fowler Street: its house, Creighton-Vail Hall, was built here in 1962. The architects Hodges & Hicks later designed a new three-storey house of 46 beds for the chapter; its year is not recorded here.', src: 'Phi Gamma Delta graduates’ capital campaign (gtfijigrads.com)' },
+  '316': { ...GREEK, y: 1972, note: 'Phi Kappa Sigma’s house at 783 Techwood Drive, built and opened in 1972; remodelled for the 1996 Olympics.', src: 'Phi Kappa Sigma housing corporation (gtskulls.org)' },
+  '300': { ...GREEK, y: 1956, yt: 'a chapter house here since 1956', note: 'Alpha Epsilon Pi has had its house at 714 Techwood Drive since 1956. It was rebuilt after a fire in 1973, and in 2016 the chapter chose to rebuild again rather than renovate; the present building’s own year is not recorded here.', src: 'Atlanta Jewish Times' },
+  '328': { ...GREEK, y: 2003, note: 'Theta Chi’s house on Techwood Drive, built in 2003.', src: 'Theta Chi chapter page (Georgia Tech Engage)' },
+  '334': { ...GREEK, y: 1995, yt: 'begun 1995', note: 'Alpha Delta Pi (Zeta Omicron) took its first house on campus, a house of 1932, in 1980, and began this new house in 1995.', src: 'Alpha Delta Pi, Zeta Omicron chapter history' },
+  '335': { ...GREEK, y: 2018, note: 'Delta Chi’s house at 176 Fifth Street, finished in 2018 in place of the chapter’s house of 2005 on the same lot. Before 2005 the chapter lived in a house of 1920 that it bought in 1997.', src: 'Georgia Tech Delta Chi (gtdeltachi.com)' },
+  '318': { ...GREEK, by: 2002, note: 'Phi Kappa Theta’s house at 800 Fowler Street.', src: 'reported by someone who knew the campus: the Fowler Street fraternity houses stood before 2003' },
+  '302': { ...GREEK, by: 1992, note: 'Alpha Tau Omega, the first fraternity at Georgia Tech (1888), at 205 Fourth Street. Georgia Tech’s archives hold drawings for renovating its house dated February 1992, so it stood by then.', src: 'Georgia Tech Archives (house renovation drawings, 1992)' },
+});
 
 // ---------------------------------------- by name (buildings without a number)
 export const BY_NAME = {
@@ -199,7 +215,8 @@ export const BY_NAME = {
   'Wardlaw Center': { y: 1988, lv: 4, look: 'brick', nm: 'Wardlaw Center', note: 'Finished in 1988 at the south end of the stadium, where the south stands stood until 1985.', src: 'History of the Georgia Institute of Technology (Wikipedia)' },
   'Hayes and Gray Houses': { lv: 3, look: 'brick' },
   'Glenn-Towers Connector': { lv: 2, look: 'modern' },
-  'Alpha Phi': GREEK, 'Kappa Alpha Theta': GREEK, 'Phi Mu': GREEK,
+  'Alpha Phi': GREEK, 'Phi Mu': GREEK,
+  'Kappa Alpha Theta': { ...GREEK, lv: 3, y: 2019, note: 'Kappa Alpha Theta’s three-storey house, completed in 2019.', src: 'Treanor (architects)' },
   'George Tower | Scheller Tower': { y: 2026, look: 'glass', nm: 'Scheller Tower', note: 'Part of the third phase of Technology Square, completed in 2026.' },
   'CODA': { y: 2019, lv: 21, look: 'glass', nm: 'Coda', note: 'Opened in May 2019: John Portman & Associates’ 21-storey tower for computing research and companies, keeping the front of the Crum & Forster Building.' },
   'High Performance Computing Center': { y: 2019, lv: 5, look: 'glass', nm: 'Coda data center' },
@@ -257,6 +274,8 @@ export const LOST = [
     note: 'Georgia Tech’s research reactor, completed in 1963; it was shut down after the 1996 Olympics and the building demolished in 2000. The Marcus Nanotechnology Building stands on its site.' },
   { id: 'crum', nm: 'Crum & Forster Building (rear)', y: 1928, g: 2013, at: [605, -335], w: 34, d: 26, rot: 0, lv: 2, look: 'oldbrick',
     note: 'Two-thirds of the 1928 office building on Spring Street were demolished in September 2013 to clear the site for Coda; a court made Georgia Tech keep the front.' },
+  { id: 'deltachi2005', nm: 'Delta Chi house (2005)', y: 2005, g: 2017, gt: 'for the house of 2018', fp: 'w42725945', lv: 2, look: 'house', roof: 'hip',
+    note: 'Delta Chi’s house at 176 Fifth Street, opened in 2005 and torn down for the chapter’s present house of 2018. (Drawn on the present house’s outline; its own is not recorded.)' },
   { id: 'coliseum', nm: 'Alexander Memorial Coliseum', y: 1956, g: 2011, at: [184, -858], round: 41, h: 14, look: 'concrete', dome: true,
     note: 'Opened in 1956 at Tenth and Fowler, 82 m across under a dome of 32 steel ribs; named for coach William Alexander. Rebuilt inside its dome as McCamish Pavilion, 2011–2012.' },
 ];
