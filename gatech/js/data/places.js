@@ -1,0 +1,145 @@
+// Places: the landmarks with their stories, and every named building on
+// campus (for search and for clicking on the map). A place carries a year:
+// choosing it when its building is not standing sets the clock to a year
+// it was.
+import { TECHWOOD } from './history.js';
+
+export const GROUPS = [
+  { id: 'hill', name: 'The Hill, 1888–1919' },
+  { id: 'growth', name: 'Between the wars, 1920–1945' },
+  { id: 'postwar', name: 'The modern campus, 1946–1979' },
+  { id: 'olympic', name: 'Toward the Olympics, 1980–1999' },
+  { id: 'now', name: 'The 21st century' },
+  { id: 'lost', name: 'Lost buildings' },
+  { id: 'around', name: 'Around the campus' },
+];
+
+// Stories for the landmarks: keyed by building number (n:), record id or name.
+const STORIES = {
+  'n:35': { prio: 1, kind: 'pyramid', view: { dist: 150, yaw: 150, pitch: 16, ty: 8 },
+    desc: 'The Academic Building, the first building of the Georgia School of Technology, opened in October 1888 with the Shop beside it, for one course: mechanical engineering. Its tower was one of a pair until the Shop burned in 1892. The class of 1922 put up the first TECH signs on the tower (some accounts say 1918); bulbs went into the letters in the 1930s and neon by 1949, and new letters in 2018. Stealing the T was a student prank for decades. Today it is the Lettie Pate Whitehead Evans Administration Building.',
+    facts: [['Also called', 'Tech Tower; the Academic Building'], ['Architects', 'Bruce & Morgan']] },
+  'lost-shop1': { prio: 2, kind: 'tomb', view: { dist: 120, yaw: 210, pitch: 18 } },
+  'lost-shop2': { prio: 3, kind: 'tomb', view: { dist: 120, yaw: 210, pitch: 18 } },
+  'lost-knowles': { prio: 2, kind: 'tomb', view: { dist: 110, yaw: 150, pitch: 20 } },
+  'n:30': { prio: 2, kind: 'temple', view: { dist: 90, yaw: 210, pitch: 18 },
+    desc: 'Built in 1898 for the A. French Textile School, among the first schools of textile engineering in the South; it opened in 1899. Textiles were Georgia’s great industry, and the school trained the men who ran its mills.' },
+  'n:39': { prio: 3, kind: 'temple', desc: 'The Janie Austell Swann Dormitory of 1901, given by James Swann in memory of his wife (a plaque says so at the door). One of the historic district’s buildings.' },
+  'n:38': { prio: 3, kind: 'temple', desc: 'Built in 1901 as the Electrical Engineering Building, and named for Domenico P. Savant.' },
+  'n:36': { prio: 2, kind: 'temple', view: { dist: 90, yaw: 160, pitch: 18 },
+    desc: 'Georgia Tech’s first library, paid for by Andrew Carnegie and finished in 1907 (begun in 1906). It was the library until the Price Gilbert Library opened in 1953; it now holds the President’s office.' },
+  'n:29A': { prio: 3, kind: 'temple', desc: 'The Lyman Hall Laboratory of Chemistry, a two-storey red brick building of 1905–1906, named for Lyman Hall, president of the school from 1896 to 1905. The Emerson Building was added to it in 1925.' },
+  'n:45': { prio: 3, kind: 'temple', desc: 'Finished in 1912 as the Mechanical Engineering Building, the home of the school’s first discipline; now the Coon Building.' },
+  'n:25': { prio: 3, kind: 'temple', desc: 'Built in 1910 as Georgia Tech’s first infirmary; now the Chapin Building.' },
+  'stadium': { prio: 1, kind: 'pyramid', name: 'Grant Field', view: { dist: 300, yaw: 120, pitch: 24 },
+    desc: 'Football has been played here since 1913, when students built the first stands; the field is named for Hugh Inman Grant, whose father gave the money for it. From 1913 to 1919 the stadium grew from 7,000 seats to 25,000, and the south stands of 1925 took it to 30,000. Here Tech beat Cumberland 222–0 in 1916, and here President Roosevelt dedicated Techwood Homes in 1935. Renamed Bobby Dodd Stadium at Historic Grant Field in 1988, it was closed into a bowl with a north upper deck in 2003.',
+    facts: [['First stands', '1913, built by students'], ['Capacity', '7,000 (1913), 25,000 (1919), 30,000 (1925), 55,000 (2003), 51,913 (2024)'], ['Names', 'Grant Field (1913–1988); Bobby Dodd Stadium at Historic Grant Field (1988–)']] },
+  'n:12': { prio: 3, kind: 'temple', desc: 'The Collegiate Gothic dining hall of East Campus, with tall stained-glass windows.' },
+  'n:7': { prio: 3, kind: 'temple', desc: 'Built in 1925, Brown is the oldest residence hall still in use at Georgia Tech.' },
+  'n:40': { prio: 2, kind: 'temple', view: { dist: 90, yaw: 300, pitch: 20 },
+    desc: 'A grant from the Daniel Guggenheim Fund in March 1930 founded the Daniel Guggenheim School of Aeronautics; this building was dedicated on 8 June 1931. Aerospace engineering has grown out of it since.' },
+  'r4578450': { prio: 3, kind: 'temple', desc: 'The Hinman Research Building, part of the late-1930s building wave, designed by Paul M. Heffernan, who later led the School of Architecture.' },
+  'lost-heisman': { prio: 3, kind: 'tomb' },
+  'lost-armory': { prio: 3, kind: 'tomb' },
+  'n:16': { prio: 3, kind: 'temple', desc: 'Glenn and Towers halls went up in 1947 for the students who came back from the war; restored to their 1947 character in 2014.' },
+  'n:75': { prio: 2, kind: 'temple', view: { dist: 110, yaw: 200, pitch: 20 },
+    desc: 'The Architecture Building of 1952, designed by Paul Heffernan: glass, steel and brick in the International Style, one of the landmarks of modern architecture in the South.' },
+  'n:77': { prio: 2, kind: 'temple', view: { dist: 150, yaw: 210, pitch: 22 },
+    desc: 'The Price Gilbert Memorial Library opened in 1953, with the Graduate Addition behind it in 1968, renamed Crosland Tower in 1985. Both were rebuilt inside between 2016 and 2020.' },
+  'lost-hightower': { prio: 2, kind: 'tomb', view: { dist: 150, yaw: 160, pitch: 24 } },
+  'lost-coliseum': { prio: 2, kind: 'tomb', view: { dist: 200, yaw: 140, pitch: 22 } },
+  'n:73': { prio: 1, kind: 'pyramid', view: { dist: 200, yaw: 140, pitch: 22 },
+    desc: 'Alexander Memorial Coliseum opened in 1956 at Tenth and Fowler, 82 m across under a dome of 32 steel ribs, named for the coach William Alexander. It held the boxing of the 1996 Olympics. Between 2010 and 2012 everything but the dome was rebuilt, and it reopened as McCamish Pavilion.' },
+  'n:2': { prio: 3, kind: 'temple', desc: 'Built in 1959 for the humanities and mathematics; named for William Vernon Skiles, the mathematician. A bridge from it, the Skiles Bridge, stood from 1959 to 2010.' },
+  'n:85': { prio: 3, kind: 'temple', desc: 'The Electrical Engineering Building, occupied in January 1962 and named for Blake Van Leer, the president who opened Georgia Tech to women in 1952.' },
+  'lost-neely': { prio: 2, kind: 'tomb', view: { dist: 140, yaw: 200, pitch: 24 } },
+  'n:104': { prio: 2, kind: 'temple', view: { dist: 140, yaw: 30, pitch: 22 },
+    desc: 'The Student Center opened in 1970, 100,000 square feet for a campus of 7,000 students; it was enlarged in the 1980s and for 1996, and renewed and renamed for John Lewis in 2022.' },
+  'techwood': { prio: 1, kind: 'tomb', name: 'Techwood Homes', view: { dist: 330, yaw: 150, pitch: 28 } },
+  'n:191': { prio: 2, kind: 'temple', name: 'North Avenue Apartments', view: { dist: 240, yaw: 150, pitch: 26 },
+    desc: 'Built for the 1996 Olympic Village, the largest building project in Georgia Tech’s history; the athletes lived on campus, and the halls became student housing after the Games.' },
+  'n:160': { prio: 2, kind: 'temple', view: { dist: 220, yaw: 200, pitch: 24 },
+    desc: 'The Campus Recreation Center grew from the Student Athletic Complex. For 1996 the Aquatic Center was built here for the Olympic swimming, diving and water polo, then enclosed and rebuilt into today’s centre.' },
+  'campanile': { prio: 2, kind: 'pyramid', name: 'Kessler Campanile', view: { dist: 80, yaw: 120, pitch: 14, ty: 8 },
+    desc: 'The stainless-steel spire and fountain beside the Student Center, built for the 1996 Olympics, when the campus was the Olympic Village.' },
+  'techgreen': { prio: 2, kind: 'temple', name: 'Tech Green', view: { dist: 220, yaw: 140, pitch: 28 },
+    desc: 'The green at the heart of campus was made in 2002, when the Hightower Textile Building and the roads and car parks round it were cleared away.' },
+  'n:172': { prio: 1, kind: 'pyramid', name: 'Technology Square', view: { dist: 280, yaw: 240, pitch: 24 },
+    desc: 'Begun in September 2001 and opened in October 2003 across the Downtown Connector, Technology Square (the College of Business, the Georgia Tech Hotel and Conference Center, the Global Learning Center, research buildings and shops on Fifth Street) joined the campus to Midtown. Coda followed in 2019.' },
+  'n:153': { prio: 2, kind: 'temple', desc: 'The Christopher W. Klaus Advanced Computing Building, home of the College of Computing’s research.' },
+  'n:166': { prio: 2, kind: 'temple', view: { dist: 150, yaw: 120, pitch: 22 },
+    desc: 'The G. Wayne Clough Undergraduate Learning Commons, dedicated on 24 September 2011 to the president who was a Tech alumnus: classrooms, study space and a green roof, joined to the library.' },
+  'Kendeda Building for Innovative Sustainable Design': { prio: 2, kind: 'temple', view: { dist: 110, yaw: 160, pitch: 22 } },
+  'CODA': { prio: 2, kind: 'temple', view: { dist: 260, yaw: 230, pitch: 18, ty: 40 } },
+  'Rodger A. and Helen B. Krone Engineered Biosystems Building': { prio: 3, kind: 'temple' },
+  'The Varsity': { prio: 2, kind: 'feature', group: 'around', desc: 'The drive-in on North Avenue since 1928: “What’ll ya have?”' },
+  'Bank of America Plaza': { prio: 2, kind: 'feature', group: 'around', view: { dist: 650, yaw: 220, pitch: 12, ty: 150 }, desc: 'Finished in 1992, 312 m: the tallest building in the South, on the skyline of every view of campus since.' },
+  'Fox Theatre': { prio: 3, kind: 'feature', group: 'around', desc: 'The movie palace on Peachtree Street, 1929.' },
+  'Crum and Forster Building': { prio: 3, kind: 'feature' },
+  'lost-crum': { prio: 3, kind: 'tomb' },
+};
+
+const groupFor = (r) => {
+  if (r.lost || r.techwood) return 'lost';
+  if (!r.campus) return 'around';
+  const y = r.built;
+  return y < 1920 ? 'hill' : y < 1946 ? 'growth' : y < 1980 ? 'postwar' : y < 2000 ? 'olympic' : 'now';
+};
+
+export function yearText(r) {
+  return r.approx ? `about ${r.built} (estimated)` : String(r.built);
+}
+
+export function placeFor(r, terrain) {
+  const y = terrain.heightAt(r.cx, r.cz) + Math.min(r.h, 40) + 4;
+  const facts = [['Built', yearText(r)]];
+  if (r.gone < 9999) facts.push(['Demolished', String(r.gone)]);
+  if (r.arch) facts.push(['Architects', r.arch]);
+  if (r.num) facts.push(['Building no.', r.num]);
+  if (r.levels && !r.techwood) facts.push(['Storeys', String(r.levels)]);
+  if (r.fullName && r.fullName !== r.name) facts.push(['Full name', r.fullName]);
+  const desc = r.note || (r.campus ? `A Georgia Tech building of ${r.approx ? 'about ' : ''}${r.built}.` : `Built ${r.approx ? 'about ' : 'in '}${r.built}.`);
+  return {
+    id: r.id, name: r.name || 'Building', group: groupFor(r), kind: r.lost || r.techwood ? 'tomb' : 'feature', prio: 3,
+    world: [r.cx, y, r.cz], view: { dist: Math.max(70, Math.sqrt(r.area) * 3 + r.h * 2.2), yaw: 160, pitch: 24 },
+    desc, facts, year: r.built, gone: r.gone, rec: r.id,
+  };
+}
+
+export function makePlaces(records, terrain, extras) {
+  const out = [], used = new Set();
+  const byKey = (r) => STORIES['n:' + r.num] || STORIES[r.id] || STORIES[r.fullName] || null;
+  for (const r of records) {
+    if (r.partOf || !r.name || r.techwood) continue;
+    if (!r.campus && !byKey(r)) continue;
+    const key = r.name + '|' + r.built + '|' + r.num;
+    if (used.has(key)) continue;
+    used.add(key);
+    const p = placeFor(r, terrain);
+    const s = byKey(r);
+    if (s) {
+      Object.assign(p, { prio: s.prio, kind: s.kind, group: s.group || p.group });
+      if (s.name) p.name = s.name;
+      if (s.desc) p.desc = s.desc;
+      if (s.view) p.view = s.view;
+      if (s.facts) p.facts = [...p.facts.filter(([k]) => !s.facts.some(([k2]) => k2 === k)), ...s.facts];
+    }
+    out.push(p);
+  }
+  // places that are not one footprint
+  const story = (id) => STORIES[id];
+  const { field, campanile, techgreen } = extras;
+  if (field) out.push({ id: 'stadium', name: story('stadium').name, group: 'hill', kind: 'pyramid', prio: 1, world: [field.cx, terrain.heightAt(field.cx, field.cz) + 20, field.cz], view: story('stadium').view, desc: story('stadium').desc, facts: [['Built', '1913'], ...story('stadium').facts], year: 1913 });
+  const tw = records.find((r) => r.techwood);
+  if (tw) {
+    const cx = (TECHWOOD.x0 + TECHWOOD.x1) / 2, cz = (TECHWOOD.z0 + TECHWOOD.z1) / 2;
+    out.push({ id: 'techwood', name: 'Techwood Homes', group: 'lost', kind: 'tomb', prio: 1, world: [cx, terrain.heightAt(cx, cz) + 14, cz], view: story('techwood').view, desc: tw.note, facts: [['Built', '1935–1936'], ['Demolished', '1995–1996'], ['Replaced by', 'Centennial Place']], year: 1936, gone: 1995 });
+  }
+  out.push({ id: 'campanile', name: 'Kessler Campanile', group: 'olympic', kind: 'pyramid', prio: 2, world: [campanile[0], terrain.heightAt(campanile[0], campanile[1]) + 26, campanile[1]], view: story('campanile').view, desc: story('campanile').desc, facts: [['Built', '1996']], year: 1996 });
+  out.push({ id: 'techgreen', name: 'Tech Green', group: 'now', kind: 'temple', prio: 2, world: [techgreen[0], terrain.heightAt(techgreen[0], techgreen[1]) + 4, techgreen[1]], view: story('techgreen').view, desc: story('techgreen').desc, facts: [['Laid out', '2002'], ['Before', 'The Hightower Textile Building (1949–2002)']], year: 2003 });
+  return out;
+}
+
+export const SHORT = {
+  'n:35': 'Tech Tower', stadium: 'Grant Field', techwood: 'Techwood Homes',
+};

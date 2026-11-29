@@ -6,6 +6,7 @@ Explorable 3D maps of the world's great places, served as a static site on GitHu
 - **[Colosseum](colosseum/)**: preview, in progress
 - **[Eiffel Tower](eiffel/)**: its construction, 1887–1889, animated
 - **[Petra](petra/)**: the Siq, the Treasury, the Royal Tombs, the Monastery; the city around 100 CE
+- **[Georgia Tech](gatech/)**: the Atlanta campus in any year from 1885 to today, building by building
 
 No build step. Everything is plain ES modules; [three.js r170](vendor/three) and
 [polygon-clipping](vendor/polygon-clipping.js) are vendored, so the site works without any CDN.
@@ -198,6 +199,53 @@ Treasury's and the Monastery's overall dimensions and the Urn Tomb's hall from p
 The Siq's winding, the façades' details and proportions, the chambers other than those named, and
 the city of 100 CE are reconstructions, not surveys.
 
+## Georgia Tech
+
+The Georgia Tech campus in Atlanta in any year from the charter of 1885 to today:
+
+- **Every building on the map, dated.** 1,160 footprints with their heights and building parts
+  come from OpenStreetMap (`tools/gen_osm.py gatech`, written to `gatech/data/osm.json`); a history
+  table (`gatech/js/data/history.js`) gives each Georgia Tech building, by its building number or
+  name, the year it was completed, its storeys and facade style, and a line of history. Years that
+  are estimates are marked as such and shown as "about". Buildings off campus are dated where the
+  map data or records give a year, otherwise estimated from their type.
+- **Lost buildings**: the Shop of 1888 with the twin of Tech Tower's spire (burned 1892), its
+  successor (demolished 1968), Knowles Dormitory (1897–1992), the Naval Armory (1934–1980), the
+  Heisman Gymnasium, the Hightower Textile Building (1949–2002, now Tech Green), the Neely Nuclear
+  Research Center (1963–2000), Alexander Memorial Coliseum before its rebuilding as McCamish
+  Pavilion, the back of the Crum & Forster Building (demolished 2013 for Coda) and Techwood Homes
+  (1936–1995, schematic layout), placed where the sources say they stood.
+- **The clock**: a dock with play, pause, three speeds, one year back or on, a year you can type, the
+  milestones (charter, opening, the Shop fire, Grant Field, the TECH signs, the renaming of 1948,
+  women in 1952, integration in 1961, the 1996 Olympic Village, Tech Square, Clough, Kendeda and
+  Coda), the school's name and the number of campus buildings standing, and what went up or came
+  down that year. Buildings rise through the year before completion (frame and floor slabs, then
+  the facade), glow briefly when new and sink away when demolished. URL: `?year=1950`, `?play=1`;
+  keys P / Space, [ and ].
+- **Drawn in the shader** (`buildings.js`): every footprint extruded on one mesh, with windows by
+  storey and bay fitted to each wall, trim, plinth and parapet and brick close up, by style (the
+  Victorian red brick of the Hill, 1920s–40s brick, mid-century buff brick with ribbon windows,
+  concrete, late-century brick, glass curtain walls, houses, parking decks, sheds); hipped,
+  gabled and pyramid roofs, gravel, membrane, green (Clough) and solar (Kendeda) roofs.
+- **Landmarks** (`landmarks.js`): Grant Field's stands as they were added (1913, 1919, 1925, the
+  upper decks, the north end of 1985 and its upper deck of 2003), Tech Tower's TECH signs from
+  1922, lit at dusk, the Coliseum's ribbed dome (1956), the Kessler Campanile (1996), the Holland
+  plant's chimney.
+- **The ground** (`ground.js`): the SRTM elevation model under a land-cover map painted from the
+  streets, paths, lawns, car parks and pitches; the streets are dirt until the 1920s, car parks
+  are yards until the 1940s, walks spread after the war and the Downtown Connector cuts through
+  in the mid-1950s. Trees from the map and planted at today's density on lawns, woods and streets,
+  thinner in the early years.
+- **Click any building** for its name, years and history; Places lists every named campus
+  building by era, with the lost buildings and the neighbours. Walk among the buildings that
+  stand in the year on the clock. A guided tour of 15 stops runs the clock from 1885 to today.
+
+Accuracy: footprints, heights and streets are today's (OpenStreetMap). Construction years come
+from the National Register nomination of the historic district, Georgia Tech Housing, the
+Archives, the Institute's news office and athletics department and the campus preservation plans;
+many others are estimates and say so. The lost buildings' sizes and exact positions, the order in
+which Grant Field's side stands grew, and Techwood Homes' layout are approximate.
+
 ## Code
 
 ### Layout
@@ -254,6 +302,14 @@ petra/js/terrain.js        the ground from the heightmap, domes and ledges, rock
 petra/js/rock.js           sandstone and ground shaders (strata, triplanar detail, the holes)
 petra/js/kit.js, monuments.js  the façade-carving kit; façades, chambers, theatre, High Place
 petra/js/city.js           the built city in both eras
+gatech/js/main.js          Georgia Tech's SpotApp subclass: scene, picking, walking, views
+gatech/js/data/history.js  years built and demolished, by building number or name; lost buildings
+gatech/js/data/site.js     the frame, the clock's range, milestones; places.js: stories and places
+gatech/js/catalog.js       map footprints + history -> dated building records (parts, lost, Techwood)
+gatech/js/buildings.js     all buildings on one mesh, drawn by the clock; facades by style in the shader
+gatech/js/ground.js        terrain and the painted land cover (streets, paths, lawns) by year
+gatech/js/landmarks.js     Grant Field's stands, the TECH signs, the Coliseum dome, the Campanile
+gatech/js/trees.js, clock.js, tour.js   trees; the year clock and its dock; the guided tour
 colosseum/js/terrain.js    hills from the heightmap, the valley floor and streets sculpted
 tools/                     generators for the terrain and textures (Python + numpy)
 ```
@@ -271,6 +327,8 @@ coordinates to `SITES` in `tools/gen_terrain.py` for its heightmap.
 python3 tools/gen_terrain.py giza          # downloads SRTM tiles, writes giza/data/terrain.png
 python3 tools/gen_terrain.py colosseum     # writes colosseum/data/terrain.png
 python3 tools/gen_terrain.py petra         # writes petra/data/terrain.png
+python3 tools/gen_terrain.py gatech        # writes gatech/data/terrain.png
+python3 tools/gen_osm.py gatech            # downloads OpenStreetMap data, writes gatech/data/osm.json
 python3 tools/gen_textures.py              # writes giza/textures/*.jpg
 python3 tools/gen_textures.py colosseum    # writes colosseum/textures/*.jpg
 ```

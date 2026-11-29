@@ -1,0 +1,288 @@
+// Georgia Tech, year by year: the campus from the charter of 1885 to today.
+// The scene and the site hooks for the shared app shell
+// (shared/app/shell.js), the year clock, picking buildings and walking
+// among them.
+import * as THREE from 'three';
+import { SpotApp } from '../../shared/app/shell.js';
+import { loadTextures } from '../../shared/engine/materials.js';
+import { SITE, HEIGHTMAP, YEAR1 } from './data/site.js';
+import { GROUPS, makePlaces, placeFor } from './data/places.js';
+import { buildCatalog, inPolys, standing } from './catalog.js';
+import { Terrain } from './ground.js';
+import { buildBuildings, BUILD } from './buildings.js';
+import { buildLandmarks } from './landmarks.js';
+import { buildTrees } from './trees.js';
+import { YearClock } from './clock.js';
+import { gtTour } from './tour.js';
+
+const CONFIG = {
+  id: 'gatech', name: 'Atlanta',
+  site: { lat: SITE.lat, lon: SITE.lon, utcOffset: SITE.utcOffset, timeZone: SITE.timeZone },
+  atmosphere: { groundY: -40, scaleHeight: 300 },
+  bounds: { x0: -1450, x1: 1050, z0: -1450, z1: 650 },
+  fly: { margin: 500, yMax: 1800 },
+  maxDistance: 3400,
+  hour: 16.3,
+  fogDensity: 0.00034,
+  views: {
+    default: [[520, 470, 620], [-170, 0, -330]],
+    hill: [[105, 48, 175], [0, 14, 4]],
+    green: [[-70, 75, -30], [-250, 0, -260]],
+    stadium: [[430, 95, 150], [180, 6, 5]],
+    techsq: [[300, 150, -120], [570, 25, -430]],
+    west: [[-560, 230, -300], [-920, 0, -700]],
+    aerial: [[-120, 1650, 520], [-160, 0, -360]],
+    portrait: [[560, 820, 900], [-170, 0, -330]],
+  },
+  places: [], groups: GROUPS,
+  eras: { today: { short: 'Today', long: 'Today' }, built: { short: 'Today', long: 'Today' } },
+  walkFallback: [-40, 60],
+  reserved: ['yearBar', 'viewChips'],
+  welcome: false,
+  toggles: { city: true },
+};
+
+class GaTech extends SpotApp {
+  constructor() { super(CONFIG); }
+
+  async build(progress) {
+    const { scene, renderer, quality } = this;
+    progress(0.05, 'Loading textures');
+    const mgr = new THREE.LoadingManager();
+    const [osm] = await Promise.all([
+      fetch('data/osm.json').then((r) => r.json()),
+      loadTextures({ grass: ['grass_albedo.jpg', 'grass_normal.jpg'], soil: ['soil_albedo.jpg', 'soil_normal.jpg'], cobble: ['cobble_albedo.jpg', 'cobble_normal.jpg'], asphalt: ['asphalt_albedo.jpg', null], brick: ['brick_albedo.jpg', 'brick_normal.jpg'] }, mgr, renderer, '../colosseum/textures/'),
+    ]);
+    progress(0.2, 'Reading the ground'); await this.nextFrame();
+    const terrain = new Terrain();
+    await terrain.load(HEIGHTMAP.url);
+    this.terrain = terrain;
+
+    progress(0.3, 'Painting the streets'); await this.nextFrame();
+    terrain.paint(osm, quality);
+    const t = terrain.build(quality);
+    const gmat = terrain.material();
+    const ground = new THREE.Mesh(t.geometry, gmat); ground.receiveShadow = true; ground.name = 'terrain';
+    const skirt = new THREE.Mesh(t.skirt, gmat); skirt.name = 'terrain-skirt';
+    scene.add(ground, skirt);
+
+    progress(0.45, 'Dating 1,200 buildings'); await this.nextFrame();
+    const records = buildCatalog(osm, terrain);
+    this.records = records;
+    this.index = this.makeIndex(records);
+    const { mesh, triRec } = buildBuildings(records);
+    scene.add(mesh);
+    this.bmesh = mesh; this.triRec = triRec;
+
+    progress(0.65, 'Building Grant Field'); await this.nextFrame();
+    const lm = buildLandmarks({ terrain, osm, records, ground: terrain });
+    scene.add(lm.group);
+    this.landmarks = lm;
+
+    progress(0.78, 'Planting trees'); await this.nextFrame();
+    this.trees = buildTrees({ osm, terrain, quality, blocked: (x, z) => this.anyFootprint(x, z) });
+    scene.add(this.trees);
+
+    // places
+    const S = osm.scale;
+    const green = osm.areas.find((a) => a.name === 'Tech Green');
+    const gc = green ? green.p[0].reduce((s, [x, z]) => [s[0] + x / S / green.p[0].length, s[1] + z / S / green.p[0].length], [0, 0]) : [-236, -226];
+    const places = makePlaces(records, terrain, { field: terrain.field, campanile: [-315.8, -185.6], techgreen: gc });
+    this.places = this.cfg.places = places;
+    this.cfg.shortNames = { 'r3178630': 'Price Gilbert', stadium: 'Grant Field' };
+    Object.assign(this, { ground, skirt, osm });
+    this.section = null;
+
+    // the clock
+    this.time = 0;
+    this.clock = new YearClock({ records, onYear: (y) => this.onYear(y) });
+    const p = this.params;
+    const start = p.has('year') ? parseFloat(p.get('year')) : p.has('tour') || p.has('place') ? YEAR1 : 1885;
+    this.clock.set(start);
+    if (p.has('play') || !(p.has('year') || p.has('place') || p.has('tour') || p.has('still'))) this.wantPlay = true;
+    // the camera turns slowly round the campus while the clock plays, until the visitor takes over
+    this.follow = !p.has('view');
+    this.clock.onPlay = () => { this.follow = true; };
+    const takeOver = () => { this.follow = false; this.markView(null); };
+    for (const ev of ['pointerdown', 'wheel']) renderer.domElement.addEventListener(ev, takeOver, { passive: true });
+    addEventListener('keydown', (e) => { if (/^(Key[WASDQE]|Arrow)/.test(e.code) && !/INPUT|SELECT|TEXTAREA/.test(e.target?.tagName || '')) takeOver(); });
+    this.bindViews();
+    this.bindPicking();
+    progress(0.95, 'Opening the campus'); await this.nextFrame();
+  }
+
+  // ------------------------------------------------- footprints by place --
+  makeIndex(records) {
+    const cell = 30, map = new Map();
+    records.forEach((r, i) => {
+      if (r.hidden && !r.partOf) { /* the outline of a building drawn by its parts still blocks */ }
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (const p of r.polys) for (const [x, z] of p[0]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+      r.bb = [x0, x1, z0, z1];
+      for (let cx = Math.floor(x0 / cell); cx <= Math.floor(x1 / cell); cx++) for (let cz = Math.floor(z0 / cell); cz <= Math.floor(z1 / cell); cz++) {
+        const k = cx * 65536 + cz;
+        if (!map.has(k)) map.set(k, []);
+        map.get(k).push(i);
+      }
+    });
+    return { cell, map };
+  }
+  recordsAt(x, z) {
+    const { cell, map } = this.index;
+    const list = map.get(Math.floor(x / cell) * 65536 + Math.floor(z / cell));
+    if (!list) return [];
+    const out = [];
+    for (const i of list) { const r = this.records[i]; if (x > r.bb[0] && x < r.bb[1] && z > r.bb[2] && z < r.bb[3] && inPolys(r.polys, x, z)) out.push(r); }
+    return out;
+  }
+  anyFootprint(x, z) { return this.recordsAt(x, z).length > 0; }
+  // the building standing at (x, z) now (the tallest, if parts overlap)
+  standingAt(x, z, y = this.clock?.year ?? YEAR1) {
+    let best = null;
+    for (const r of this.recordsAt(x, z)) if (standing(r, y) && (!this.cityHidden || r.campus) && (!best || r.h > best.h)) best = r;
+    return best;
+  }
+
+  onYear(year) {
+    this.landmarks?.update(year);
+    // labels follow the clock
+  }
+
+  // ------------------------------------------------------------ walking --
+  configureWorld(world) {
+    world.blockedAt = (x, z) => {
+      const r = this.standingAt(x, z);
+      return !!r && r.minH < 2.2;
+    };
+    world.maxDrop = Infinity;
+  }
+  walkDefault() {
+    const pos = new THREE.Vector3(-40, 0, 75);
+    return { pos, yaw: Math.atan2(-(8 - pos.x), -(18 - pos.z)), hint: 'Walk the campus; Places has every building' };
+  }
+  keepOutOfStone(p, margin = 1.5) {
+    const r = this.standingAt(p.x, p.z);
+    if (r && p.y < r.base + r.h + margin) p.y = r.base + r.h + margin;
+  }
+  solidAt(pt) {
+    const r = this.standingAt(pt.x, pt.z);
+    return !!r && pt.y < r.base + r.h && pt.y > r.base + r.minH;
+  }
+
+  // a place shows its building: if it is not standing in the year on the clock, go to a year it was
+  selectPlace(id, opts = {}) {
+    const p = this.placeById(id);
+    if (p && p.year !== undefined && this.clock && !opts.keepYear) {
+      const y = this.clock.year;
+      const gone = p.gone ?? 99999;
+      if (!(y >= p.year && y < gone)) { this.clock.pause(); this.clock.set(Math.min(p.year, YEAR1)); }
+    }
+    this.follow = false; this.markView(null);
+    return super.selectPlace(id, opts);
+  }
+  labelVisible(p) {
+    if (p.prio > 2 && this.state.selected !== p.id) return false;
+    if (p.year === undefined) return true;
+    const y = this.clock.year;
+    return y >= p.year - 0.3 && y < (p.gone ?? 99999);
+  }
+
+  // ------------------------------------------------------ clicking a building --
+  bindPicking() {
+    const dom = this.renderer.domElement;
+    const ray = new THREE.Raycaster();
+    let down = null;
+    dom.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+    dom.addEventListener('pointerup', (e) => {
+      if (!down || this.state.mode !== 'orbit') return;
+      const d = down; down = null;
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || performance.now() - d.t > 450) return;
+      const r = dom.getBoundingClientRect();
+      ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), this.camera);
+      const hits = ray.intersectObject(this.bmesh, false);
+      const gHit = ray.intersectObject(this.ground, false)[0];
+      const y = this.clock.year;
+      let rec = null;
+      for (const h of hits) {
+        if (gHit && h.distance > gHit.distance + 2) break;
+        const c = this.records[this.triRec[h.faceIndex]];
+        if (c && standing(c, y) && (!this.cityHidden || c.campus)) { rec = c; break; }
+      }
+      if (!rec) return;
+      const host = rec.partOf ? this.records.find((q) => q.id === rec.partOf) : rec;
+      this.showRecord(host);
+    });
+  }
+  showRecord(rec) {
+    const idx = this.records.indexOf(rec);
+    BUILD.uSel.value = idx;
+    // highlight the parts too
+    const known = this.places.find((p) => p.rec === rec.id || p.id === rec.id);
+    const p = known || placeFor(rec, this.terrain);
+    if (!known) { p.id = rec.id; }
+    this.state.selected = p.id;
+    this.labels.select(p.id);
+    this.ui.showInfo(p);
+  }
+
+  // ------------------------------------------------------- one-tap views --
+  bindViews() {
+    const bar = document.getElementById('viewChips');
+    if (!bar) return;
+    bar.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-view]');
+      if (!b) return;
+      const v = b.dataset.view;
+      if (this.tour.active) this.tour.stop?.();
+      if (this.state.mode !== 'orbit') this.setMode('orbit');
+      this.ui.hideInfo();
+      this.follow = v === 'default';
+      this.markView(v);
+      this.flyToView(v);
+    });
+  }
+  markView(v) { for (const b of document.querySelectorAll('#viewChips button')) b.classList.toggle('on', b.dataset.view === v); }
+  flyHome() { this.follow = true; this.markView('default'); return super.flyHome(); }
+  pickables() { return [this.ground]; }
+
+  applyToggle(name, on) {
+    if (name === 'city') {
+      this.cityHidden = !on;
+      BUILD.uDim.value = 0;
+      this.setCityVisible(on);
+    }
+  }
+  setCityVisible(on) {
+    // off-campus buildings: pushed out of their years
+    const life = this.bmesh.geometry.attributes.aLife;
+    if (!this._lifeOrig) this._lifeOrig = life.array.slice();
+    const look = this.bmesh.geometry.attributes.aLook;
+    for (let i = 0; i < life.count; i++) {
+      const rec = this.records[look.array[i * 4 + 3]];
+      if (rec && !rec.campus) { life.array[i * 4] = on ? this._lifeOrig[i * 4] : 99990; }
+    }
+    life.needsUpdate = true;
+  }
+
+  onFrame(dt) {
+    this.time += dt;
+    if (this.wantPlay && this.time > 1.0 && !this.tour.active) { this.wantPlay = false; this.clock.play(); }
+    this.clock.update(dt);
+    if (this.state.selected === null && BUILD.uSel.value !== -1) BUILD.uSel.value = -1;
+    if (this.landmarks.signs) {
+      const alt = this.sky.sunDir?.y ?? 0.5;
+      const lit = this.clock.year >= 1932 ? THREE.MathUtils.clamp(1 - alt * 4, 0.15, 1.6) : 0.1;
+      this.landmarks.signs.emissiveIntensity = lit;
+    }
+    // while the clock plays, the camera turns slowly round the campus
+    if (this.follow && this.clock.playing && this.state.mode === 'orbit' && !this.fly && !this.tour.active) {
+      const t = this.controls.target, cam = this.camera.position;
+      const off = cam.clone().sub(t).applyAxisAngle(new THREE.Vector3(0, 1, 0), dt * 0.035);
+      cam.copy(t).add(off);
+    }
+  }
+
+  tourStops(h) { return gtTour(this, h); }
+}
+
+new GaTech().start();

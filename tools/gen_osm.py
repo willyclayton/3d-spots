@@ -1,0 +1,256 @@
+#!/usr/bin/env python3
+"""Build a spot's map data (<site>/data/osm.json) from OpenStreetMap.
+
+Downloads the area in small tiles from the OSM API (cached in
+tools/.osm-cache) and keeps what the 3D map draws:
+
+  buildings  footprints (outer rings and holes) with name, type, levels,
+             height, roof shape, Georgia Tech's building number and any year
+             the map data gives; building parts with their own heights
+  roads      centre lines by class (motorway ... footway, steps), with
+             bridge / tunnel flags
+  areas      grass, parks, pitches, parking, water, woods, plazas, tracks
+  trees      single trees
+
+Coordinates are metres in the spot's world frame (x = east, z = south),
+rounded to decimetres and stored as integers (divide by 10).
+Map data © OpenStreetMap contributors, ODbL.
+
+Usage:  python3 tools/gen_osm.py gatech
+"""
+import json, math, os, subprocess, sys, time
+import xml.etree.ElementTree as ET
+
+SITES = {
+    "gatech": dict(
+        lat0=33.77263, lon0=-84.39477,              # Tech Tower
+        bbox=(-84.4095, 33.7680, -84.3850, 33.7845),  # W S E N
+        tiles=(5, 4),
+    ),
+}
+M_PER_DEG_LAT = 110857.0
+
+ROAD = {   # class: drawn width (m)
+    "motorway": 22, "motorway_link": 8, "trunk": 16, "trunk_link": 7, "primary": 14, "primary_link": 7,
+    "secondary": 12, "secondary_link": 6, "tertiary": 10, "tertiary_link": 6, "residential": 8,
+    "unclassified": 7, "living_street": 6, "service": 5, "pedestrian": 6, "footway": 2.4,
+    "path": 2.0, "cycleway": 2.6, "steps": 2.6, "track": 3,
+}
+
+
+def fetch(S, cache):
+    os.makedirs(cache, exist_ok=True)
+    W, Sx, E, N = S["bbox"]
+    nx, ny = S["tiles"]
+    files = []
+    for i in range(nx):
+        for j in range(ny):
+            a, b = W + (E - W) * i / nx, W + (E - W) * (i + 1) / nx
+            c, d = Sx + (N - Sx) * j / ny, Sx + (N - Sx) * (j + 1) / ny
+            fn = os.path.join(cache, f"gt_{i}_{j}.osm")
+            if not (os.path.exists(fn) and os.path.getsize(fn) > 1000):
+                url = f"https://api.openstreetmap.org/api/0.6/map?bbox={a:.5f},{c:.5f},{b:.5f},{d:.5f}"
+                subprocess.run(["curl", "-sS", "--fail", "--max-time", "180", "-o", fn, url], check=True)
+                time.sleep(1.5)
+            files.append(fn)
+    return files
+
+
+def load(files):
+    nodes, ways, rels = {}, {}, {}
+    for fn in files:
+        for el in ET.parse(fn).getroot():
+            t = {x.get("k"): x.get("v") for x in el.findall("tag")}
+            i = int(el.get("id", 0))
+            if el.tag == "node":
+                nodes[i] = (float(el.get("lat")), float(el.get("lon")), t)
+            elif el.tag == "way":
+                ways[i] = ([int(n.get("ref")) for n in el.findall("nd")], t)
+            elif el.tag == "relation":
+                rels[i] = ([(m.get("type"), int(m.get("ref")), m.get("role")) for m in el.findall("member")], t)
+    return nodes, ways, rels
+
+
+def join_rings(segs):
+    """Join way node lists into closed rings."""
+    segs = [list(s) for s in segs if len(s) > 1]
+    rings = []
+    while segs:
+        r = segs.pop(0)
+        changed = True
+        while r[0] != r[-1] and changed:
+            changed = False
+            for k, s in enumerate(segs):
+                if s[0] == r[-1]: r += s[1:]
+                elif s[-1] == r[-1]: r += s[::-1][1:]
+                elif s[-1] == r[0]: r = s[:-1] + r
+                elif s[0] == r[0]: r = s[::-1][:-1] + r
+                else: continue
+                segs.pop(k); changed = True; break
+        if r[0] == r[-1] and len(r) > 3:
+            rings.append(r)
+    return rings
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] not in SITES:
+        sys.exit("usage: gen_osm.py <%s>" % "|".join(SITES))
+    name = sys.argv[1]
+    S = SITES[name]
+    cache = os.path.join(os.path.dirname(__file__), ".osm-cache")
+    nodes, ways, rels = load(fetch(S, cache))
+    lat0, lon0 = S["lat0"], S["lon0"]
+    mlon = 111319.5 * math.cos(math.radians(lat0))
+
+    def xy(n):
+        la, lo, _ = nodes[n]
+        return [round((lo - lon0) * mlon * 10), round(-(la - lat0) * M_PER_DEG_LAT * 10)]
+
+    def ring(nd):
+        if any(n not in nodes for n in nd): return None
+        pts = [xy(n) for n in nd]
+        if pts[0] == pts[-1]: pts = pts[:-1]
+        out = []
+        for p in pts:
+            if not out or p != out[-1]: out.append(p)
+        return out if len(out) >= 3 else None
+
+    def line(nd):
+        pts = [xy(n) for n in nd if n in nodes]
+        return pts if len(pts) >= 2 else None
+
+    def num(v):
+        try: return float(str(v).replace("m", "").strip().split(";")[0])
+        except (TypeError, ValueError): return None
+
+    def year(t):
+        for k in ("building:year_built", "start_date", "construction_date", "year_built"):
+            v = t.get(k)
+            if v and v[:4].isdigit(): return int(v[:4])
+        return None
+
+    used_in_rel = set()
+    for rid, (mem, t) in rels.items():
+        if t.get("type") == "multipolygon":
+            for typ, ref, role in mem:
+                if typ == "way": used_in_rel.add(ref)
+
+    def polys_of(kind, i):
+        """[[outer, hole, ...], ...] for a way or multipolygon relation."""
+        if kind == "w":
+            r = ring(ways[i][0]) if ways[i][0][0] == ways[i][0][-1] else None
+            return [[r]] if r else []
+        mem = rels[i][0]
+        outer = join_rings([ways[ref][0] for typ, ref, role in mem if typ == "way" and ref in ways and role != "inner"])
+        inner = join_rings([ways[ref][0] for typ, ref, role in mem if typ == "way" and ref in ways and role == "inner"])
+        out = []
+        for o in outer:
+            ro = ring(o)
+            if not ro: continue
+            holes = [ring(h) for h in inner]
+            out.append([ro] + [h for h in holes if h])
+        return out
+
+    def btags(t):
+        b = {}
+        for k, kk in (("name", "name"), ("short_name", "short"), ("gatech:BLDG_NUM", "num"), ("building", "type"),
+                      ("roof:shape", "roof"), ("amenity", "amenity"), ("leisure", "leisure")):
+            if t.get(k): b[kk] = t[k]
+        lv, h, mh, rl = num(t.get("building:levels")), num(t.get("height")), num(t.get("min_height")), num(t.get("roof:levels"))
+        ml = num(t.get("building:min_level"))
+        if lv is not None: b["levels"] = lv
+        if h is not None: b["h"] = h
+        if mh is not None: b["minH"] = mh
+        if ml is not None: b["minLevel"] = ml
+        if rl is not None: b["roofLevels"] = rl
+        if t.get("roof:height"): b["roofH"] = num(t.get("roof:height"))
+        if t.get("building:colour"): b["colour"] = t["building:colour"]
+        if t.get("building:material"): b["material"] = t["building:material"]
+        if t.get("layer"): b["layer"] = t["layer"]
+        y = year(t)
+        if y: b["year"] = y
+        return b
+
+    buildings, parts = [], []
+    for kind, coll in (("w", ways), ("r", rels)):
+        for i, v in coll.items():
+            t = v[1]
+            if kind == "w" and i in used_in_rel and "building" not in t and "building:part" not in t: continue
+            if "building" in t or "building:part" in t:
+                if kind == "r" and t.get("type") != "multipolygon": continue
+                ps = polys_of(kind, i)
+                if not ps: continue
+                b = btags(t); b["id"] = f"{kind}{i}"; b["polys"] = ps
+                if "building:part" in t and "building" not in t:
+                    b["part"] = t["building:part"]; parts.append(b)
+                else:
+                    buildings.append(b)
+
+    roads, areas, trees = [], [], []
+    for i, (nd, t) in ways.items():
+        hw = t.get("highway")
+        closed = nd[0] == nd[-1]
+        if hw in ROAD and not (closed and t.get("area") == "yes"):
+            pts = line(nd)
+            if pts:
+                r = {"c": hw, "p": pts}
+                if t.get("bridge") and t["bridge"] != "no": r["bridge"] = 1
+                if t.get("tunnel") and t["tunnel"] != "no": r["tunnel"] = 1
+                if t.get("layer"): r["layer"] = int(num(t["layer"]) or 0)
+                if t.get("name"): r["name"] = t["name"]
+                if t.get("lanes"): r["lanes"] = num(t["lanes"])
+                if t.get("footway") in ("sidewalk", "crossing"): r["fw"] = t["footway"]
+                roads.append(r)
+            continue
+        if t.get("railway") in ("rail", "abandoned", "disused") and not closed:
+            pts = line(nd)
+            if pts: roads.append({"c": "rail", "p": pts, **({"tunnel": 1} if t.get("tunnel") else {})})
+            continue
+
+    def area_class(t):
+        lu, le, am, na = t.get("landuse"), t.get("leisure"), t.get("amenity"), t.get("natural")
+        if t.get("building") or t.get("building:part"): return None
+        if le == "pitch": return "turf" if t.get("surface") in ("artificial_turf", "turf") else ("court" if t.get("surface") in ("asphalt", "concrete", "acrylic", "clay", "hard", "sand") else "pitch")
+        if le == "track": return "track"
+        if le == "swimming_pool": return "pool"
+        if le in ("park", "garden", "dog_park", "Private Greenspace") or lu in ("grass", "greenery", "recreation_ground", "village_green", "meadow", "flowerbed", "cemetery") or na in ("grassland",): return "grass"
+        if na in ("wood", "scrub") or lu == "forest": return "wood"
+        if na == "shrubbery": return "shrub"
+        if na == "water" or lu in ("basin", "reservoir"): return "water"
+        if am == "parking" and t.get("parking") not in ("multi-storey", "underground"): return "parking"
+        if t.get("area:highway") or t.get("highway") in ("pedestrian", "footway") and t.get("area") == "yes": return "plaza"
+        if t.get("man_made") == "courtyard" or le in ("outdoor_seating", "Private Urban Plaza"): return "plaza"
+        if lu == "construction": return "construction"
+        if le == "stadium": return "stadium"
+        return None
+
+    for kind, coll in (("w", ways), ("r", rels)):
+        for i, v in coll.items():
+            t = v[1]
+            c = area_class(t)
+            if not c: continue
+            if kind == "w" and v[0][0] != v[0][-1]: continue
+            if kind == "r" and t.get("type") != "multipolygon": continue
+            for p in polys_of(kind, i):
+                a = {"c": c, "p": p}
+                if t.get("name"): a["name"] = t["name"]
+                areas.append(a)
+
+    for i, (la, lo, t) in nodes.items():
+        if t.get("natural") == "tree":
+            trees.append(xy(i))
+
+    out = {
+        "attribution": "© OpenStreetMap contributors (ODbL)",
+        "origin": [lat0, lon0], "scale": 10,
+        "buildings": buildings, "parts": parts, "roads": roads, "areas": areas, "trees": trees,
+    }
+    dst = os.path.join(os.path.dirname(__file__), "..", name, "data", "osm.json")
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    with open(dst, "w") as f:
+        json.dump(out, f, separators=(",", ":"), ensure_ascii=False)
+    print("wrote", dst, len(buildings), "buildings", len(parts), "parts", len(roads), "roads", len(areas), "areas", len(trees), "trees", os.path.getsize(dst) // 1024, "KB")
+
+
+if __name__ == "__main__":
+    main()

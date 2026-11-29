@@ -1,0 +1,78 @@
+/* Georgia Tech: Tech gold and navy accents, the year dock and the view chips */
+:root { --accent: #c9b06b; --accent-ink: #14202e; }
+.k-pyramid { --kc: #e7c66f; }
+.k-temple { --kc: #8fc6ff; }
+.k-tomb { --kc: #ff9a7a; }
+.k-feature { --kc: #c7d1db; }
+
+/* the year dock above the toolbar */
+.yearbar {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 58px); z-index: 19;
+  width: min(820px, calc(100vw - 20px)); display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; column-gap: 12px; row-gap: 2px;
+  padding: 7px 12px 6px 7px;
+  background: var(--glass); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow);
+  backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2);
+}
+.yb-play { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); font-size: 14px; font-weight: 700; cursor: pointer; flex: none; }
+.yb-when { min-width: 150px; line-height: 1.1; }
+.yb-yearrow { display: flex; align-items: center; gap: 2px; }
+.yb-year { border: 0; background: transparent; color: var(--text); font: 650 24px/1.05 var(--serif); padding: 0 4px; cursor: text; font-variant-numeric: tabular-nums; border-radius: 6px; }
+.yb-year:hover { background: rgba(255, 255, 255, .07); }
+.yb-input { width: 76px; font: 650 20px var(--serif); background: rgba(0, 0, 0, .35); color: var(--text); border: 1px solid var(--accent); border-radius: 8px; padding: 1px 6px; }
+.yb-step { width: 24px; height: 24px; border-radius: 7px; border: 1px solid var(--line); background: transparent; color: var(--text); font-size: 16px; line-height: 1; cursor: pointer; padding: 0; }
+.yb-step:hover { background: rgba(255, 255, 255, .08); }
+.yb-stats { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 230px; }
+.yb-stats b { color: var(--accent); font-weight: 650; }
+.yb-track { position: relative; min-width: 0; height: 30px; display: flex; align-items: center; }
+.yb-track input { width: 100%; margin: 0; accent-color: var(--accent); position: relative; z-index: 1; }
+.yb-ticks { position: absolute; left: 8px; right: 8px; bottom: -3px; height: 8px; pointer-events: none; }
+.yb-tick { position: absolute; bottom: 4px; width: 1px; height: 4px; background: rgba(255, 236, 205, .22); }
+.yb-tick.major { height: 6px; background: rgba(255, 236, 205, .4); }
+.yb-tick[data-y]::after { content: attr(data-y); position: absolute; top: 6px; left: -14px; width: 28px; text-align: center; font-size: 9.5px; color: var(--muted); }
+.yb-marks { position: absolute; left: 8px; right: 8px; top: 3px; height: 0; pointer-events: none; z-index: 2; }
+.yb-mark { position: absolute; width: 7px; height: 7px; margin-left: -3.5px; top: -2px; border-radius: 50%; border: 1.5px solid rgba(255, 236, 205, .55); background: rgba(20, 16, 12, .85); padding: 0; pointer-events: auto; cursor: pointer; }
+.yb-mark.past { background: var(--accent); border-color: var(--accent); }
+.yb-speed { min-width: 40px; height: 30px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--text); font: 600 12.5px var(--sans); cursor: pointer; }
+.yb-speed:hover { background: rgba(255, 255, 255, .07); }
+.yb-news { grid-column: 2 / 5; font-size: 12px; color: #e9dcc3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 15px; padding-left: 4px; }
+.yb-news:empty { display: none; }
+
+/* one-tap views */
+.view-chips { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 19; display: flex; gap: 4px; padding: 4px;
+  background: var(--glass); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); max-width: calc(100vw - 20px); overflow-x: auto; scrollbar-width: none; }
+.view-chips::-webkit-scrollbar { display: none; }
+.view-chips button { flex: none; border: 0; background: transparent; color: var(--text); padding: 6px 12px; border-radius: 999px; font: 500 13px var(--sans); cursor: pointer; white-space: nowrap; }
+.view-chips button:hover { background: rgba(255, 255, 255, .08); }
+.view-chips button.on { background: var(--accent); color: var(--accent-ink); }
+
+.attrib { margin-top: 10px; }
+.attrib a { color: var(--accent); }
+
+/* the tour card sits above the dock */
+body.touring .tour { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 132px); }
+body.touring .view-chips { display: none; }
+body.clean .yearbar, body.clean .view-chips { display: none !important; }
+
+/* no eras or cutaway here: the year takes their place */
+#eraBtn, #eraSeg, #secBtn, #xrayBtn, .era-badge { display: none !important; }
+
+@media (max-width: 1060px) {
+  .view-chips { top: 62px; left: 118px; transform: none; max-width: calc(100vw - 126px); }
+}
+@media (max-width: 860px) {
+  .yearbar { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 68px); column-gap: 8px; padding: 5px 8px 5px 5px; grid-template-columns: auto auto 1fr; }
+  .yb-speed { display: none; }
+  .yb-play { width: 36px; height: 36px; }
+  .yb-when { min-width: 118px; }
+  .yb-year { font-size: 20px; }
+  .yb-stats { font-size: 10.5px; max-width: 120px; }
+  .yb-news { grid-column: 1 / 4; font-size: 11px; }
+  .view-chips { left: 112px; padding: 3px; max-width: calc(100vw - 120px); }
+  .view-chips button { padding: 5px 10px; font-size: 12.5px; }
+  body.touring .tour { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 140px); }
+  #info { bottom: 150px; max-height: 44vh; }
+}
+@media (pointer: coarse) {
+  body.walking .yearbar, body.flying .yearbar { display: none; }
+}
