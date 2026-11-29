@@ -66,7 +66,8 @@ export class Terrain {
 
   // the land-cover maps: (road, lawn, paving) and (water, track, freeway)
   paint(osm, quality = 'high', nearYear = () => 1945) {
-    const N = quality === 'low' ? 2048 : 4096;
+    // (three of these maps: 4096 px only on 'high' (desktops); phones crash with the memory)
+    const N = quality === 'high' ? 4096 : 2048;
     const k = N / LAND.size, S = osm.scale;
     const mk = () => { const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, N, N); return [c, g]; };
     const [c1, g1] = mk(), [c2, g2] = mk(), [c3, g3] = mk();
@@ -86,7 +87,7 @@ export class Terrain {
           const ring = a.p[0]; let cx = 0, cz = 0; for (const [x, z] of ring) { cx += x / S / ring.length; cz += z / S / ring.length; }
           const y = Math.max(1945, nearYear(cx, cz, 60));
           const v = Math.round(Math.min(1, (y - 1880) / 150) * 255);
-          fillPoly(g3, a.p, `rgb(${v},${v},${v})`);
+          fillPoly(g3, a.p, `rgb(${v},0,0)`);
         }
       }
     }
@@ -123,6 +124,18 @@ export class Terrain {
         g.stroke();
       }
     }
+    // the walks (land3 green): where the lawn's blades stop, and the worn edge beside them
+    g3.globalCompositeOperation = 'lighter';
+    g3.lineCap = 'round'; g3.lineJoin = 'round'; g3.strokeStyle = '#00ff00';
+    for (const r of osm.roads) {
+      if (!['footway', 'path', 'cycleway', 'steps', 'pedestrian', 'track', 'service'].includes(r.c) || r.tunnel) continue;
+      const w = r.w > 0.8 && r.w < 15 ? r.w : ROADW[r.c];
+      g3.lineWidth = Math.max(1, (w + 0.4) * k);
+      g3.beginPath();
+      r.p.forEach((p, i) => { const [u, v] = P(p); if (i) g3.lineTo(u, v); else g3.moveTo(u, v); });
+      g3.stroke();
+    }
+    g3.globalCompositeOperation = 'source-over';
     const tex = (c) => { const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t; };
     this.land1 = tex(c1); this.land2 = tex(c2); this.land3 = tex(c3);
     return { land1: this.land1, land2: this.land2 };
@@ -151,7 +164,7 @@ export class Terrain {
         .replace('#include <map_fragment>', ALBEDO)
         .replace('#include <normal_fragment_maps>', NORMAL);
     };
-    m.customProgramCacheKey = () => 'gt-ground';
+    m.customProgramCacheKey = () => 'gt-ground-2';
     return m;
   }
 }
@@ -183,7 +196,16 @@ const ALBEDO = /* glsl */`
   vec3 yard = mix(grass * mix(0.78, 0.95, nz3.r), soil, smoothstep(0.55, 0.85, nz2.g + bare * 0.5) * 0.75);
   vec3 dirt = mix(soil * 0.95, vec3(0.62, 0.5, 0.4), 0.35);
   vec3 col = yard;
-  col = mix(col, grass * mix(0.85, 1.05, nz.g), wGrass);
+  // lawns: greener and drier patches (Atlanta's lawns are rarely even), a little darker by the walks
+  vec4 nzl = texture2D(uNoise, wp / 17.0 + 0.61);
+  vec3 lawn = grass * mix(0.85, 1.05, nz.g);
+  lawn = mix(lawn, lawn * vec3(1.12, 1.04, 0.72), smoothstep(0.55, 0.8, nzl.r) * 0.55);        // drier, yellower
+  lawn = mix(lawn, lawn * vec3(0.82, 0.95, 0.8), smoothstep(0.5, 0.75, nzl.g) * 0.45);          // lusher, darker
+  float walkNear = texture2D(tLand3, luv).g;
+  lawn *= 1.0 - smoothstep(0.05, 0.4, walkNear) * 0.12;
+  yard = mix(yard, lawn, 0.6);
+  col = yard;
+  col = mix(col, lawn, wGrass);
   col = mix(col, dirt, road * (1.0 - paved));
   col = mix(col, grass * 0.9, park * (1.0 - lots));
   col = mix(col, asph * vec3(0.93, 0.93, 0.96), wRoad);

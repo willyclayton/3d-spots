@@ -31,8 +31,10 @@ export class WalkController {
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => this.keys.clear());
+    // (a spot may turn this off: drag to look, and a click does something else)
+    this.lockOnClick = true;
     this.dom.addEventListener('click', () => {
-      if (this.enabled && !this.touch && document.pointerLockElement !== this.dom) this.dom.requestPointerLock?.();
+      if (this.enabled && this.lockOnClick && !this.touch && document.pointerLockElement !== this.dom) this.dom.requestPointerLock?.();
     });
     document.addEventListener('pointerlockchange', () => this.onLockChange?.(document.pointerLockElement === this.dom));
     document.addEventListener('mousemove', (e) => {

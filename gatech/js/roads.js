@@ -10,7 +10,8 @@
 // opened 1950–1952).
 import * as THREE from 'three';
 import { TEX } from '../../shared/engine/materials.js';
-import { BUILD } from './buildings.js';
+import { BUILD, freeAfterUpload } from './buildings.js';
+import { inCore } from './ground.js';
 
 // class: [width m, code, major (centre line), lift m]
 // codes: 0 street, 1 motorway, 2 walk, 3 crosswalk, 4 steps, 5 service
@@ -19,8 +20,10 @@ const CLS = {
   primary: [14, 0, 1, 0.07], primary_link: [7, 0, 0, 0.07], secondary: [12.5, 0, 1, 0.07], secondary_link: [6, 0, 0, 0.07],
   tertiary: [10.5, 0, 1, 0.065], tertiary_link: [6, 0, 0, 0.065], residential: [8.5, 0, 0, 0.06], unclassified: [7.5, 0, 0, 0.06],
   living_street: [6, 0, 0, 0.06], service: [5, 5, 0, 0.055], pedestrian: [6, 2, 0, 0.085],
-  footway: [2.4, 2, 0, 0.09], path: [2.0, 2, 0, 0.09], cycleway: [2.8, 2, 0, 0.09], steps: [2.8, 4, 0, 0.1], track: [3, 5, 0, 0.055],
+  footway: [2.6, 2, 0, 0.12], path: [2.0, 2, 0, 0.1], cycleway: [2.8, 2, 0, 0.12], steps: [2.8, 4, 0, 0.13], track: [3, 5, 0, 0.055],
 };
+// what a walk is made of (OSM surface; untagged walks are concrete)
+const SURF = { concrete: 0, pavers: 1, brick: 2, asphalt: 3, gravel: 4, dirt: 5, wood: 6, grass: 5, metal: 0, rubber: 3 };
 
 // nearYear(x, z): the first year a dated building stands near a point; walks
 // (their own dates are not recorded) appear with the buildings they serve.
@@ -35,14 +38,18 @@ export function buildRoads(osm, terrain, nearYear = () => 0) {
   }
   const pos = [], uvs = [], rd = [], yr = [], idx = [];
   const kPos = [], kIdx = [];          // kerbs
+  const ePos = [], eYr = [], eIdx = [];   // the edges of the walks: the slab's side, down into the lawn
   for (const r of osm.roads) {
     const c = CLS[r.c];
     if (!c || r.tunnel) continue;
     let [w, code, major, lift] = c;
     if (r.fw === 'crossing') { code = 3; w = 3.2; lift = 0.11; }
     if (r.lanes && code === 0) w = Math.max(w * 0.7, Math.min(w * 1.7, r.lanes * 3.4 + 1.2));
-    const lanes = r.lanes || (code === 1 ? 4 : major ? 2 : 2);
     const isWalk = (code === 2 || code === 4) && r.fw !== 'sidewalk';
+    // a walk's mapped width where given (the wide walks of Tech Green)
+    if ((code === 2 || code === 4) && r.w > 0.8 && r.w < 15) w = r.w;
+    // walks carry their surface where the streets carry their lanes
+    const lanes = code === 2 || code === 4 ? (SURF[r.s] ?? 0) : r.lanes || (code === 1 ? 4 : major ? 2 : 2);
     // the streets of West Campus came with it (the old neighbourhood's grid is gone)
     const westCampus = (x, z) => x < -575 && x > -1215 && z < 120 && z > -980 && !(x > -815 && z < -640 && (z + 640) / -340 > (x + 575) / -240);
     const pts = r.p.map(([x, z]) => [x / S, z / S]);
@@ -63,6 +70,7 @@ export function buildRoads(osm, terrain, nearYear = () => 0) {
     for (let i = 1; i < P.length; i++) s.push(s[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
     const js = s.filter((_, i) => J[i]);
     const base = pos.length / 3;
+    let prevE = -1;
     for (let i = 0; i < P.length; i++) {
       const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)];
       let dx = b[0] - a[0], dz = b[1] - a[1];
@@ -90,6 +98,19 @@ export function buildRoads(osm, terrain, nearYear = () => 0) {
           kIdx.push(a0, a, b0, b0, a, b);
         }
       }
+      // a walk is a slab: its sides show above the grass (a sharp edge and a line of shadow)
+      // (only on and round the campus, where people walk; elsewhere they are too far to see)
+      if ((code === 2 || code === 4) && !r.bridge && r.fw !== 'crossing' && inCore(P[i][0], P[i][1])) {
+        const eb = ePos.length / 3;
+        for (const side of [-1, 1]) {
+          const x = P[i][0] + nx * side * (w / 2) * k, z = P[i][1] + nz * side * (w / 2) * k;
+          const g = terrain.heightAt(x, z);
+          ePos.push(x, g + lift, z, x, g - 0.08, z);
+          eYr.push(y0, y0);
+        }
+        if (prevE >= 0) for (const o of [0, 2]) { const a = eb + o, a0 = prevE + o; eIdx.push(a0, a, a0 + 1, a0 + 1, a, a + 1); }
+        prevE = eb;
+      } else prevE = -1;
       for (const side of [-1, 1]) {
         const x = P[i][0] + nx * side * (w / 2) * k, z = P[i][1] + nz * side * (w / 2) * k;
         pos.push(x, terrain.heightAt(x, z) + lift, z);
@@ -109,6 +130,8 @@ export function buildRoads(osm, terrain, nearYear = () => 0) {
   g.computeVertexNormals();
   const nrm = g.attributes.normal;
   for (let i = 0; i < nrm.count; i++) if (nrm.getY(i) < 0) nrm.setXYZ(i, -nrm.getX(i), -nrm.getY(i), -nrm.getZ(i));
+  for (const k in g.attributes) freeAfterUpload(g.attributes[k], g);
+  freeAfterUpload(g.index);
   const mesh = new THREE.Mesh(g, roadMaterial());
   mesh.receiveShadow = true;
   mesh.frustumCulled = false;
@@ -118,6 +141,8 @@ export function buildRoads(osm, terrain, nearYear = () => 0) {
   kg.setAttribute('position', new THREE.Float32BufferAttribute(kPos, 3));
   kg.setIndex(kIdx);
   kg.computeVertexNormals();
+  for (const k in kg.attributes) freeAfterUpload(kg.attributes[k], kg);
+  freeAfterUpload(kg.index);
   const km = new THREE.MeshStandardMaterial({ color: 0xb4afa6, roughness: 0.9, side: THREE.DoubleSide });
   km.onBeforeCompile = (sh) => {
     sh.uniforms.uYear = BUILD.uYear;
@@ -128,24 +153,46 @@ export function buildRoads(osm, terrain, nearYear = () => 0) {
   const kerbs = new THREE.Mesh(kg, km);
   kerbs.receiveShadow = true; kerbs.castShadow = false; kerbs.frustumCulled = false; kerbs.name = 'kerbs';
   mesh.add(kerbs);
+  // the walks' edges, with their walks' dates
+  const eg = new THREE.BufferGeometry();
+  eg.setAttribute('position', new THREE.Float32BufferAttribute(ePos, 3));
+  eg.setAttribute('aYr', new THREE.Float32BufferAttribute(eYr, 1));
+  eg.setIndex(eIdx);
+  eg.computeVertexNormals();
+  for (const k in eg.attributes) freeAfterUpload(eg.attributes[k], eg);
+  freeAfterUpload(eg.index);
+  const em = new THREE.MeshStandardMaterial({ color: 0x9c978e, roughness: 0.95, side: THREE.DoubleSide });
+  em.onBeforeCompile = (sh) => {
+    sh.uniforms.uYear = BUILD.uYear;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uYear; attribute float aYr;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  if (uYear < aYr - 0.5 || uYear < 1925.0) transformed.y -= 0.5;');
+  };
+  em.customProgramCacheKey = () => 'gt-walkedge';
+  const edges = new THREE.Mesh(eg, em);
+  edges.receiveShadow = true; edges.frustumCulled = false; edges.name = 'walk-edges';
+  mesh.add(edges);
   return mesh;
 }
+
+// while Buzz is carried over the map, the walks and streets light up (uHi)
+export const ROADU = { uHi: { value: 0 } };
 
 function roadMaterial() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3, side: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uYear: BUILD.uYear, tRoad: { value: TEX.road }, tConc: { value: TEX.concrete }, uNoise: { value: TEX.noise } });
+    Object.assign(sh.uniforms, { uYear: BUILD.uYear, uHi: ROADU.uHi, tRoad: { value: TEX.road }, tConc: { value: TEX.concrete }, uNoise: { value: TEX.noise } });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 aRd; attribute float aYr; varying vec4 vRd; varying vec2 vRUv; varying vec3 vRW; varying float vYr;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvRd = aRd; vRUv = uv; vYr = aYr;')
       .replace('#include <fog_vertex>', '#include <fog_vertex>\nvRW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform float uYear; uniform sampler2D tRoad, tConc, uNoise;
+        uniform float uYear, uHi; uniform sampler2D tRoad, tConc, uNoise;
         varying vec4 vRd; varying vec2 vRUv; varying vec3 vRW; varying float vYr;
         vec3 S2Lr(vec3 c) { return pow(c, vec3(2.2)); }
         // an antialiased band: 1 where |x - c| < half
-        float band(float x, float c, float hh) { float d = abs(x - c) - hh; float w = fwidth(x) * 0.75; return 1.0 - smoothstep(-w, w, d); }`)
+        float band(float x, float c, float hh) { float d = abs(x - c) - hh; float w = fwidth(x) * 0.75; return 1.0 - smoothstep(-w, w, d); }
+        float h21b(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         {
           float w = vRd.x, code = mod(vRd.y, 10.0), major = step(9.5, vRd.y), dj = vRd.z, lanes = vRd.w;
@@ -184,10 +231,43 @@ function roadMaterial() {
               col = mix(col, S2Lr(vec3(0.95, 0.75, 0.2)), clamp(yl, 0.0, 1.0) * paint * away * 0.9);
             }
           } else if (code < 2.5) {
-            // ------------------------------------------ walks: concrete with joints, gravel early on
-            float j = band(fract(u / 1.6) * 1.6, 0.0, 0.025) + band(fract(u / 1.6) * 1.6, 1.6, 0.025);
-            col = conc * (1.0 - j * 0.35 * (1.0 - smoothstep(0.02, 0.08, fwidth(u))));
-            col *= 1.0 - smoothstep(hw - 0.12, hw, abs(v)) * 0.15;
+            // ------------------------------------------ walks, by what they are made of
+            float surf = lanes;
+            float near = 1.0 - smoothstep(0.02, 0.08, fwidth(u));
+            // concrete: slabs about 1.5 m long, a joint down the middle of wide walks, a tooled
+            // border, each slab a little different, broom finish, weathering
+            float slabL = hw > 1.6 ? 1.8 : 1.5;
+            float su = u / slabL;
+            float jx = band(fract(su) * slabL, 0.0, 0.012) + band(fract(su) * slabL, slabL, 0.012);
+            float jl = step(3.2, w) * band(v, 0.0, 0.012);
+            float slab = h21b(vec2(floor(su), floor(v / max(hw, 0.1) + 2.0)));
+            vec3 cc = S2Lr(vec3(0.74, 0.72, 0.68)) * mix(0.9, 1.07, slab) * mix(0.93, 1.05, nz.g);
+            cc *= mix(1.0, 0.94 + 0.12 * texture2D(uNoise, wp * 1.7).r, near);                   // broom finish
+            cc = mix(cc, cc * 1.08, smoothstep(hw - 0.1, hw - 0.04, abs(v)) * near);             // tooled border
+            cc *= 1.0 - smoothstep(0.55, 0.9, texture2D(uNoise, wp / 9.0 + 0.3).b) * 0.16;          // stains
+            cc *= 1.0 - max(jx, jl) * 0.45 * near;
+            col = cc;
+            if (surf > 0.5 && surf < 2.5) {
+              // brick pavers in running bond (red clay brick; concrete pavers buff-grey)
+              vec2 q = vec2(u, v) / vec2(0.2, 0.1);
+              q.x += step(1.0, mod(floor(q.y), 2.0)) * 0.5;
+              vec2 f = fract(q), id = floor(q);
+              float joint = 1.0 - (smoothstep(0.0, 0.06, f.x) * smoothstep(1.0, 0.94, f.x) * smoothstep(0.0, 0.1, f.y) * smoothstep(1.0, 0.9, f.y));
+              float hb = h21b(id);
+              vec3 brick = surf > 1.5 ? S2Lr(mix(vec3(0.55, 0.27, 0.2), vec3(0.66, 0.36, 0.26), hb)) : S2Lr(mix(vec3(0.62, 0.55, 0.47), vec3(0.72, 0.66, 0.58), hb));
+              float pnear = 1.0 - smoothstep(0.04, 0.14, max(fwidth(q.x), fwidth(q.y)) * 0.2);
+              col = mix(mix(brick, S2Lr(vec3(0.55, 0.52, 0.48)), 0.15), mix(brick, S2Lr(vec3(0.5, 0.48, 0.45)), joint * 0.8), pnear);
+              col *= mix(0.92, 1.06, nz.g);
+            } else if (surf > 2.5 && surf < 3.5) {
+              col = asph * 0.95;
+            } else if (surf > 3.5 && surf < 4.5) {
+              col = S2Lr(vec3(0.6, 0.55, 0.47)) * mix(0.8, 1.15, texture2D(uNoise, wp * 2.3).r);
+            } else if (surf > 4.5 && surf < 5.5) {
+              col = mix(dirt, S2Lr(vec3(0.5, 0.42, 0.33)), 0.5) * mix(0.85, 1.1, texture2D(uNoise, wp * 0.9).g);
+            } else if (surf > 5.5) {
+              float bd = band(fract(v / 0.15) * 0.15, 0.0, 0.006);
+              col = S2Lr(vec3(0.5, 0.38, 0.27)) * (1.0 - bd * 0.5 * near) * mix(0.85, 1.1, h21b(vec2(floor(v / 0.15), 3.0)));
+            }
             col = mix(mix(dirt, S2Lr(vec3(0.66, 0.62, 0.55)), 0.5), col, smoothstep(1915.0, 1935.0, uYear));
           } else if (code < 3.5) {
             // ------------------------------------------ crosswalks: white bars across the street
@@ -199,9 +279,12 @@ function roadMaterial() {
             float t = fract(u / 0.32);
             col = conc * (0.85 + 0.25 * smoothstep(0.0, 0.85, t));
           }
+          // carrying Buzz: the walks glow blue, the streets a little
+          col = mix(col, vec3(0.08, 0.45, 1.0), uHi * (code > 1.5 && code < 4.5 ? 0.85 : 0.35));
           diffuseColor.rgb = col;
+          totalEmissiveRadiance += vec3(0.02, 0.18, 0.5) * uHi * (code > 1.5 && code < 4.5 ? 1.0 : 0.3);
         }`);
   };
-  m.customProgramCacheKey = () => 'gt-roads';
+  m.customProgramCacheKey = () => 'gt-roads-3';
   return m;
 }

@@ -268,10 +268,11 @@ export function createUI(app, act) {
       $('walkHint').textContent = coarse ? 'Joystick to fly · drag to look · ▲▼ climb' : 'W A S D fly · Q / E down, up · drag to look · Shift faster';
       return;
     }
+    // a spot may word its own (cfg.walkHint: { touch, mouse })
     $('walkHint').textContent = coarse
-      ? 'Joystick to move · drag to look · tap Explore to leave'
+      ? (cfg.walkHint?.touch || 'Joystick to move · drag to look · tap Explore to leave')
       : locked ? 'W A S D move · Shift run · F torch · Esc releases the mouse'
-        : 'Click the view to look around · W A S D to move · V or Explore to leave';
+        : (cfg.walkHint?.mouse || 'Click the view to look around · W A S D to move · V or Explore to leave');
   }
   let hintT = 0;
   function flashHint() {

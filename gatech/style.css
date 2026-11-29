@@ -121,3 +121,36 @@ body.touring .fly-tip, body.walking .fly-tip, body.flying .fly-tip, body.clean .
 .photos img { display: block; width: 200px; height: 140px; object-fit: cover; border-radius: 8px; background: rgba(255,255,255,0.06); }
 .photos figcaption { font-size: 11px; line-height: 1.3; opacity: 0.7; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 560px) { .photos figure, .photos img { width: 160px; } .photos img { height: 112px; } }
+
+/* Buzz: drag him onto the campus for street view (bottom-right corner) */
+.buzz-btn { position: fixed; right: 16px; bottom: max(18px, env(safe-area-inset-bottom)); z-index: 22; width: 62px; height: 62px; border-radius: 50%;
+  border: 1px solid var(--line); background: var(--glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: 6px; cursor: grab; touch-action: none;
+  box-shadow: 0 6px 18px rgba(0,0,0,.35); transition: transform .15s ease, background .15s ease; }
+.buzz-btn svg { width: 100%; height: 100%; display: block; pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+.buzz-btn:hover { transform: translateY(-2px) scale(1.04); }
+.buzz-btn:active { cursor: grabbing; }
+.buzz-btn .buzz-label { position: absolute; right: 70px; top: 50%; transform: translateY(-50%); white-space: nowrap; font: 600 12px/1 system-ui, sans-serif; color: var(--text, #f3efe6);
+  background: var(--glass); border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.buzz-btn:hover .buzz-label { opacity: 1; }
+.buzz-btn .buzz-x { display: none; }
+.buzz-btn.exit { cursor: pointer; background: #b3a369; }
+.buzz-btn.exit .buzz-x { display: flex; position: absolute; right: -4px; top: -4px; width: 22px; height: 22px; border-radius: 50%; background: #1b1b1b; color: #fff;
+  align-items: center; justify-content: center; font: 700 15px/1 system-ui, sans-serif; border: 2px solid #b3a369; }
+.buzz-ghost { position: fixed; left: 0; top: 0; width: 52px; height: 52px; z-index: 40; pointer-events: none; filter: drop-shadow(0 8px 6px rgba(0,0,0,.45)); }
+.buzz-ghost svg { width: 100%; height: 100%; }
+.buzz-ghost.hidden { display: none; }
+body.buzz-dragging, body.buzz-dragging * { cursor: grabbing !important; }
+body.buzz-dragging #labels { opacity: .35; }
+@media (max-width: 860px) {
+  .buzz-btn { width: 52px; height: 52px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 132px); right: 10px; }
+  .buzz-btn .buzz-label { display: none; }
+}
+body.blueprint-on .buzz-btn { bottom: max(18px, env(safe-area-inset-bottom)); }
+
+/* street view: the little map, bottom-left */
+.mini-map { position: fixed; left: 16px; bottom: max(18px, env(safe-area-inset-bottom)); width: 180px; height: 180px; z-index: 21; border-radius: 50%;
+  box-shadow: 0 6px 18px rgba(0,0,0,.4); cursor: pointer; }
+.mini-map.hidden { display: none; }
+@media (max-width: 860px) { .mini-map { width: 120px; height: 120px; left: 10px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 132px); } }
+@media (pointer: coarse) { .mini-map { bottom: auto; top: calc(env(safe-area-inset-top) + 160px); } }
+body.street-view .crosshair { opacity: .5; }

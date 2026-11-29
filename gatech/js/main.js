@@ -9,7 +9,11 @@ import { SITE, HEIGHTMAP, YEAR1 } from './data/site.js';
 import { GROUPS, makePlaces, placeFor } from './data/places.js';
 import { Blueprint } from './blueprint.js';
 import { buildCatalog, inPolys, standing } from './catalog.js';
-import { Terrain } from './ground.js';
+import { Terrain, LAND } from './ground.js';
+import { Grass } from './grass.js';
+import { buildFurniture } from './furniture.js';
+import { StreetView } from './streetview.js';
+import { buildClouds } from './clouds.js';
 import { buildBuildings, buildSkirts, BUILD, obb } from './buildings.js';
 import { buildRoads } from './roads.js';
 import { buildCars, buildLamps } from './cars.js';
@@ -28,7 +32,7 @@ const CONFIG = {
   hour: 15.2,
   fogDensity: 0.00023,
   views: {
-    default: [[520, 470, 620], [-170, 0, -330]],
+    default: [[300, 300, 360], [-170, 0, -300]],
     hill: [[105, 48, 175], [0, 14, 4]],
     green: [[-70, 75, -30], [-250, 0, -260]],
     stadium: [[430, 95, 150], [180, 6, 5]],
@@ -43,6 +47,8 @@ const CONFIG = {
   places: [], groups: GROUPS,
   eras: { today: { short: 'Today', long: 'Today' }, built: { short: 'Today', long: 'Today' } },
   walkFallback: [-40, 60],
+  walkHint: { mouse: 'Drag to look round · click the ground to walk there · click a building for its story · W A S D to move · Esc for the map',
+    touch: 'Drag to look · tap the ground to walk there · joystick to move · Buzz to go back' },
   reserved: ['yearBar', 'viewChips'],
   welcome: false,
   toggles: { city: true },
@@ -115,6 +121,14 @@ class GaTech extends SpotApp {
     scene.add(this.cars);
     this.lampPosts = buildLamps({ osm, terrain, blocked: (x, z) => this.anyFootprint(x, z), nearYear });
     scene.add(this.lampPosts);
+    // benches, bins, bicycle racks, fountains where they are mapped
+    scene.add(buildFurniture({ osm, terrain, nearYear }));
+    // grass blades round the viewer at street level
+    this.grass = new Grass({ terrain, land: terrain.land1, walks: terrain.land3, landFrame: new THREE.Vector3(LAND.x0, LAND.z0, LAND.size), quality });
+    scene.add(this.grass.mesh);
+    // fair-weather clouds
+    this.clouds = buildClouds();
+    scene.add(this.clouds.mesh);
 
     // places
     const S = osm.scale;
@@ -142,6 +156,7 @@ class GaTech extends SpotApp {
     this.bindViews();
     this.bindPicking();
     this.bindAim();
+
     this.osm = osm;
     this.blueprint = new Blueprint(this);
     // leaving the plan for walking or flying
@@ -385,20 +400,24 @@ class GaTech extends SpotApp {
     }
   }
   setCityVisible(on) {
-    // off-campus buildings: pushed out of their years
-    const life = this.bmesh.geometry.attributes.aLife;
-    if (!this._lifeOrig) this._lifeOrig = life.array.slice();
-    const look = this.bmesh.geometry.attributes.aLook;
-    for (let i = 0; i < life.count; i++) {
-      const rec = this.records[look.array[i * 4 + 3]];
-      if (rec && !rec.campus) { life.array[i * 4] = on ? this._lifeOrig[i * 4] : 99990; }
-    }
-    life.needsUpdate = true;
+    // off-campus buildings: pushed out of their years (in the per-building texture)
+    const { recData, recTex } = this.bmesh.userData;
+    if (!this._builtOrig) this._builtOrig = this.records.map((r, i) => recData[i * 16]);
+    this.records.forEach((r, i) => {
+      const host = r.partOf ? this.records.find((q) => q.id === r.partOf) || r : r;
+      if (!host.campus) recData[i * 16] = on ? this._builtOrig[i] : 99990;
+    });
+    recTex.needsUpdate = true;
   }
 
   onFrame(dt) {
     this.time += dt;
     this.updateAim(dt);
+    this.grass?.update(this.camera, !this.blueprint?.active);
+    this.clouds?.update(dt, this.camera, this.sky.sunDir);
+    // Buzz and street view (once the walker exists)
+    if (!this.streetView && this.walk) this.streetView = new StreetView(this);
+    this.streetView?.update(dt);
     if (this.wantPlay && this.time > 1.0 && !this.tour.active) { this.wantPlay = false; this.clock.play(); }
     this.clock.update(dt);
     if (this.state.selected === null && BUILD.uSel.value !== -1) BUILD.uSel.value = -1;

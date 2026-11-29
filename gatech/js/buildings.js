@@ -1,8 +1,14 @@
-// Every building on one mesh, drawn by the clock: each vertex knows the
-// years its building stood (aLife), so moving the date only changes a
-// uniform. A building rises through the year before its completion (bare
-// frame and floor slabs, then the finished facade), glows briefly when new,
-// and sinks away in the months before it is demolished.
+// Every building on one mesh, drawn by the clock: each vertex knows its
+// building (aRec), whose years, base, style and colours are in a small
+// texture, so moving the date only changes a uniform. A building goes up
+// floor by floor through the year before its completion (bare frame and
+// floor slabs, then the finished facade), glows briefly when new, and comes
+// down floor by floor in the months before it is demolished.
+//
+// Memory: the mesh has ~4 million vertices, so a vertex carries only what
+// differs within a building (position, wall coordinates, ground, the top of
+// its part, a style override): 11 floats, built in typed arrays. (With 27
+// floats per vertex in plain arrays the build took ~1 GB and phones crashed.)
 //
 // Facades are drawn in the shader on plain extruded footprints, by style:
 // windows by storey and bay fitted to each wall, trim, plinth and parapet,
@@ -17,8 +23,17 @@ const KIND = { wall: 0, door: 0.25, flat: 1, pitched: 2, under: 3, green: 4, sol
 // ------------------------------------------------------------ geometry --
 class Buf {
   // ground(x, z): the ground under each vertex, for the facade (plinth, doors, lower floors)
-  constructor(ground = null) { this.pos = []; this.nrm = []; this.wall = []; this.life = []; this.look = []; this.gnd = []; this.tint = []; this.tintNow = [0, 0, 0, 0]; this.wc = []; this.wcNow = [0, 0, 0, 0]; this.ground = ground; }
-  get count() { return this.pos.length / 3; }
+  constructor(ground = null) {
+    this.cap = 1 << 18; this.n = 0;
+    this.pos = new Float32Array(this.cap * 3); this.wall = new Float32Array(this.cap * 4);
+    this.gnd = new Float32Array(this.cap); this.misc = new Float32Array(this.cap * 2);
+    this.ground = ground; this.look = null;
+  }
+  grow() {
+    const c = this.cap * 2, g = (a, k) => { const b = new Float32Array(c * k); b.set(a); return b; };
+    this.pos = g(this.pos, 3); this.wall = g(this.wall, 4); this.gnd = g(this.gnd, 1); this.misc = g(this.misc, 2); this.cap = c;
+  }
+  get count() { return this.n; }
 }
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -29,10 +44,15 @@ const norm = (v) => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / 
 function tri(B, a, b, c, wa, wb, wc, life, look, out) {
   let n = norm(cross(sub(b, a), sub(c, a)));
   if (out ? n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0 : n[1] < 0) { [b, c] = [c, b]; [wb, wc] = [wc, wb]; n = n.map((x) => -x); }
+  // (the style is the building's, except for its rooftop plant)
+  const over = look === B.look ? -1 : look[0];
   for (const [p, w] of [[a, wa], [b, wb], [c, wc]]) {
-    B.pos.push(p[0], p[1], p[2]); B.nrm.push(n[0], n[1], n[2]);
-    B.gnd.push(B.ground && w[3] < 0.5 ? B.ground(p[0], p[2]) : -1e4);
-    B.wall.push(w[0], w[1], w[2], w[3]); B.life.push(...life); B.look.push(...look); B.tint.push(...B.tintNow); B.wc.push(...B.wcNow);
+    if (B.n >= B.cap) B.grow();
+    const i = B.n++;
+    B.pos[i * 3] = p[0]; B.pos[i * 3 + 1] = p[1]; B.pos[i * 3 + 2] = p[2];
+    B.gnd[i] = B.ground && w[3] < 0.5 ? B.ground(p[0], p[2]) : -1e4;
+    B.wall[i * 4] = w[0]; B.wall[i * 4 + 1] = w[1]; B.wall[i * 4 + 2] = w[2]; B.wall[i * 4 + 3] = w[3];
+    B.misc[i * 2] = life[3]; B.misc[i * 2 + 1] = over;
   }
 }
 
@@ -202,11 +222,10 @@ function domeRoof(B, ring, y, rise, life, look) {
 }
 
 // one building record into the buffers
-function addRecord(B, r, idx, selIdx = idx, seedCx = r.cx) {
+function addRecord(B, r, idx, look) {
   const life = [r.undated ? -r.built : r.built, r.gone, r.base, r.base + r.h];
-  // a building's parts share its colouring (seed) and its highlight when selected
-  const seed = ((Math.sin(selIdx * 12.9898 + seedCx * 0.0137) * 43758.5453) % 1 + 1) % 1;
-  const look = [LOOKS.indexOf(r.look), seed, r.storey, selIdx];
+  const seed = look[1], selIdx = look[3];
+  B.look = look;
   // walls down to below the lowest ground under them
   const y0 = r.minH > 0 ? r.base + r.minH : Math.min(r.base, r.low ?? r.base) - 1.5;
   const y1 = r.base + r.h;
@@ -316,65 +335,105 @@ export function buildBuildings(records, terrain = null) {
   const B = new Buf(terrain ? (x, z) => terrain.heightAt(x, z) : null);
   const ranges = [];
   const idxOf = new Map(records.map((r, i) => [r.id, i]));
+  // each building's whole height (its parts included), for going up floor by floor together
+  const total = new Float32Array(records.length);
   records.forEach((r, i) => {
-    if (r.hidden) return;
-    const s = B.count;
+    const hi = r.partOf ? idxOf.get(r.partOf) ?? i : i;
+    total[hi] = Math.max(total[hi], r.h + (r.rise || 0), (r.minH || 0) + 0.5);
+  });
+  // per building: [built, gone, base, whole height] [style, seed, storey, highlight index] [roof colour] [wall colour]
+  const W = 1024, rows = Math.ceil((records.length * 4) / W);
+  const data = new Float32Array(W * rows * 4);
+  records.forEach((r, i) => {
+    const hi = r.partOf ? idxOf.get(r.partOf) ?? i : i;
+    // a building's parts share its colouring (seed) and its highlight when selected
+    const seed = ((Math.sin(hi * 12.9898 + records[hi].cx * 0.0137) * 43758.5453) % 1 + 1) % 1;
+    const look = [LOOKS.indexOf(r.look), seed, r.storey, hi];
+    const o = i * 16;
+    data.set([r.undated ? -r.built : r.built, r.gone, r.base, total[hi] || r.h], o);
+    data.set(look, o + 4);
     // the roof's colour on the county's latest aerial photograph, where measured
     const rc = r.roof === 'dome' && r.domeC ? r.domeC : r.roofC;
-    B.tintNow = rc ? [rc[0], rc[1], rc[2], 1] : [0, 0, 0, 0];
+    if (rc) data.set([rc[0], rc[1], rc[2], 1], o + 8);
     // the facade's material where a source describes it (w = 1), or the tint of its glass (w = 2)
-    B.wcNow = r.wallC ? [...r.wallC, 1] : r.glassC ? [...r.glassC, 2] : [0, 0, 0, 0];
-    const hi = r.partOf ? idxOf.get(r.partOf) ?? i : i;
-    addRecord(B, r, i, hi, records[hi].cx);
-    ranges.push({ start: s / 3, end: B.count / 3, rec: i });
+    if (r.wallC) data.set([...r.wallC, 1], o + 12); else if (r.glassC) data.set([...r.glassC, 2], o + 12);
+    if (r.hidden) return;
+    const s = B.count;
+    addRecord(B, r, i, look);
+    ranges.push({ start: s, end: B.count, rec: i });
   });
+  const n = B.count;
+  const recA = new Float32Array(n);
+  for (const rg of ranges) recA.fill(rg.rec, rg.start, rg.end);
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(B.pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(B.nrm, 3));
-  g.setAttribute('aWall', new THREE.Float32BufferAttribute(B.wall, 4));
-  g.setAttribute('aLife', new THREE.Float32BufferAttribute(B.life, 4));
-  g.setAttribute('aLook', new THREE.Float32BufferAttribute(B.look, 4));
-  g.setAttribute('aGround', new THREE.Float32BufferAttribute(B.gnd, 1));
-  g.setAttribute('aTint', new THREE.Float32BufferAttribute(B.tint, 4));
-  g.setAttribute('aWallC', new THREE.Float32BufferAttribute(B.wc, 4));
-  g.computeBoundingSphere();
+  g.setAttribute('position', new THREE.BufferAttribute(B.pos.subarray(0, n * 3), 3));
+  g.setAttribute('aWall', new THREE.BufferAttribute(B.wall.subarray(0, n * 4), 4));
+  g.setAttribute('aGround', new THREE.BufferAttribute(B.gnd.subarray(0, n), 1));
+  g.setAttribute('aMisc', new THREE.BufferAttribute(B.misc.subarray(0, n * 2), 2));
+  g.setAttribute('aRec', new THREE.BufferAttribute(recA, 1));
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 1e5);
+  // once on the graphics card, the browser need not keep its own copy (positions stay, for picking)
+  for (const k of ['aWall', 'aGround', 'aMisc', 'aRec']) freeAfterUpload(g.attributes[k]);
+  const tex = new THREE.DataTexture(data, W, rows, THREE.RGBAFormat, THREE.FloatType);
+  tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.needsUpdate = true;
+  REC.tRec.value = tex;
   const mat = buildingMaterial();
   const mesh = new THREE.Mesh(g, mat);
   mesh.castShadow = true; mesh.receiveShadow = true;
   mesh.customDepthMaterial = depthMaterial();
   mesh.frustumCulled = false;
   mesh.name = 'buildings';
+  mesh.userData.recData = data; mesh.userData.recTex = tex;
   // triangle -> record, for picking
-  const triRec = new Int32Array(B.count / 3);
-  for (const rg of ranges) triRec.fill(rg.rec, rg.start, rg.end);
+  const triRec = new Int32Array(n / 3);
+  for (const rg of ranges) triRec.fill(rg.rec, rg.start / 3, rg.end / 3);
   return { mesh, triRec };
+}
+
+// drop an attribute's array once it is uploaded (it is never read again on the CPU)
+// (give its geometry a bounding sphere first: the renderer asks for one when sorting)
+export function freeAfterUpload(attr, geo = null) {
+  if (geo && !geo.boundingSphere) geo.computeBoundingSphere();
+  if (attr) attr.onUpload(function () { this.array = null; });
 }
 
 // ------------------------------------------------------------ material --
 export const BUILD = { uYear: { value: 2026 }, uSel: { value: -1 }, uDim: { value: 0 }, uNight: { value: 0 } };
 
-// aLife.x < 0: no confirmed date, shown from |x| at once (no construction)
+// the per-building texture, and reading it in a vertex shader
+const REC = { tRec: { value: null } };
+const REC_GLSL = /* glsl */`
+  attribute float aRec; attribute vec2 aMisc;
+  uniform highp sampler2D tRec;
+  vec4 recT(int k) { int i = int(aRec + 0.5) * 4 + k; return texelFetch(tRec, ivec2(i % 1024, i / 1024), 0); }
+`;
+// L.x < 0: no confirmed date, shown from |x| at once (no construction). A building goes up
+// floor by floor in the year before it is finished (vLevel: the height reached) and comes down
+// floor by floor in the months before it is pulled down; out of its years it is out of sight.
 const GROW = /* glsl */`
-  float gb = abs(aLife.x), gd = aLife.x < 0.0 ? 0.0005 : 0.85;
+  vec4 L = recT(0), K = recT(1);
+  float gb = abs(L.x), gd = L.x < 0.0 ? 0.0005 : 0.85;
   float gk = clamp((uYear - (gb - gd)) / gd, 0.0, 1.0);
-  gk = min(gk, clamp((aLife.y - uYear) / 0.3, 0.0, 1.0));
+  float gs = clamp((L.y - uYear) / 0.35, 0.0, 1.0);
+  float vis = min(gk, gs);
   vK = gk;
-  if (gk <= 0.0) transformed.y = aLife.z - 60.0;
-  else transformed.y = aLife.z + (transformed.y - aLife.z) * gk;
+  float total = max(1.0, L.w), nF = max(1.0, ceil(total / max(2.8, K.z)));
+  vLevel = vis >= 0.999 ? 1e6 : L.z + ceil(vis * nF - 0.001) / nF * total + 0.05;
+  if (vis <= 0.0) transformed.y = L.z - 60.0;
 `;
 
 function depthMaterial() {
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uYear = BUILD.uYear;
+    Object.assign(sh.uniforms, REC, { uYear: BUILD.uYear });
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aLife; uniform float uYear; varying float vK;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + GROW);
+      .replace('#include <common>', '#include <common>\nuniform float uYear; varying float vK; varying float vLevel; varying float vWY;\n' + REC_GLSL)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + GROW + '\n vWY = (modelMatrix * vec4(transformed, 1.0)).y;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vK;')
-      .replace('void main() {', 'void main() {\n if (vK <= 0.0) discard;');
+      .replace('#include <common>', '#include <common>\nvarying float vK; varying float vLevel; varying float vWY;')
+      .replace('void main() {', 'void main() {\n if (vK <= 0.0 || vWY > vLevel) discard;');
   };
-  m.customProgramCacheKey = () => 'gt-bld-depth';
+  m.customProgramCacheKey = () => 'gt-bld-depth-2';
   return m;
 }
 
@@ -412,27 +471,33 @@ const STYLE = /* glsl */`
 `;
 
 function buildingMaterial() {
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0.0 });
+  // flat faces: normals from the screen derivatives (no normal attribute); both sides drawn, so
+  // a building going up shows its floor slab where it is cut off (the inside of its walls)
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0.0, flatShading: true, side: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, BUILD, { tBrick: { value: TEX.gtbrick || TEX.brick }, uNoise: { value: TEX.noise } });
+    Object.assign(sh.uniforms, BUILD, REC, { tBrick: { value: TEX.gtbrick || TEX.brick }, uNoise: { value: TEX.noise } });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
-        attribute vec4 aWall; attribute vec4 aLife; attribute vec4 aLook; attribute float aGround; attribute vec4 aTint; attribute vec4 aWallC;
+        attribute vec4 aWall; attribute float aGround;
         uniform float uYear;
-        varying vec4 vWall; varying vec4 vLook; varying float vK; varying float vNew; varying float vH; varying vec3 vWPos; varying vec3 vWNrm; varying float vGround; varying vec4 vTint; varying vec4 vWallC;`)
+        ${REC_GLSL}
+        varying vec4 vWall; varying vec4 vLook; varying float vK; varying float vNew; varying float vH; varying vec3 vWPos; varying float vGround; varying vec4 vTint; varying vec4 vWallC; varying float vLevel;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         ${GROW}
-        vWall = aWall; vLook = aLook; vH = aLife.w - aLife.z; vGround = aGround; vTint = aTint; vWallC = aWallC;
-        vNew = aLife.x < 0.0 ? 0.0 : (1.0 - clamp((uYear - aLife.x) / 1.0, 0.0, 1.0)) * step(0.999, gk);
-        vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vWNrm = normalize(mat3(modelMatrix) * objectNormal);`);
+        bool plant = aMisc.y >= 0.0;
+        vWall = aWall; vLook = vec4(plant ? aMisc.y : K.x, K.y, plant ? 3.0 : K.z, K.w);
+        vH = aMisc.x - L.z; vGround = aGround;
+        vTint = plant ? vec4(0.0) : recT(2); vWallC = plant ? vec4(0.0) : recT(3);
+        vNew = L.x < 0.0 ? 0.0 : (1.0 - clamp((uYear - L.x) / 1.0, 0.0, 1.0)) * step(0.999, gk);
+        vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform sampler2D tBrick, uNoise; uniform float uSel, uYear, uDim, uNight;
-        varying vec4 vWall; varying vec4 vLook; varying float vK; varying float vNew; varying float vH; varying vec3 vWPos; varying vec3 vWNrm; varying float vGround; varying vec4 vTint; varying vec4 vWallC;
+        varying vec4 vWall; varying vec4 vLook; varying float vK; varying float vNew; varying float vH; varying vec3 vWPos; varying float vGround; varying vec4 vTint; varying vec4 vWallC; varying float vLevel;
         float gGlass = 0.0; float gRough = 0.86; vec3 gEmis = vec3(0.0);
         ${FRAG}
         ${STYLE}`)
-      .replace('void main() {', 'void main() {\n  if (vK <= 0.0) discard;')
+      .replace('void main() {', 'void main() {\n  if (vK <= 0.0 || vWPos.y > vLevel) discard;')
       .replace('#include <map_fragment>', `#include <map_fragment>
         {
           int st = int(vLook.x + 0.5);
@@ -506,7 +571,8 @@ function buildingMaterial() {
             // high and 4.5 m deep (7 m behind curtain walls), seen in perspective through the pane
             vec3 room = vec3(0.0);
             if (fade < 0.99 && st != 7 && st != 9) {
-              vec3 Nw = normalize(vWNrm);
+              vec3 Nw = normalize(cross(dFdx(vWPos), dFdy(vWPos)));
+              if (dot(Nw, cameraPosition - vWPos) < 0.0) Nw = -Nw;
               vec3 Th = normalize(vec3(-Nw.z, 0.0, Nw.x) + vec3(1e-5));
               float sg = dot(Th, dFdx(vWPos)) * dFdx(x) + dot(Th, dFdy(vWPos)) * dFdy(x);
               vec3 T = sg < 0.0 ? -Th : Th;
@@ -639,8 +705,12 @@ function buildingMaterial() {
           if (abs(vLook.w - uSel) < 0.5) { col = mix(col, vec3(1.0, 0.85, 0.5), 0.1); gEmis += vec3(0.2, 0.13, 0.04); }
           gEmis += vec3(1.0, 0.7, 0.35) * vNew * 0.14;
           col = mix(col, vec3(dot(col, vec3(0.33))), uDim);
+          // a building going up, seen over its top: the floor slab where the work has reached
+          if (!gl_FrontFacing) { col = vec3(0.36, 0.35, 0.33) * mix(0.9, 1.05, texture2D(uNoise, vWPos.xz / 7.0).r); gGlass = 0.0; gEmis = vec3(0.0); }
           diffuseColor.rgb = col;
         }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        if (!gl_FrontFacing) normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(gRough, 0.05, gGlass);`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
@@ -648,7 +718,7 @@ function buildingMaterial() {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += gEmis;`);
   };
-  m.customProgramCacheKey = () => 'gt-buildings-4';
+  m.customProgramCacheKey = () => 'gt-buildings-5';
   return m;
 }
 

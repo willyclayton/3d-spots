@@ -45,6 +45,16 @@ ROAD = {   # class: drawn width (m)
 }
 
 
+# surfaces, simplified
+SURF = {"concrete": "concrete", "concrete:plates": "concrete", "paved": "concrete", "paving_stones": "pavers", "sett": "pavers",
+        "bricks": "brick", "brick": "brick", "cobblestone": "pavers", "asphalt": "asphalt", "gravel": "gravel", "fine_gravel": "gravel",
+        "compacted": "gravel", "pebblestone": "gravel", "ground": "dirt", "dirt": "dirt", "earth": "dirt", "unpaved": "dirt",
+        "grass": "grass", "wood": "wood", "metal": "metal", "rubber": "rubber"}
+FURN = {("amenity", "bench"): "bench", ("amenity", "waste_basket"): "bin", ("amenity", "recycling"): "bin",
+        ("amenity", "bicycle_parking"): "bike", ("highway", "street_lamp"): "lamp", ("amenity", "fountain"): "fountain",
+        ("amenity", "drinking_water"): "water", ("man_made", "flagpole"): "flag", ("tourism", "artwork"): "art"}
+
+
 def fetch(S, cache):
     os.makedirs(cache, exist_ok=True)
     W, Sx, E, N = S["bbox"]
@@ -235,6 +245,9 @@ def main():
                 if t.get("name"): r["name"] = t["name"]
                 if t.get("lanes"): r["lanes"] = num(t["lanes"])
                 if t.get("footway") in ("sidewalk", "crossing"): r["fw"] = t["footway"]
+                # what the walk is made of (concrete, brick pavers, asphalt, gravel, bare ground)
+                if t.get("surface"): r["s"] = SURF.get(t["surface"], "")
+                if t.get("width"): r["w"] = num(t["width"])
                 roads.append(r)
             continue
         if t.get("railway") in ("rail", "abandoned", "disused") and not closed:
@@ -269,11 +282,17 @@ def main():
             for p in polys_of(kind, i):
                 a = {"c": c, "p": p}
                 if t.get("name"): a["name"] = t["name"]
+                if t.get("surface") and SURF.get(t["surface"]): a["s"] = SURF[t["surface"]]
                 areas.append(a)
 
+    furn = []
     for i, (la, lo, t) in nodes.items():
         if t.get("natural") == "tree":
             trees.append(xy(i))
+        # street furniture where it is mapped: benches, bins, bicycle racks, lamps, fountains,
+        # drinking fountains, flagpoles, artworks
+        k = FURN.get(("amenity", t.get("amenity"))) or FURN.get(("highway", t.get("highway"))) or FURN.get(("man_made", t.get("man_made"))) or FURN.get(("tourism", t.get("tourism")))
+        if k: furn.append(xy(i) + [k])
 
     seen = first_seen([b["id"] for b in buildings + parts], cache)
     for b in buildings + parts:
@@ -292,7 +311,7 @@ def main():
     out = {
         "attribution": "© OpenStreetMap contributors (ODbL)",
         "origin": [lat0, lon0], "scale": 10,
-        "buildings": buildings, "parts": parts, "roads": roads, "areas": areas, "trees": trees,
+        "buildings": buildings, "parts": parts, "roads": roads, "areas": areas, "trees": trees, "furn": furn,
     }
     dst = os.path.join(os.path.dirname(__file__), "..", name, "data", "osm.json")
     os.makedirs(os.path.dirname(dst), exist_ok=True)

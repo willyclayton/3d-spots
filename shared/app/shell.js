@@ -95,7 +95,7 @@ export class SpotApp {
     controls.screenSpacePanning = false;
 
     const { lat, lon, utcOffset, timeZone } = cfg.site;
-    this.sky = new SkySystem(renderer, scene, { lat, lon, utcOffset, timeZone, shadowSize: quality === 'low' ? 2048 : 4096 });
+    this.sky = new SkySystem(renderer, scene, { lat, lon, utcOffset, timeZone, shadowSize: quality === 'high' ? 4096 : 2048 });
     if (cfg.fogDensity) this.sky.fog.density = cfg.fogDensity;
 
     this.state = {

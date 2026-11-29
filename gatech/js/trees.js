@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../../shared/engine/util.js';
+import { TEX } from '../../shared/engine/materials.js';
 import { BUILD } from './buildings.js';
 import { inRing } from './catalog.js';
 import { inCore } from './ground.js';
@@ -20,7 +21,10 @@ import { inCore } from './ground.js';
 function treeGeometry({ trunkH, trunkR, crown, cards, cardSize, branches, seed, flat = 1 }) {
   const rnd = mulberry32(seed);
   const bark = [];
-  const t = new THREE.CylinderGeometry(trunkR * 0.55, trunkR, trunkH, 6, 1, true); t.translate(0, trunkH / 2, 0);
+  // the trunk: tapering, flared at the root
+  const t = new THREE.CylinderGeometry(trunkR * 0.55, trunkR, trunkH, 7, 2, true); t.translate(0, trunkH / 2, 0);
+  const tp = t.attributes.position;
+  for (let i = 0; i < tp.count; i++) { const y = tp.getY(i); if (y < 0.6) { const f = 1 + (0.6 - y) * 0.55; tp.setX(i, tp.getX(i) * f); tp.setZ(i, tp.getZ(i) * f); } }
   bark.push(t);
   for (let i = 0; i < branches; i++) {
     const a = (i / branches) * Math.PI * 2 + rnd() * 0.8, tilt = 0.6 + rnd() * 0.4, L = crown.r * (0.6 + rnd() * 0.4);
@@ -63,7 +67,7 @@ function treeGeometry({ trunkH, trunkR, crown, cards, cardSize, branches, seed, 
 }
 
 const SPECIES = {
-  oak: { trunkH: 5.5, trunkR: 0.42, crown: { y: 9.5, r: 5.2, h: 4.4 }, cards: 64, cardSize: 3.3, branches: 3, flat: 0.75, tint: [0.22, 0.32, 0.62] },
+  oak: { trunkH: 5.5, trunkR: 0.32, crown: { y: 9.5, r: 5.2, h: 4.4 }, cards: 64, cardSize: 3.3, branches: 3, flat: 0.75, tint: [0.22, 0.32, 0.62] },
   pine: { trunkH: 13, trunkR: 0.3, crown: { y: 15.5, r: 3.0, h: 3.8 }, cards: 48, cardSize: 2.6, branches: 4, flat: 0.6, tint: [0.25, 0.4, 0.42] },
   small: { trunkH: 2.8, trunkR: 0.16, crown: { y: 5.0, r: 2.6, h: 2.0 }, cards: 30, cardSize: 2.0, branches: 3, flat: 0.8, tint: [0.2, 0.38, 0.6] },
 };
@@ -137,13 +141,22 @@ export function buildTrees({ osm, terrain, blocked, quality, leafTex, canopy = n
     m.onBeforeCompile = (sh) => {
       sh.uniforms.uYear = BUILD.uYear;
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float aYear; uniform float uYear;')
-        .replace('#include <color_vertex>', bark ? '#include <color_vertex>\n  vColor = vec3(1.0);' : '#include <color_vertex>')
+        .replace('#include <common>', '#include <common>\nattribute float aYear; uniform float uYear;' + (bark ? ' varying vec2 vBark; attribute vec2 aBuv;' : ''))
+        .replace('#include <color_vertex>', bark ? '#include <color_vertex>\n  vColor = vec3(1.0); vBark = aBuv;' : '#include <color_vertex>')
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           float tk = clamp((uYear - aYear) / 15.0, 0.0, 1.0);
           transformed *= tk < 0.01 ? 0.0 : 0.35 + 0.65 * tk;`);
+      // bark: grey-brown, furrowed up the trunk
+      if (bark) {
+      sh.uniforms.uNoiseB = { value: TEX.noise };
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vBark; uniform sampler2D uNoiseB;')
+        .replace('#include <map_fragment>', `#include <map_fragment>
+          { vec4 nb = texture2D(uNoiseB, vec2(vBark.x * 3.0, vBark.y * 0.35)); vec4 nf = texture2D(uNoiseB, vec2(vBark.x * 9.0, vBark.y * 1.2) + 0.3);
+            float furrow = smoothstep(0.35, 0.65, nf.r);
+            diffuseColor.rgb = mix(vec3(0.11, 0.095, 0.08), vec3(0.25, 0.22, 0.19), furrow) * mix(0.8, 1.15, nb.g); }`);
+      }
     };
-    m.customProgramCacheKey = () => 'gt-tree2-' + (m.isMeshDepthMaterial ? 'd' : m.map ? 'leaf' : 'bark');
+    m.customProgramCacheKey = () => 'gt-tree3-' + (m.isMeshDepthMaterial ? 'd' : m.map ? 'leaf' : 'bark');
   };
   patch(leafMat); patch(barkMat, true);
   const meshes = [];
@@ -157,6 +170,7 @@ export function buildTrees({ osm, terrain, blocked, quality, leafTex, canopy = n
     if (!list.length) continue;
     const spec = SPECIES[name];
     const geo = treeGeometry({ ...spec, cards: Math.round(spec.cards * (lowQ ? 0.45 : medQ ? 0.72 : 1)), cardSize: spec.cardSize * (lowQ ? 1.35 : medQ ? 1.12 : 1), seed: name.length * 97 });
+    geo.setAttribute('aBuv', geo.attributes.uv);
     const im = new THREE.InstancedMesh(geo, [barkMat, leafMat], list.length);
     const year = new Float32Array(list.length);
     list.forEach(([x, z, k, , mh, mv], i) => {

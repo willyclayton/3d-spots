@@ -1,0 +1,1527 @@
+# Campus guidebook: rebuilding a campus through time
+
+How to build an explorable 3D model of a university campus in any year, the way
+**Georgia Tech, year by year** (`gatech/`) was built, for another campus and another range of
+years, end to end and much faster.
+
+- This guide is the how-to. [campus-history-playbook.md](campus-history-playbook.md) is the
+  raw log of lessons it was written from; every lesson there is here too, in the step where it
+  applies.
+- Commands, file names, thresholds and numbers are taken from the code as of commit `215a99e`
+  (29 November 2026) and the working tree beside it. Georgia Tech numbers are given as worked
+  examples, so you know what a good result looks like.
+- Section numbers and headings are meant to stay stable: add new material as new subsections
+  (4.12, 4.13, ...) rather than renumbering.
+
+Contents
+
+1. [What you are building, and the one rule](#1-what-you-are-building-and-the-one-rule)
+2. [Architecture on one page](#2-architecture-on-one-page)
+3. [Setup](#3-setup)
+4. [The pipeline for a new campus, step by step](#4-the-pipeline-for-a-new-campus-step-by-step)
+5. [Rendering realism](#5-rendering-realism)
+6. [Navigation and UX](#6-navigation-and-ux)
+7. [Testing](#7-testing)
+8. [Performance and memory on phones](#8-performance-and-memory-on-phones)
+9. [Verification](#9-verification)
+10. [Checklist and pitfalls](#10-checklist-and-pitfalls)
+11. [Open items and changelog](#11-open-items-and-changelog)
+
+---
+
+## 1. What you are building, and the one rule
+
+### 1.1 The product
+
+A static web page (plain ES modules, three.js r170 vendored in `vendor/three`, no build step)
+that shows the campus and the city round it in any year between the founding and today:
+
+- every building footprint in the map data, drawn on one mesh, standing only in the years it
+  stood, rising in the year before it was finished and sinking before it was pulled down;
+- the lost buildings, in the outlines the old maps give where they show them;
+- streets, walks, lawns, car parks, trees, street furniture and parked cars that change with
+  the years;
+- a year clock (slider, play, milestones), a guided tour, one-tap views, a 2D blueprint plan,
+  street view at eye level, and a card for every building saying when it was built **and how
+  we know**.
+
+### 1.2 The one rule: never show a guessed date
+
+The first version filled every gap with an estimate ("built about 1960") and showed it on the
+card. Readers who knew the campus spotted the wrong ones at once (a sorority house "about 1960"
+for a chapter founded in 2008; a student tower "about 2008" that opened in 2018), and after that
+they trusted nothing on the map. So:
+
+1. **A building gets a year only from a source, and the source is recorded.** In `history.js`
+   it is the `src:` field; on the card it is "Date from". `history.js` says it at the top:
+   "Never put a guessed year here: a wrong date on the map reads as a fact."
+2. **A date less exact than a year is said in words** (`yt: 'the 1970s'`, `yt: 'begun 1935'`,
+   `yt: 'after 1985'`) and placed in the middle of the range.
+3. **An undated building appears only from the first source that shows it standing**, and the
+   card says which. That is a fact ("it stood by then"), not a guess at when it was built. The
+   evidence, earliest wins (`catalog.js`, `push()`):
+   - the USGS historical topographic maps ("standing by 1954", or "between 1954 and 1968" when
+     the earlier edition clearly leaves it out);
+   - the county's aerial photographs ("standing by 2000 (aerial photograph)");
+   - a record that it stood by a year (`by:` in `history.js`, e.g. renovation drawings dated
+     1992 in the archives);
+   - OpenStreetMap's first mapping of it (version 1 of the way: "standing by 2014");
+   - otherwise it shows only today ("not confirmed").
+4. **Things whose dates are not recorded at all** (walks, car parks, street furniture, lamps,
+   parked cars) get no dates of their own: they appear with the dated buildings near them
+   (`nearYear()` in `main.js`).
+5. **Descriptions carry no flourishes that are not in a source** ("one of the first in the
+   South", "its bells ring the hours"). If a fact is from memory and you cannot find it, leave
+   it out.
+6. **Visual facts need sources too.** Tech Tower's TECH signs run *across* each face, not
+   stacked; the Kessler Campanile is a spiralling obelisk of 244 plates, not a blade. Search for
+   a description of how a landmark looks before modelling it, and say in the code where it came
+   from.
+
+The clock follows the rule as well: the "what went up this year" list in `clock.js` counts only
+campus buildings with sourced years ("estimates are not news").
+
+### 1.3 How the card says it
+
+`yearText()` and `placeFor()` in `gatech/js/data/places.js` turn a record into words. Keep these
+forms for a new campus:
+
+| Evidence | "Built" fact on the card |
+|---|---|
+| sourced year | `1931`, or the `yt` words (`the mid-1930s`) |
+| USGS map, earlier edition clear | `not recorded; between 1954 and 1968 (USGS maps)` |
+| USGS map only | `not recorded; standing by 1954 (USGS map)` |
+| aerial photograph | `not recorded; standing by 2000 (aerial photograph)` |
+| OSM first mapping, or a record | `not recorded; standing by 2014` |
+| nothing | `not confirmed` (shown only today) |
+| a whole neighbourhood with a known history but no house dates (Home Park) | `not recorded (Home Park was built up from 1901; shown from 1925)` |
+
+The aerial wording is deliberately "on the county's photograph of 2000", never "built between":
+see 4.7.2 for why.
+
+### 1.4 Check each era against what people remember
+
+Someone who knew the campus in 1920, 1959 or 1984 will judge those years first. What they
+noticed at Georgia Tech, and what fixed it:
+
+- **Surroundings matter as much as the campus.** In 1959 a working-class neighbourhood stood
+  west of Hemphill Avenue; Georgia Tech's urban renewal projects (R-85, R-111, 1960s) cleared it
+  for West Campus. Home Park, north of Tenth Street, was built up from 1901 for the Atlantic
+  Steel workers. Showing those (schematically, labelled) made 1959 recognisable; an empty green
+  field round the campus did not. Search for "<campus> urban renewal" and the history of each
+  neighbourhood round the campus.
+- **The edge of the map counts as a missing building.** "I still see missing buildings" turned
+  out to be the edge: the first map was the campus plus a street or two (2.3 × 1.8 km), and from
+  any height Midtown's towers, Downtown and Atlantic Station were empty hills. Map the whole
+  terrain square and thin the street life outside the campus to keep it fast (5.10).
+- **Mixed-up identities.** The 1911 YMCA is today's Alumni/Faculty House, not the Bradley
+  Building (1951). Match old names to today's buildings through the preservation plan, not by
+  guess.
+- **Conflicting dates.** The Coon Building is 1912 in one source and 1920 in the preservation
+  plan: prefer the plan and note the conflict.
+- **Modern streets and walks in old years** give it away at once: walks, service roads and
+  West Campus's streets come with the buildings they serve.
+- **Fraternity and sorority houses** ("frat houses on Fowler before 2003"). The chapters own
+  them, so the university's lists leave them out, and the USGS maps leave out houses even beside
+  the campus (the 1929 Chi Phi house is missing from the 1954 map). What worked: the National
+  Register nomination of any listed house (it describes its neighbours too: "the Phi Delta Theta
+  house to its north, built in the 1940s"), chapter and housing-corporation histories,
+  architects' and builders' portfolios, the local Jewish paper for AEPi, the archives' finding
+  aids ("house renovation drawings, 1992" = it stood by 1992). Search by street address. Many
+  chapters rebuilt before 1996, so record "a chapter house here since 1956" when the source
+  does not say the present building is that one.
+- **Imported campus data is evidence too.** Georgia Tech's own building outlines were imported
+  into OSM in 2009 with only `gatech:*` tags (no `building=*`), so the first-mapped check skipped
+  them and 137 buildings showed only today. Count such imports (4.2).
+- What the map still cannot show: buildings that stood and are gone with no record of where
+  (WWI barracks, shacks), the houses east and south of campus in the early years, and the older,
+  smaller shapes of buildings later enlarged (footprints are today's).
+
+---
+
+## 2. Architecture on one page
+
+### 2.1 Files
+
+```
+<site>/index.html             the page (markup the shared UI expects; import map to ../vendor/three)
+<site>/style.css, thumb.jpg
+<site>/textures/              procedural textures (tools/gen_textures.py <site>)
+<site>/data/                  generated data, loaded by main.js
+  osm.json                    footprints, parts, roads, areas, trees, furniture   (gen_osm.py)
+  terrain.png                 elevation, 16 bits in R and G                      (gen_terrain.py)
+  topo.json                   USGS maps: first edition showing each building, lost outlines (gen_topo.py)
+  aerial.json                 first aerial photograph showing each building; extra outlines (gen_aerial.py decide)
+  atlsurvey.json              city historic survey dates                         (gen_atlsurvey.py)
+  wiki.json                   Wikipedia infobox years                            (gen_wiki.py)
+  lidar.json                  measured roofs, plant, the stadium bowl            (gen_lidar.py zones, stadium)
+  canopy.json                 measured trees                                     (gen_lidar.py trees)
+  roofs.json                  roof colours from the latest orthophoto            (gen_aerial.py roofs)
+  photos.json                 card photographs with credits                      (gen_photos.py)
+<site>/js/data/
+  site.js                     frame, heightmap, year range, school name, milestones
+  history.js                  sourced years by building number / name; LOST; neighbourhoods; STADIUM
+  gtplan.js                   preservation-plan catalogue (generated by gen_gtplan.py; do not edit)
+  towers.js                   towers described by sources (material, crown, year)
+  places.js                   stories, groups, card text (yearText, placeFor)
+<site>/js/
+  main.js                     SpotApp subclass: loads data, builds the scene, picking, walking, views
+  catalog.js                  osm.json + history + evidence -> dated building records
+  buildings.js                all buildings on one mesh, drawn by the clock; facades in the shader
+  ground.js                   terrain, painted land cover, platforms (addFlat)
+  roads.js                    streets, walks, steps, crosswalks as geometry
+  trees.js, grass.js          lidar trees with leaf cards and bark; grass blades near the camera
+  cars.js, furniture.js       period cars and lamps; benches, bins, racks, fountains, flagpoles
+  landmarks.js                the stadium stand by stand, signs, domes, crowns
+  clouds.js                   a cumulus layer
+  clock.js, tour.js           the year clock and dock; the guided tour
+  blueprint.js, streetview.js the 2D plan; street view with the mascot and the mini map
+shared/app/shell.js           SpotApp: renderer, camera, Explore / Fly / Walk, flights, places, labels, loop
+shared/app/ui.js, tour.js     toolbar, cards, settings, walk hints; the tour engine
+shared/engine/                sky, atmosphere, labels, walk (WalkController), walkworld, fly, heightfield
+tools/                        the generators (Python) and dump_catalog.mjs
+```
+
+### 2.2 The frame
+
+- World axes: **x = east, y = up, z = south**, in metres. Origin at the campus's oldest building
+  (Georgia Tech: Tech Tower, 33.77263 N, 84.39477 W). `y = 0` is `SITE.baseASL` metres above sea
+  level (298 m, the ground at Tech Tower).
+- Every tool converts lon/lat the same way: `x = (lon - lon0) * 111319.5 * cos(lat0)`,
+  `z = -(lat - lat0) * 110857.0`. All data files share this frame, so pixels, outlines and lidar
+  cells line up without reprojection in the browser.
+- Units in the files: `osm.json` coordinates are decimetres stored as integers (`scale: 10`);
+  `lidar.json` heights and rings are decimetres; `canopy.json` is half metres (`unit: 0.5`).
+
+### 2.3 The catalog
+
+`buildCatalog(osm, terrain, topo, more)` in `catalog.js` makes one record per footprint or part:
+
+```
+{ id, name, num, campus, built, gone, undated, seenBy, seenHow, mapBy, mapAfter, yt, src,
+  polys, h, minH, levels, storey, look, roof, base, low, cx, cz, area, note, arch, ... }
+```
+
+- Where a year comes from, in the code's order: `BY_ID` (by OSM id) / `TOWERS` (only when it
+  gives `y`) / `BY_NAME` / `BY_NUM` in `history.js`, with the preservation plan (`PLAN`, by
+  building number) overriding the table's year; then OSM's own date tags; then Wikipedia; then
+  the city survey. No year: `undated`, and `built` becomes the earliest evidence (1.2, rule 3) or
+  `TODAY`.
+- `gone` defaults to `FOREVER` (99999). Lost buildings, map-only lost shapes, schematic
+  neighbourhoods and aerial-only demolitions are added as records of their own (4.8).
+- A building whose OSM `building:part`s cover at least 60% of its outline is drawn by its parts
+  and its outline is hidden. Where lidar measured the building, the measured roofs replace the
+  hand-mapped parts unless `history.js` gives a height or keeps the parts (`parts: true`).
+- `groundOf()` samples the terrain every 3 m along the walls: `base = max(lowest, highest - 0.6)`
+  and `low = lowest` (5.3).
+- `applyLidar()` then applies the measured roofs (4.5.6).
+- `tools/dump_catalog.mjs <site>` prints the records as JSON with **source dates only** (no map
+  evidence), for the tools that check evidence against sources (`gen_topo.py`, `gen_aerial.py`).
+
+### 2.4 The building renderer
+
+`buildBuildings(records, terrain)` in `buildings.js` extrudes every record into **one mesh**.
+Each vertex carries:
+
+| Attribute | Floats | What |
+|---|---|---|
+| `position`, `normal` | 3 + 3 | |
+| `aWall` | 4 | position along the wall's run, height above the base, the run's length, kind (wall, door, flat, pitched, under, green, solar) |
+| `aLife` | 4 | `built` (negative when undated), `gone`, base, top |
+| `aLook` | 4 | style index, seed, storey height, record index (for highlighting) |
+| `aGround` | 1 | ground height under the vertex (plinth, doors, lower floors) |
+| `aTint` | 4 | roof colour from the photograph (w = 1 when known) |
+| `aWallC` | 4 | facade colour from a source (w = 1) or glass tint (w = 2) |
+
+The year is one uniform, `BUILD.uYear`. Changing the year changes the uniform; nothing is
+rebuilt. The vertex shader (`GROW`) computes, per vertex:
+
+- `gk = clamp((uYear - (built - 0.85)) / 0.85)`: the building rises through the 0.85 years
+  before completion (bare frame and floor slabs, then the facade);
+- undated buildings (negative `built`) use 0.0005 instead of 0.85: they appear at once, with no
+  construction phase;
+- `min(gk, (gone - uYear) / 0.3)`: it sinks away in the 0.3 years before demolition;
+- a glow for the first year after completion.
+
+Picking uses `triRec` (triangle index to record index) and checks `standing(r, year)`.
+`BUILD` also holds `uSel` (selected record), `uDim` and `uNight` (lit windows at dusk).
+
+### 2.5 Everything else on the clock
+
+All of these read `BUILD.uYear` in their own shaders:
+
+- **Ground** (`ground.js`): the heightmap under three painted land-cover canvases (road / lawn /
+  paving; water / track / freeway; lot paving year and walks). Streets are dirt before about
+  1925, car parks are yards until they are paved (with the first dated building within 60 m, not
+  before 1945), the freeway's footprint is red clay before 1951.
+- **Roads** (`roads.js`): ribbons with the year in `aYr` from `nearYear()`; paint after 1950.
+- **Trees** (`trees.js`): each tree has a year spread between 1885 and 1960 (not a record, and
+  never shown on a card) and grows for 15 years.
+- **Cars, lamps, furniture**: appear with `nearYear()`; furniture never before 1925.
+- **Landmarks** (`landmarks.js`): a list of timed objects (`add(obj, from, to)`), updated from
+  `onYear()`.
+- **Grass blades**: only from 1925.
+
+### 2.6 The shared app shell
+
+`shared/app/shell.js` (`SpotApp`) owns the renderer, camera, OrbitControls, the three ways to
+move (Explore = orbit, Fly, Walk), camera flights, places and labels, the frame loop and the
+test hooks (`window.__app`, `__ready`, `__stillDone`, `__error`). A spot subclasses it, passes a
+config (`id`, `site`, `bounds`, `fly`, `views`, `hour`, `fogDensity`, `walkFallback`, `walkHint`,
+`reserved`, `welcome`, `toggles`, ...: the full list is the comment at the top of `shell.js`),
+builds its scene in `build(progress)` and fills in the hooks it needs (`configureWorld`,
+`keepOutOfStone`, `solidAt`, `labelVisible`, `onFrame`, `tourStops`, ...).
+
+### 2.7 How the year slider works
+
+`YearClock` in `clock.js`:
+
+- `set(year)` writes `BUILD.uYear.value` and calls `onYear(year)` (landmarks, blueprint);
+  years are fractional, so a building can be half built.
+- Play runs at 2.2 years per second (3×: 7, ⅓×: 0.7); `animateTo(year, secs)` is what the tour
+  uses; `step(±1)` for [ and ]; P or Space toggles play (Space not while walking or flying).
+- The dock shows the school's name for the year (`schoolName()` in `site.js`), the milestones
+  (`MILESTONES`), the number of campus buildings standing, and what went up or came down.
+- The range is `YEAR0`..`YEAR1` in `site.js` (1885..2026). `TODAY` in `catalog.js` (2026) is the
+  year undated buildings appear: keep both current.
+- Off-campus buildings can be hidden ("Show the city round the campus"): `setCityVisible()`
+  pushes their `aLife.x` to 99990 in the buffer, again without a rebuild.
+
+### 2.8 The load sequence (`main.js`, `build()`)
+
+Textures; `osm.json` (required) and the optional data files (`topo`, `atlsurvey`, `aerial`,
+`lidar`, `roofs`, `wiki`, `photos`, `canopy`: a missing one is `null`, not an error); terrain;
+`terrain.addFlat()` for the stadium **before anything is placed**; `buildCatalog`; the spatial
+index (30 m cells) behind `recordsAt()`, `standingAt()` and `nearYear()`; ground painting and
+mesh; buildings and contact skirts; roads; landmarks; trees, cars, lamps, furniture, grass,
+clouds; places; the clock; views, picking and aim; the blueprint.
+
+---
+
+## 3. Setup
+
+### 3.1 Python
+
+The build machine used Python 3.13 with a virtual environment that sees the system packages
+(numpy and pillow were system-wide):
+
+```
+python3 -m venv --system-site-packages <venv>
+<venv>/bin/pip install numpy scipy opencv-python-headless shapely pyproj pillow pyarrow "laspy[lazrs]"
+```
+
+Versions that worked: numpy 2.5.3, pillow 13.0.0, scipy 1.18.1, opencv-python-headless
+5.1.0.95, shapely 2.2.0, pyproj 3.8.0, pyarrow 26.0.1, laspy 2.7.0, lazrs 0.8.2. (DuckDB was
+tried for Overture and dropped: its extension server was blocked.)
+
+| Tool | Needs |
+|---|---|
+| `gen_osm.py`, `gen_wiki.py`, `gen_photos.py`, `gen_atlsurvey.py` | standard library + `curl` |
+| `gen_terrain.py`, `gen_textures.py` | numpy, pillow |
+| `gen_overture.py` | pyarrow, shapely |
+| `gen_topo.py` | numpy, pillow, pyproj, opencv |
+| `gen_aerial.py` | numpy, pillow, opencv; `node` (runs `dump_catalog.mjs`) |
+| `gen_lidar.py` | numpy, scipy, opencv, shapely, laspy with lazrs |
+| `gen_gtplan.py` | `pdftotext` (poppler-utils) + `curl` |
+
+Run the tools with the venv's interpreter from the repository root, e.g.
+`<venv>/bin/python3 tools/gen_lidar.py grid <site>`.
+
+### 3.2 Node and Playwright
+
+- Node 22 (v22.23.5 here) for `tools/dump_catalog.mjs` and the test scripts.
+- Playwright (1.63.0 here) with Chromium for headless renders. On the build machine it was
+  installed globally and found through `NODE_PATH`, with browsers under
+  `PLAYWRIGHT_BROWSERS_PATH`; elsewhere `npm i playwright && npx playwright install chromium`.
+- Headless Chromium renders with software GL: slow, so tests use still mode (7.1).
+- Any static server works for viewing (`python3 -m http.server`, then
+  `http://localhost:8000/<site>/`). If a local server is not allowed, serve files from the test
+  script (7.2).
+
+### 3.3 Network hosts each tool needs
+
+| Tool | Hosts |
+|---|---|
+| `gen_osm.py` | `api.openstreetmap.org` (`/api/0.6/map`, and `/api/0.6/ways?ways=IDv1,...` / `relations` for first mapping). Overpass was blocked from the build machine; the API was not |
+| `gen_terrain.py` | `s3.amazonaws.com` (`elevation-tiles-prod/terrarium/15/...`) |
+| `gen_overture.py` | the public S3 bucket `overturemaps-us-west-2` (region us-west-2, anonymous, through pyarrow's S3 client) |
+| `gen_lidar.py` | `s3-us-west-2.amazonaws.com` (`usgs-lidar-public`) |
+| `gen_aerial.py` | the county's ArcGIS server (Georgia Tech: `gismaps.fultoncountyga.gov`) |
+| `gen_topo.py` | `prd-tnm.s3.amazonaws.com` (the TNM API itself was blocked; the bucket was not) |
+| `gen_atlsurvey.py` | the city's ArcGIS server (`gis.atlantaga.gov`) |
+| `gen_gtplan.py` | the university facilities site (`facilities.gatech.edu`) |
+| `gen_wiki.py`, `gen_photos.py` | `en.wikipedia.org` (it answers for Commons files too) |
+| the page itself, for viewers | `thumb.wikimedia.org` (card photo thumbnails are hot-linked from `photos.json`) |
+
+Blocked from the build machine and worth trying first elsewhere: the county assessor's site
+(year built for every parcel), the university's Fact Books, the 2009 and 2023 preservation-plan
+pages other than the one PDF that downloaded, DuckDB's extension server.
+
+### 3.4 Caches
+
+Everything downloaded is cached under `tools/` (all git-ignored). Sizes for Georgia Tech:
+
+| Directory | What | Size | Keyed by site? |
+|---|---|---|---|
+| `tools/.osm-cache/gt_<nx>x<ny>_<i>_<j>.osm` | OSM API tiles | 186 MB | **no**: the `gt_` prefix is fixed |
+| `tools/.osm-cache/first_seen.json` | year of version 1 per OSM id | | ids are global: fine |
+| `tools/.osm-cache/<site>_overture.json` | Overture heights and extra outlines | | yes |
+| `tools/.osm-cache/wiki_cache.json`, `<site>_wiki_picks.json` | Wikipedia answers; article per building | | cache by query: fine |
+| `tools/.osm-cache/lidar/<collection>/` | EPT tiles (`.laz`), `ept.json`, `nodes.json` | 395 MB (479 MB with the grids) | by collection |
+| `tools/.osm-cache/lidar/<site>_grid.npz`, `_canopy.npz`, `_missed.json` | 1 m grids | 70 MB, 17 MB | yes |
+| `tools/.aerial-cache/<year>_<i>_<j>.jpg`, `<year>.npy`, `<year>_green.npy`, `aerial_sims.json` | photographs and mosaics | 1.3 GB | **no** |
+| `tools/.topo-cache/` | USGS GeoTIFFs | 143 MB | by file name: fine |
+| `tools/.dem-cache/` | terrain tiles | 4 MB | by tile: fine |
+| `tools/.gt-cache/` | the preservation-plan PDF | 40 MB | Georgia Tech only |
+
+Before a second campus, give the OSM tile cache and the aerial cache a site prefix (or empty
+them): otherwise a new site with the same tile counts silently reuses Atlanta's tiles.
+
+---
+
+## 4. The pipeline for a new campus, step by step
+
+### 4.0 Order at a glance
+
+```
+4.1 site constants (every tool's SITES + site.js)
+4.2 gen_osm (first pass)  ->  4.4 gen_overture  ->  gen_osm again (picks up measured heights)
+4.3 gen_terrain
+4.7.9 history.js research starts now (it feeds dump_catalog, which the next steps check against)
+4.7.4 gen_topo                      (osm.json, dump_catalog)
+4.7.2 gen_aerial fetch / analyse / decide   (osm.json, Overture extras, dump_catalog)
+4.5 gen_lidar fetch / grid / zones / stadium / canopy / trees   (osm.json, aerial.json extras)
+4.6 gen_aerial roofs                (needs aerial.json; uses lidar.json for heights)
+4.7.3 / 4.7.5 / 4.7.6 plan, city survey, Wikipedia   (osm.json)
+4.9 gen_photos                      (Wikipedia picks from gen_wiki)
+4.11 gen_textures
+```
+
+Every data file is keyed by OSM id. When you download OSM again, run everything downstream
+again: new buildings have no lidar, colour or evidence until you do.
+
+### 4.1 Site constants and the frame
+
+Choose:
+
+- **Origin**: the campus's oldest building (its centre's lat/lon). Everything is relative to it.
+- **Datum**: the ground's elevation at the origin, in metres above sea level. It is
+  `SITE.baseASL` in `site.js` and `LIDAR[site]['datum']` in `gen_lidar.py`: they must be equal,
+  or every measured roof is off by the difference.
+- **Mapped area**: the campus, every neighbourhood round it, and any skyline visible from it, out
+  to the edge of the terrain square. Georgia Tech: x −2100..1800, z −2300..2800 (3.9 × 5.1 km),
+  7,144 OSM buildings. Do not stop 300 m past the campus (1.4).
+- **Year range**: the founding (charter) to today.
+
+Then enter them in every place that has its own copy (all are dicts keyed by site name unless
+noted):
+
+| File | Constant | Georgia Tech |
+|---|---|---|
+| `tools/gen_osm.py` | `SITES[site]`: `lat0`, `lon0`, `bbox` (W, S, E, N), `tiles` | bbox (−84.41746, 33.74737, −84.37532, 33.79338), tiles (10, 12). Also used by `gen_overture`, `gen_lidar`, `gen_wiki`, `gen_atlsurvey` |
+| `tools/gen_terrain.py` | `SITES[site]`: `cx`, `cz`, `size`, `res`, `open`, `smooth`, `enc` | cx −150, cz 250, size 5632, res 704, open 55, enc (−200, 300) |
+| `tools/gen_lidar.py` | `LIDAR[site]`: `res` (collections), `year`, `area`, `datum`; `STADIA[site]` | GA_Statewide_B3_2018 and GA_Statewide_B2_2018, 2018, (−2100, −2300, 1800, 2800), 298.0; ('Bobby Dodd Stadium', 'Hyundai Field') |
+| `tools/gen_aerial.py` | `SITES[site]`: `area`, `years`, `url` | see 4.7.2 |
+| `tools/gen_topo.py` | `SITES[site]`: `crop`, `editions`, `keep`, `skip` | see 4.7.4 |
+| `tools/gen_photos.py` | `MANUAL`, `ALSO`, `GENERIC` words | see 4.9 |
+| `<site>/js/data/site.js` | `SITE` (lat, lon, utcOffset, timeZone, baseASL), `HEIGHTMAP` (url, cx, cz, size, enc), `YEAR0`, `YEAR1`, `schoolName`, `MILESTONES` | must match gen_terrain's `cx`, `cz`, `size`, `enc` |
+| `<site>/js/ground.js` | `MAPPED`, `LAND`, `CORE` (full street life), terrain grid extents in `build()` | MAPPED = the area; CORE x −1450..1050, z −1450..650 |
+| `<site>/js/main.js` | `CONFIG.bounds`, `views`, `walkFallback`, `fly`, `hour`, `fogDensity` | bounds = the area |
+
+The area rectangle appears in at least five files (gen_lidar, gen_aerial, ground.js MAPPED,
+main.js bounds, and the bbox in gen_osm); keep them in step.
+
+Then copy `gatech/` to `<site>/` and replace what is Georgia Tech's own (10.1 lists it). Add
+the spot to the hub `index.html`. `main.js` loads some textures from `../colosseum/textures/`
+(grass, soil, cobble, asphalt, brick): keep that folder or generate those textures for the new
+site.
+
+### 4.2 OpenStreetMap: footprints, streets, lawns, trees, furniture (`gen_osm.py`)
+
+```
+python3 tools/gen_osm.py <site>          # writes <site>/data/osm.json
+```
+
+- **Inputs**: `SITES[site]` in `gen_osm.py`; optional `tools/.osm-cache/<site>_overture.json`
+  (4.4).
+- **What it does**: downloads the bbox in `tiles` small boxes from the OSM API's `map` call
+  (`curl --max-time 180`, 1.5 s between tiles, cached), and keeps: buildings (outer rings and
+  holes; name, short name, `gatech:BLDG_NUM` as `num`, type, levels, height, min height, roof
+  shape and levels, colour, material, `wikipedia` / `wikidata` tags, and any year from
+  `building:year_built`, `start_date`, `construction_date`, `year_built`, `year_of_construction`,
+  `opening_date`); building parts; roads by class (motorway ... footway, steps, rail) with bridge,
+  tunnel, layer, lanes, sidewalk / crossing, surface and width; areas (grass, parks, pitches,
+  courts, track, pools, water, woods, shrubs, parking, plazas, construction, stadium); single
+  trees; street furniture (benches, bins, bicycle parking, street lamps, fountains, drinking
+  water, flagpoles, artworks).
+- **First mapping** (`seen`): for every building and part, version 1 of the way or relation, in
+  batches of 120 (`/api/0.6/ways?ways=123v1,...`, 1 s between batches, cached in
+  `first_seen.json`). It counts as a building if version 1 had `building`, `building:part` or a
+  `gatech:BLDG*` tag. **For a new campus, change that test to the campus's own import tags**
+  (look at the version 1 of a few campus buildings): Georgia Tech's 2009 import had only
+  `gatech:*` tags, and 137 buildings showed only today until the test counted them.
+- **Measured heights**: where OSM has neither `height` nor `building:levels` and Overture's
+  height source is `USGS Lidar` and at least 2.5 m, the building gets `hl` (the top of the
+  roof).
+- **Time**: 120 tiles took about five minutes here, plus the first-mapping batches.
+- **Check**: the printout (Georgia Tech: `7144 buildings 1365 parts 19069 roads 1839 areas 1320
+  trees`, about 4 MB). Look for building numbers and names on the campus buildings: if the
+  university's GIS was imported into OSM (check for tags like `gatech:BLDG_NUM`), matching names
+  to records becomes trivial. Only about 2% of buildings had OSM date tags here.
+
+### 4.3 Terrain (`gen_terrain.py`)
+
+```
+python3 tools/gen_terrain.py <site>      # writes <site>/data/terrain.png
+```
+
+- **Source**: AWS Terrain Tiles (Terrarium encoding, zoom 15, from SRTM, ~30 m).
+- **Output**: an 8-bit RGB PNG, `res × res`, covering `[cx ± size/2] × [cz ± size/2]`;
+  `v = round((elevation + off) * scale)`, `R = v >> 8`, `G = v & 255`. Georgia Tech:
+  704 px over 5632 m (8 m per pixel), `enc = (−200, 300)`: 200..418 m ASL in 3.3 mm steps.
+- **In a city, use `open=`**: a morphological opening with a disc wider than a block (55 m here)
+  removes the roofs and tree canopies the radar saw as ground. Then `smooth` (26 m here).
+- `footprints` in-paints monuments the app models itself (used at Giza; empty here).
+- **Check**: it prints the range (Georgia Tech: 250.4..326.8 m). It must sit inside what `enc`
+  can hold, and `HEIGHTMAP` in `site.js` must repeat `cx`, `cz`, `size` and `enc`.
+
+### 4.4 Building heights from Overture Maps (`gen_overture.py`)
+
+```
+python3 tools/gen_overture.py <site> [release]     # writes tools/.osm-cache/<site>_overture.json
+python3 tools/gen_osm.py <site>                    # again, to use the heights
+```
+
+- Reads Overture's buildings theme (public GeoParquet on S3, anonymous, bbox-filtered with
+  pyarrow). The default release is `2026-11-18.0`; pass a current one, as old releases are
+  removed.
+- Writes `heights` (OSM id -> [height, source]) and `extra`: outlines only Microsoft's model
+  traced (no OSM building there). `gen_aerial.py` checks the extras on the photographs before
+  any is drawn (4.7.2).
+- Georgia Tech: `6042 heights of 7404 buildings; 259 machine-traced outlines`. Of the heights,
+  2,236 filled buildings OSM had no height for.
+- Use it to **check what is missing**: inside the first (campus) area, OSM had all but 50 of
+  1,212 Overture buildings, 47 of them small machine-traced shapes that may be out of date.
+- Lidar measures the top of the roof: take a pitched roof's rise off it (the catalog subtracts
+  2.5 m for a house, 3.2 m for another pitched roof, 0.8 m for a flat one).
+
+### 4.5 Lidar: every roof and every tree measured (`gen_lidar.py`)
+
+A map outline with one height is a box. Real buildings have wings, setbacks, penthouses,
+pitched roofs and rooftop plant, and the USGS 3D Elevation Program's airborne lidar measured
+them all. It is public as Entwine Point Tiles on AWS (`usgs-lidar-public`).
+
+#### 4.5.1 Find the collection
+
+List the bucket's collections and read each candidate's `ept.json`: its `bounds` (web
+mercator) must hold the site. Georgia Tech: `GA_Statewide_B2_2018` (1,894 nodes, 84.7 M points);
+`GA_Statewide_B3_2018` touched the area with 11 nodes and 65,052 points and covered 0.0% after
+gridding. List every collection that overlaps in `LIDAR[site]['res']`: in `grid` the first
+collection with points in a cell wins. Set `year` to the survey's year.
+
+#### 4.5.2 Fetch and grid
+
+```
+python3 tools/gen_lidar.py fetch <site>    # EPT tiles over the area (6 parallel downloads, cached)
+python3 tools/gen_lidar.py grid <site>     # 1 m grids -> tools/.osm-cache/lidar/<site>_grid.npz
+```
+
+- `fetch` walks the octree hierarchy and downloads every node that touches the area: 1,905
+  tiles, 395 MB, about three minutes here.
+- `grid` keeps, per 1 m cell: the highest return classed as building (6), the highest **single**
+  return of class 1 or 6 (a hard surface: leaves give several returns per pulse), the lowest
+  **last** return of a multi-return pulse (a roof under trees), and the lowest ground return
+  (2). It subtracts `datum`. Check its printout: the classes it saw and the coverage
+  (`GA_Statewide_B2_2018 covers 97.2 % of the site`).
+- **Check the classes on a deep tile, not the root.** The root of the point tiles is a sparse
+  sample: here it held only classes 1, 2 and 7 (unclassified, ground, noise), and I wrongly
+  concluded the survey had no building class. The full data has buildings (6) and low, medium
+  and high vegetation (3–5). The code uses the building class where it has points and falls back
+  to the single and last returns elsewhere, so it works either way.
+
+#### 4.5.3 Roof levels (`zones`)
+
+```
+python3 tools/gen_lidar.py zones <site>    # writes <site>/data/lidar.json
+```
+
+For each OSM outline (and each confirmed Overture extra), sampled every 0.5 m **in the
+building's own axes** (the long side of its smallest enclosing rectangle, so boundaries come out
+straight):
+
+1. **Is it in the survey?** At least 20% of cells with returns and at least 60% of those more
+   than 2 m above the ground; else "not in the survey" (built after the survey, or under trees
+   with no roof seen). A building finished after the survey shows as bare ground or a
+   construction site, so this matters.
+2. **Heights above the base as the renderer stands it**, not elevations: the ground along the
+   walls every 3 m, `base = max(lowest, highest − 0.6)`, the same rule as `catalog.js`. The
+   scene's terrain (8 m) is far coarser than the lidar's own ground, so elevations would not
+   match.
+3. **Fill the gaps.** Returns are sparse (a hard-surface hit in about every other square metre)
+   and steep or shiny roofs return little (One Atlantic Center's copper pyramid only on its
+   north faces). Fill with a weighted mean of nearby returns (Gaussian, σ = 1.6 cells), then the
+   smoothest surface over wide gaps (160 relaxation passes), then a 3×3 median. **Never "nearest
+   value"**: it turns slopes into terraces.
+4. **Split the roof** where neighbouring cells differ by more than 1.4 m (`STEP`), looking a
+   metre in from the walls (so a neighbour's roof seen past a slightly misplaced outline, a
+   parapet, or the wall's own returns is not taken for a roof level).
+5. **Small pieces** (under 20 m²): 2–60 m² standing 0.8–7 m above the roof round them are
+   rooftop plant (up to 14 per building); the rest is speckle, merged into its neighbour.
+6. **Thin pieces** with no point 1.25 m inside them are edges, merged: before this rule a
+   neighbour's roof became a 100 m sliver on a 16-storey building.
+7. **Pitched roofs**: fit flat, gabled and hipped planes; a pitch counts when it halves the
+   error (and the roof varies by at least 0.35 m), slope 0.2–2.6, rise at least 1 m, area at
+   most 3,000 m².
+8. Output per building (decimetres): `t` one roof height; `r` [shape, eaves, ridge]; `z` several
+   levels [[ring, top, (shape, ridge)], ...]; `m` rooftop plant; `p: 1` when OSM also has parts.
+
+Georgia Tech, current run: `5162 of 7125 buildings measured; 1233 with several roof levels; 236
+pitched roofs; 2464 rooftop units; left alone: not in the survey 1744, edge 130, speckle 89`.
+Missed buildings are listed in `tools/.osm-cache/lidar/<site>_missed.json`.
+
+To debug a few buildings: `LIDAR_ONLY=w123,w456 python3 tools/gen_lidar.py zones <site>` prints
+each one's cells, coverage, ground and roof median. **It also rewrites `lidar.json` with only
+those buildings**: run `zones` again without it afterwards.
+
+#### 4.5.4 The stadium bowl (`stadium`)
+
+```
+python3 tools/gen_lidar.py stadium <site>  # adds `stadium` to lidar.json
+```
+
+Names the stadium's OSM area and the field's (`STADIA[site]`). It grids the stands at 1.5 m
+(the highest hard return in each 2 × 2 m window), fills gaps, then smooths (a 5×5 median, then
+a light blur, σ = 1.3), or the seat rows wobble; it keeps cells inside the stadium outline, off
+the field, and more than 0.6 m above it. Georgia Tech: `stadium grid 113 x 165, 10495 cells of
+stands`. The renderer draws it from the year of the last rebuilding (5.11).
+
+#### 4.5.5 Trees (`canopy`, `trees`)
+
+```
+python3 tools/gen_lidar.py canopy <site>   # 1 m grid of the highest vegetation return (classes 4, 5)
+python3 tools/gen_lidar.py trees <site>    # writes <site>/data/canopy.json
+```
+
+`trees` takes the canopy height above the ground, blanks every building outline grown by 3 m
+(returns off a tower's walls are sometimes classed as vegetation), smooths it (σ = 1 m) and
+finds local tops (5 × 5 maximum) at least 5 m high. Each tree is as tall as measured and as wide
+as the canopy stays above 55% of its top (eight directions, median, 1.5–11 m). A "tree" taller
+than 40 m, or taller than 20 m and thinner than 2.5 m in radius, is a wall or a mast and is
+dropped. Smaller tops inside a crown are part of it. Georgia Tech: 37,811 trees.
+
+#### 4.5.6 How the catalog uses the measurements
+
+`applyLidar()` in `catalog.js`:
+
+- skips buildings built after the survey year (an undated building first seen after the survey
+  counts as newer too) and hidden outlines;
+- **treetops over small houses**: under a full canopy the highest returns over a small house can
+  be the trees. A house, or any building under 260 m², measured taller than
+  `max(12.5, levels × 3.6 + 5)` m keeps the map's height (Home Park's bungalows had come out as
+  15 m towers);
+- `r`: the eaves become the wall height and the ridge the roof's rise; `t` on a building the map
+  says is pitched keeps its pitch, with eaves 1.6 m (house) or 2.4 m below the measured mean;
+- `z`: the whole outline rises to the lowest level, and each higher level is a part (`zone`)
+  rising from it;
+- OpenStreetMap's 3D parts are good where they carry heights (Georgia-Pacific's steps) and rough
+  where they carry only storeys: the measured roofs replace them unless `history.js` keeps the
+  parts (a dome lidar cannot trace).
+
+### 4.6 Roof colours from the orthophoto (`gen_aerial.py roofs`)
+
+```
+python3 tools/gen_aerial.py <site> roofs   # writes <site>/data/roofs.json (needs the latest photograph fetched, aerial.json)
+```
+
+The median colour inside each outline on the latest photograph (2022 here): outline shrunk about
+1.2 m off the walls, leafy pixels (2G − R − B > 22) and the darkest 12% left out, at least 30%
+of the pixels kept. A tall building leans on the photograph, so for buildings over 9 m the
+outline is moved (up to 0.22 × its height, at most 18 m) to where the roof is most even. Heights
+come from `lidar.json` where measured. Georgia Tech: 6,704 roof colours. Grey boxes became the
+real patchwork of white membrane, gravel, black and green roofs.
+
+### 4.7 Dating: the sources, in the order to go to them
+
+The order below is by how many buildings each dated at Georgia Tech, which is the order to spend
+time on them. (The order in which the catalog *prefers* them is in 2.3.)
+
+#### 4.7.1 Budget and method for web research
+
+Web search allowed roughly 40 queries per few hours here. Spend them on the buildings people
+will click (landmarks, halls, the library, the stadium), 4–6 names per query. Many university
+and city sites refused direct downloads from the build machine, so search summaries were often
+the only route: ask for one group of buildings at a time and keep the exact phrase that gives
+the year.
+
+Best single sources to look for at the start (they list most buildings with years):
+
+1. the campus historic preservation plan (most public universities in Georgia must keep one;
+   other states have equivalents): "<campus> campus historic preservation plan <names> year";
+2. the NRHP nomination of any historic district on campus (npgallery.nps.gov);
+3. the housing office: every residence hall page has "built in";
+4. Wikipedia's "Main campus of ..." article, if there is one;
+5. county tax assessor data: "year built" for every parcel, off-campus houses included (it was
+   not reachable from this build machine; if it is for you, use it first for the city round the
+   campus).
+
+#### 4.7.2 The county's aerial photographs, 2000–today (`gen_aerial.py`)
+
+The source that dated the most buildings. Fulton County publishes an orthophoto of the county
+for 2000, 2003, 2005–08, 2010, 2012 and every year 2015–2022 (ArcGIS MapServers named
+`Imagery/Pictometry<year>_NAIP`, ~0.3 m). Most US counties publish something similar: look in
+the county GIS's REST services directory (`/arcgis/rest/services?f=pjson`, folder "Imagery").
+
+```
+python3 tools/gen_aerial.py <site> fetch [years...]   # 0.6 m tiles, exported in lon/lat (about 1 GB, cached)
+python3 tools/gen_aerial.py <site> analyse [--debug dir]  # compares every footprint across the photographs
+python3 tools/gen_aerial.py <site> decide             # writes <site>/data/aerial.json and prints the calibration
+```
+
+- `SITES[site]`: `area` (the mapped rectangle), `years`
+  ([2000, 2003, 2005, 2007, 2008, 2010, 2012, 2015, 2017, 2020, 2022] here; `analyse` also uses
+  2018, which is hard-coded, if fetched) and `url` (the `export` endpoint with `{y}`).
+- `fetch` exports 2,400 × 2,400 px tiles (1,440 m) with `bboxSR=4326&imageSR=4326`, so pixels
+  line up with the spot's frame. Georgia Tech: 12 tiles per year, 1.3 GB of cache with the
+  mosaics; under an hour.
+- `analyse` lines each photograph up with the latest one in 480 m blocks (phase correlation of
+  edges), then, for each footprint of at least about 20 m², compares its patch (roof and 3 m
+  round it) on every photograph with the latest one.
+- `decide` turns the comparison into a first year, and checks itself against the sourced years.
+
+What worked, and what did not:
+
+- **Not** "is there a roof edge on the outline": tall roofs lean off their footprints on these
+  photographs, so built and empty sites scored the same.
+- **Edge similarity** to the latest photograph, with edges as doubled-angle vectors (a gable's
+  sunny side flips with the sun between photographs), searched ±4 px (±2.4 m) per footprint.
+- **Rank, not raw similarity.** Similarity falls with the years between photographs (other
+  cameras, seasons), so each footprint's similarity becomes its rank among all footprints on the
+  same photograph (only photographs with more than 1,000 usable footprints). An old building
+  keeps a steady rank; a new one rises from low to ordinary the year it is built. The split that
+  best divides the series dates it when the rise is clear (after − before ≥ 0.4, after ≥ 0.5,
+  no later photograph below 0.25); a series ordinary throughout (mean ≥ 0.5, three in four above
+  0.25) means it stood by the first photograph. At least four usable photographs, else no date.
+- **Leaves hide roofs**: green canopy (2G − R − B > 20) over 40% of the roof means that
+  photograph says nothing, rather than "not built" (2008 and 2010 here were leaf-on).
+- **Tall buildings** (over 22 m) are not dated this way: they lean too far and match the street
+  grid too well.
+- **Outlines OSM lacks** (Overture's Microsoft-only shapes) are compared too, if they overlap OSM
+  buildings by at most 20%, and drawn only if they plainly stand on the photographs.
+- **Calibrate on the sourced buildings**: 98 right, 19 too late, 10 too early (all but one an
+  earlier building on the same spot, or one under construction). So the card says "on the
+  county's photograph of 2000", never "built between".
+- Result: 2,809 buildings dated (1,947 standing by 2000) and 100 outlines OSM lacked confirmed.
+  Buildings standing in 2000 went from 694 to 2,464, in 2005 from 713 to 3,002. (The current
+  `aerial.json`, re-run on the full map, holds 3,235 dated and 127 extra outlines.)
+- Demolitions are not detected yet (`gone` is always empty), though the catalog can draw them
+  (4.8).
+
+#### 4.7.3 The university's historic preservation plan (`gen_gtplan.py`)
+
+Appendix A, "Catalog of Resources", of Georgia Tech's 2023 update has a page per building: its
+number, *completion date*, architect and style.
+
+```
+python3 tools/gen_gtplan.py               # downloads the PDF, writes gatech/js/data/gtplan.js
+```
+
+It runs `pdftotext -layout`, cuts the text between `CATALOG OF RESOURCES` and `GEORGIA
+ARCHAEOLOGICAL SITE FORMS`, finds each `Completion Date <year>` line (one year, not a range),
+walks back to the building number and name, and reads `Architect` and `Architectural Style`.
+pdftotext turns the "ti" ligature into U+FFFD ("Comple�on Date"): the tool replaces it.
+`catalog.js` takes these years over the history table's, by building number, citing the plan.
+67 buildings: it confirmed about 45 dates, corrected 7 (Hall 1924, Emerson 1906, Boggs 1970,
+Guggenheim 1930, Swann 1900, Carnegie 1906, Old Civil Engineering 1939) and gave 15 more a year.
+
+For a new campus the URL, the section markers, the field labels and the output path are all
+Georgia Tech's; expect to adapt the parser to the plan's layout.
+
+#### 4.7.4 The USGS historical topographic maps (`gen_topo.py`)
+
+The single best source for which buildings stood **when, before the photographs begin**: the
+USGS Historical Topographic Map Collection has GeoTIFFs of every edition of every quadrangle on
+`prd-tnm.s3.amazonaws.com/StagedProducts/Maps/HistoricalTopo/GeoTIFF/<state>/` (list the bucket
+with `?list-type=2&prefix=...`). Do this early.
+
+```
+python3 tools/gen_topo.py <site> [--debug outdir]   # writes <site>/data/topo.json and a report
+```
+
+`SITES[site]`: `crop` (the mapped area, cut at the quadrangle's edge: z to 2500 here),
+`editions` ([year, path, title]; Georgia Tech: Bolton (1954); Northwest Atlanta (1954,
+photorevised 1968), (1954, photorevised 1968 and 1973) and (1954, photorevised 1983)), `keep` (points inside the real lost buildings,
+4.8), `skip` (areas drawn another way: the stadium).
+
+The maps' quirks:
+
+- **Which editions help**: the 1:24,000 maps of the 1950s–80s draw every building outside
+  built-up areas as a solid black shape; **photorevised** editions add new buildings in purple
+  (each revision keeps the earlier purple). Read the edition note in the bottom margin: a "1954,
+  photorevised 1968" print is the 1968 state. The 1990s editions draw almost no buildings in
+  cities (only landmarks): useless here. The 1:62,500 and 1:125,000 maps of the 1890s are too
+  coarse for buildings.
+- **The pink or purple tint** marks built-up neighbourhoods: no houses are drawn there, only
+  landmarks (schools, churches with a cross, hospitals, big halls). A missing building means
+  something only where the ground round it is untinted. The tool counts a building as absent
+  only when it is at most 12% inked, its surroundings at most 15% tinted, and it is at least
+  500 m² (bigger than a house).
+- **Revisions add but do not reliably remove**: the Shop (demolished 1968) and the Naval Armory
+  (1980) are still on the 1983 map. The maps date *first appearance* well; a demolition date
+  needs a source, a later edition that leaves it off, or a later building on its ground.
+- **Alignment**: each GeoTIFF is resampled into the spot's frame at 1 m (pyproj; the 1950s–80s
+  maps are polyconic on NAD27), then each edition is shifted (up to ±40 m) to fit the footprints
+  of campus buildings whose years are sourced, first all of them, then only those **outside the
+  tint**. Georgia Tech: shifts of 1–11 m, fit 0.60–0.70; residual error about 3 m.
+- **A footprint counts as drawn** when at least 60% of it (shrunk 2 m) is inked and the inked
+  shape does not spill far outside today's outlines (at most 35%; or 85% inked and 50% spill),
+  since the ink may be a predecessor on the same ground (a 1954 church filled most of a 2001
+  office block's footprint). Ink on the ground of a building that sources date later is a
+  predecessor, never the building.
+- **Check the sources against the maps**: the report lists sourced buildings a map shows before
+  their year. That caught a "1969" that was only the date of a photograph (the ESM Building is on
+  the 1954 map), and confirmed two predecessors (Knowles under the 1996 Success Center, the
+  Coliseum under McCamish Pavilion).
+- Georgia Tech: 90 buildings dated, 28 lost buildings kept (439 other shapes left out).
+
+#### 4.7.5 The city's survey of historic buildings (`gen_atlsurvey.py`)
+
+```
+python3 tools/gen_atlsurvey.py <site>     # writes <site>/data/atlsurvey.json
+```
+
+Atlanta's open data has the 2005–2006 survey of historic resources as points with a date
+(OpenDataService1 layer 17, "Historic Building"). Each dated point (1800 or later) is matched
+to the footprint it stands in, or the nearest within 12 m; generic names ("vacant", "house",
+"residence", "apartments" ...) are dropped. Georgia Tech: 60 buildings dated of 123 points.
+For another city, find the equivalent layer and change the URL and field names (`NAME`,
+`ADDRESS`, `DATE_`). **Check a field's values, not just its name**: the city's building
+footprint layer has a `YEARBUILT` field that is empty, and the county parcel layer has no
+building years.
+
+#### 4.7.6 Wikipedia's articles about the buildings (`gen_wiki.py`)
+
+```
+python3 tools/gen_wiki.py <site>          # writes <site>/data/wiki.json
+```
+
+- **Geographic search, not one search per building**: `list=geosearch` with a 1 km radius and
+  500 results, on a grid of centres 0.012° of latitude by 0.014° of longitude over the bbox,
+  finds every article with coordinates over the site. Wikipedia rate-limits a shared address
+  hard (429s after a handful of quick calls): the tool waits 1.5 s between calls, backs off
+  15 s × attempt on errors, and caches every answer (`wiki_cache.json`). Georgia Tech: 456
+  articles with coordinates, 214 matched to buildings.
+- **Match an article to a building only** by OSM's `wikipedia` tag; by the building's name in
+  the title, within 120 m (parking decks excluded); or, for a building with no name, by the
+  article's point inside its outline. An article about a company, a namesake or another building
+  of the same name is never used.
+- **Take the year only from a building's infobox** (building, skyscraper, NRHP, church, hotel,
+  station, stadium, tower, library, house, ...), from completion or opening fields; never
+  `established` (an institution's founding: the first pass dated Architecture West to 1885,
+  Georgia Tech's founding). A range of up to six years gives its last year.
+- **Skip articles about demolished buildings** (the lead says "was demolished / razed / torn
+  down", or the infobox has a demolition date).
+- Georgia Tech: 79 buildings, mostly Downtown and Midtown.
+
+#### 4.7.7 OpenStreetMap's own date tags
+
+Read by `gen_osm.py` (4.2). Only about 2% of buildings had them here; on the card the source
+reads "OpenStreetMap (start date)". They rank above Wikipedia and the city survey in the
+catalog.
+
+#### 4.7.8 OpenStreetMap's first mapping
+
+The last resort, and a weak one in cities mapped late: most of Atlanta was first mapped in OSM
+in 2009–2014, so without the old maps and photographs every year before that looked empty
+("an insane amount of buildings not appearing"). It is a fact (standing by then), so it is
+shown, but treat it as the floor, not the answer.
+
+#### 4.7.9 Sources found one by one (`history.js`)
+
+Everything else goes into `history.js`, by building number (`BY_NUM`), by name (`BY_NAME`) or by
+OSM id (`BY_ID` in `catalog.js`). Fields: `y` year completed, `yt` words, `g` year demolished,
+`by` stood by (a record, not a completion), `lv` storeys, `h` height, `look` facade style,
+`roof`, `nm`, `note` (one line of history), `arch`, `src`. Sources that worked at Georgia Tech:
+the National Register nomination of the historic district (1978), the preservation plans, the
+housing office pages, the archives' finding aids, the news office ("Hidden [campus]" features),
+the athletics department (stadium history), the alumni magazine ("ghost buildings"), the student
+newspaper, chapter histories, SAH Archipedia, Living New Deal.
+
+### 4.8 Lost and demolished buildings
+
+Four kinds of record in `catalog.js`, all with `lost: true`:
+
+1. **Lost buildings in the history** (`LOST` in `history.js`): `at` (centre), `w × d`, `rot`,
+   storeys or height, look, roof, `y`, `g`, `note`. Positions come from the sources ("its site is
+   now Harrison Square"): place it on the successor's footprint or the named open space, at an
+   approximate size, and say so. `map: '<kind>'` takes the outline from `topo.json` (the shape
+   kept with that name in `gen_topo.py`'s `keep`); `fp: '<osm id>'` uses a present building's
+   outline (and says so); `round: r` draws a round building.
+2. **Shapes on the USGS maps that stand no longer** (`topo.json` `lost` with no history record):
+   named "Building" or "Church", shown from the first edition that draws them until the first
+   that clearly leaves them off, or until a later building rose on their ground; still on the
+   last map means "not recorded (on the maps until 1983)". To find them: leftover solid shapes
+   are candidates, but lettering, railway ties, dashed road edges and the tint's dot screen pass
+   every automatic filter (at least 8 m across, boxy, not a long strip). **Check every kept shape
+   by eye**: `--debug` writes `sheet_kept_*.png` and `sheet_candidates_*.png` contact sheets;
+   list a point inside each real one in `keep`, naming churches (a cross on the map) and the
+   lost buildings of the history. Here: 29 of about 120 candidates were buildings.
+3. **Buildings gone since the photographs began** (`aerial.json` `gone`): the catalog can draw
+   them ("between <last> and <goneBy> (aerial photographs)"), but `decide` does not detect them
+   yet.
+4. **Lost neighbourhoods** that shaped the campus (Techwood Homes, 1936–1995; the West Hemphill
+   houses, 1905–1965): if their layout is not surveyed, draw them schematically, say so on the
+   card (`yt: 'schematic: shown 1905–1965'`), and keep them out of `dump_catalog.mjs`'s output
+   (it drops `techwood` and `schematic` records) so they never count as evidence.
+
+Stadiums grow stand by stand: model each stand and its removal as its own timed piece
+(`STADIUM` in `history.js`); the athletics department's history usually lists every expansion.
+
+### 4.9 Photographs for the cards (`gen_photos.py`)
+
+```
+python3 tools/gen_photos.py <site>        # writes <site>/data/photos.json (run gen_wiki first)
+```
+
+- Takes `gen_wiki.py`'s article for every building (dated or not, from
+  `<site>_wiki_picks.json`) plus `MANUAL` (buildings whose map name differs from their
+  article's title, and lost buildings), lists each article's images and asks for each file's
+  thumbnail (800 px wide), page, author, licence and date.
+- Keeps a file only if: its name does not look like a logo, map, seal, icon, flag, diagram,
+  signature, chart or SVG; it is JPEG or PNG at least 500 px wide; it has a licence; it is shown
+  on fewer than three of the articles (a navigation box's picture is shared by many); and its
+  file name or description names the building (a word of the title, or of `ALSO`, other than the
+  `GENERIC` words: for a new city and university, replace 'atlanta', 'georgia', 'tech',
+  'institute' there). Up to 10 per building, oldest first.
+- The card shows each photograph with its year, author and licence, linking to the file page.
+  Georgia Tech: 127 buildings, 315 photographs.
+
+### 4.10 Towers and landmarks the sources describe (`towers.js`)
+
+The skyline's towers are what people recognise. For each, take the material and the crown from
+its article and record them by OSM id:
+
+```js
+w39450314: { y: 1987, look: 'granite', wall: 'c09a8f', crown: 'finial', pyr: [213, 245],
+  nm: 'One Atlantic Center', note: '...', src: 'One Atlantic Center, Wikipedia' },
+```
+
+- `y`: the year the article gives (the source dates it only when `y` is there; otherwise the
+  card says "Described in"); `wall`: the facade colour for its material; `glass`: a curtain
+  wall's tint; `crown`: a top drawn by `landmarks.js` (`finial`, `twin`, `fins`; `pencil` is in
+  `BY_ID`); `domeC`: a dome's colour; `parts: true`: keep OSM's parts (a dome lidar cannot
+  trace); `pyr`: a pyramid's eaves and peak read off the lidar returns by hand when the survey
+  caught too little of it.
+- Heights and setbacks come from lidar or OSM parts, never from here.
+- Leave every other tower to the period's usual facade, with a few glass tints so they are not
+  all alike.
+
+### 4.11 Textures (`gen_textures.py`)
+
+```
+python3 tools/gen_textures.py <site>      # writes <site>/textures/*
+```
+
+Synthesised from noise (numpy only), so they carry no third-party licence. Georgia Tech's:
+American modular red brick in running bond (203 × 57 mm bricks, 10 mm joints; one tile = 8
+bricks × 12 courses = 1.704 × 0.804 m), Southern lawn (3 m tile), broom-finished concrete (2 m),
+road asphalt (4 m), and a leaf cluster with alpha for the tree crowns. Add the new site's name
+to the `if` at the bottom.
+
+---
+
+## 5. Rendering realism
+
+### 5.1 What made the biggest difference, in order
+
+1. **Pixel ratio.** Use the device's full ratio. At 1.5 on a 3× phone everything looks soft.
+   `main.js` caps it at 1.25 / 2 / 2.5 for low / medium / high; phones get medium by default
+   (coarse pointer or a window under 900 px), so up to 2.
+2. **Streets and walks as geometry** (`roads.js`), not painted into a ground texture. A 2 km
+   ground texture is about 1 m per pixel at best: always blurry close up.
+3. **Leaf-card trees** (`trees.js`): blobs read as toys.
+4. **Facades with real parts** in the shader (`buildings.js`).
+5. **Parapets and rooftop plant** on flat roofs; **contact shading** (a soft dark band on the
+   ground round each building, on the building's own dates: `buildSkirts`).
+6. **Cars** in the lots, in stall rows fitted to each lot's oriented box.
+7. **Light haze only** (`fogDensity` 0.00023 here): heavy haze reads as blur. Beyond the mapped
+   area, paint the ground as tree canopy with roofs showing through, not flat green.
+8. **Rooms behind the windows** (interior mapping): at street level this is what stops a facade
+   looking painted.
+9. **Things of the period at street level**: parked cars of their era (1920s–40s sedans,
+   1950s–70s long two-tones, modern; horse buggies before 1917), cast-iron globe lamps before the
+   1960s and lanterns after, kerbs from the 1920s, dirt streets before.
+10. **Entrances**: a door in the middle bay of each building's longest wall.
+
+Then, from the lidar work: **measured roofs** (5.4), **roof colours** (5.5), **measured trees**
+(5.8) and the **stadium bowl** (5.11).
+
+### 5.2 Facades in the shader
+
+- Plain extruded footprints; the facade is drawn in the fragment shader by style (`LOOKS`:
+  oldbrick, brick, buff, concrete, modern, glass, house, deck, shed, mech, brickglass, granite).
+  `STYLE` sets, per style, two wall colours (picked by the building's seed), trim, glass, bay
+  width, window width, sill and head, frame width, and flags (brick texture, ribbon windows,
+  curtain wall, double-hung sashes, stone sills and lintels, quoins, shopfronts).
+- Windows are fitted to each wall in whole bays (walls are split into runs of edges that turn
+  gently, so curved walls get windows along their whole length), with frames, sashes and
+  mullions, sills and lintels, a reveal shadow, glass reflecting the sky, blinds, and rooms lit at
+  dusk (`uNight`). Brick at true scale close up.
+- **Antialias every edge with `fwidth` and fade thin lines to their average in the distance**, or
+  they shimmer. Distant lit windows become an average glow; distant ceiling lights blend instead
+  of sparkling.
+- Style comes from `history.js` (`look`), else `guessLook()` in `catalog.js` from the OSM type,
+  levels, height and the building's year (for an undated building: ten years before its map
+  year, or 1990 on campus, 2000 off it). Georgia Tech's buildings of 1985 on are red brick with
+  large windows (`brickglass`), not glass boxes. These facades are not verified: they are the
+  period's usual practice (9.5).
+- **Not blocky**: projecting cornices with a dark underside, roof overhangs with soffits,
+  parapets (0.9 m; 1.1 m on decks) and rooftop plant. These shadow lines read as architecture
+  where a plain extrusion reads as a box.
+
+### 5.3 Nothing floats, nothing sinks
+
+- **Level the ground under stadiums and other platforms first**: `terrain.addFlat(obb, padL,
+  padW, blend)` (34, 42, 26 m for Grant Field). A stand on sloping ground (8 m here) hovers over
+  the low side.
+- **A building on a slope stands at the top of the ground along its walls** (buried at most
+  0.6 m), and its walls go down to the lowest ground, so the downhill side shows a lower floor
+  coming out of the hill, with windows. Standing it on the lowest ground (the first try) buried
+  the uphill side a whole storey: the Van Leer Building by almost 5 m; 169 buildings here have
+  more than 3 m of fall under them.
+- The facade shader is given the real ground height along each wall (`aGround`; walls are split
+  every 8 m for it), so the dark plinth follows the ground and doors appear only where the ground floor meets it.
+
+### 5.4 Measured roof levels
+
+The lidar zones (4.5.3) become parts rising from the lowest roof; pitched roofs get their
+measured eaves and ridge (with a 0.6 m overhang and soffit; 0.45 m on houses); rooftop plant is
+drawn where it stands (boxes up to 8 m above the roof). Buildings with no lidar get a few
+plausible plant boxes on flat roofs over 300 m². The card says "<n> m to the top of the roof,
+measured by USGS lidar (2018)".
+
+### 5.5 Roof colours
+
+`roofs.json` colours go into `aTint` per vertex; a source's dome colour (`domeC`) wins on a dome.
+Flat roofs without a colour use the style's gravel or membrane; `roof: 'green'` and `'solar'`
+have their own surfaces.
+
+### 5.6 Streets and walks with edges and surfaces (`roads.js`)
+
+- Ribbons laid on the terrain, lifted a few centimetres by class (streets 0.055–0.07 m; walks
+  0.085–0.13 m), with markings in the shader: double yellow centre lines on major streets, white
+  edge lines, dashed lanes where there are several, zebra crosswalks (after 1950), gutters,
+  sidewalk joints, steps. Paint stops short of junctions (nodes shared by two or more ways).
+- **A walk is a slab**: on and round the campus (`CORE`), each walk gets side faces from its top
+  down to 8 cm below the ground: a sharp edge and a line of shadow above the grass. They follow
+  the walk's year and are hidden before 1925.
+- **Walks by what they are made of** (OSM `surface`, kept by `gen_osm.py`): concrete (slabs
+  about 1.5 m, 1.8 m on wide walks, a joint down the middle of walks at least 3.2 m wide, a
+  tooled border, each slab a little different, broom finish, stains); brick pavers in running
+  bond (red clay; concrete pavers buff-grey); asphalt; gravel; bare ground; wood. Untagged walks
+  are concrete. A walk's mapped `width` (0.8–15 m) is used where given (the wide walks of Tech
+  Green). Walks are gravel before about 1925 (blended 1915–1935).
+- Streets are dirt until the 1910s and paved by about 1930; the Downtown Connector arrives in
+  1951. West Campus's streets come with West Campus.
+
+### 5.7 Lawn and grass blades near the camera
+
+- The ground shader paints lawns with greener and drier patches (Atlanta's lawns are rarely
+  even) and a little darker beside the walks (`land3` holds the walks).
+- `grass.js`: clumps of three crossed cards (0.45 m wide, 0.11 m tall) on a grid that follows the
+  camera (radius 14 / 20 / 26 m, spacing 0.55 / 0.42 / 0.42 m for low / medium / high), kept only
+  where the land-cover map says lawn (not on streets, lots, plazas, water or walks), faded out
+  from 0.6 of the radius, from 1925, and hidden when the camera is more than 40 m above the
+  ground. Each grid point has a fixed jitter, so clumps stay put as the grid moves; the grid is
+  re-laid only when the camera moves a cell. Far away the lawn is the ground's own texture;
+  within about 35 m the blades give it depth.
+
+### 5.8 Trees from lidar, with bark
+
+- `trees.js` draws the measured trees (`canopy.json`), the biggest crowns first (by r² × h) up to
+  a budget: 9,000 / 16,000 / 26,000 for low / medium / high. The rest of a dense wood reads the
+  same from above.
+- Species by shape: a pine if at least 16 m tall and narrow (r/h < 0.2), a small flowering tree
+  if under 8 m, else an oak; each scaled to its measured height and crown.
+- Each tree: a tapering trunk flared at the root, a few branches, and 30–64 alpha-tested
+  leaf-cluster cards (oak 64, pine 48, small 30; ×0.72 on medium, ×0.45 on low, with bigger
+  cards), with normals pointing out of the crown and darker inside: that is what makes a crown
+  read as round. `alphaToCoverage` on the leaves.
+- Bark in the shader: grey-brown, furrowed up the trunk.
+- Without `canopy.json` it falls back to OSM's trees plus lawns, woods and streets planted at
+  today's density.
+
+### 5.9 Clouds and haze
+
+`clouds.js`: one wide layer of fair-weather cumulus (noise, lit from the sun's side, drifting
+east), fading out between 5 and 11 km from the camera so it never shows an edge, greying at dusk.
+Keep the haze light (5.1, item 7).
+
+### 5.10 Street furniture, cars and lamps
+
+- `furniture.js` draws benches (wood slats on black iron), bins, bicycle racks, fountains,
+  drinking fountains and flagpoles where OSM maps them (773 furniture nodes here). Benches face
+  the nearest walk within 12 m; racks and bins run along it. Each appears with the dated buildings
+  within 40 m, never before 1925.
+- `cars.js`: parked cars of their era in the lots and along the kerbs, and lamp posts along the
+  walks, each with `nearYear()`. Outside `CORE` cars, lamps and street trees are thinner, which is
+  how the whole terrain square stays fast.
+
+### 5.11 The stadium bowl from lidar
+
+From the year of the last rebuilding (2003 here) the stands are the measured surface
+(`lidar.json` `stadium`): seat rows every 0.46 m of rise where the slope exceeds 0.18, decks and
+aisles where it is flat, walls 30 m down from the outer edges; rows blend to their average where
+finer than a pixel. Before that, each stand of the `STADIUM` table is a raked stand built from its
+recorded rows. Things that are not on the survey (the 1960s light towers) end where the measured
+bowl begins.
+
+### 5.12 Crowns and landmarks
+
+`landmarks.js` draws what footprints cannot: the stadium stand by stand, Tech Tower's TECH signs
+(one word across each face, lit at dusk from the 1930s), the Coliseum's ribbed dome (1956), the
+Kessler Campanile (an 80-ft spiralling obelisk of 244 plates in a fountain and tiered lawn), the
+Holland plant's chimney, Bank of America Plaza's gilded lattice pyramid and 27 m gold-leaf
+obelisk (lit orange at night), and the crowns of the other towers (`finial`, `twin`, `fins`).
+191 Peachtree's two crowns stand within its height, so the towers under them stop 13 m short.
+
+### 5.13 Things that looked fake, and the fix
+
+| Looked fake | Fix |
+|---|---|
+| Soft, blurry everything on phones | full device pixel ratio |
+| Blurry streets close up | streets and walks as geometry with markings in the shader |
+| Shimmering windows and lines in the distance | `fwidth` antialiasing; fade to the average |
+| Boxes | cornices, soffits, parapets, rooftop plant; then measured roof levels |
+| Grey roofs everywhere | roof colours from the latest orthophoto |
+| Blob trees | leaf-card crowns; then measured trees with bark |
+| Stands hovering over a slope | `addFlat` before anything is placed |
+| Buildings sunk into slopes | stand at the top of the slope, walls down to the lowest ground |
+| Painted-looking facades at street level | rooms behind the windows; doors at the ground |
+| Walks painted flat on the lawn | walk slabs with side faces and surfaces; grass blades that stop at the walks |
+| Empty green hills at the map's edge | map the whole terrain square; canopy beyond it |
+| Heavy haze | `fogDensity` about 0.0002 |
+| Home Park bungalows as 15 m towers | treetops over small houses keep the map's height |
+| A 100 m sliver on a 16-storey building | roof levels found a metre in; thin pieces dropped |
+| Slopes turned to terraces | weighted-mean gap filling, never nearest value |
+| Wobbling stadium rows | median then light blur on the bowl grid |
+
+---
+
+## 6. Navigation and UX
+
+### 6.1 Modes
+
+- **Explore** (orbit): click any building for its card; double-click to fly closer. While the
+  clock plays, the camera turns slowly round the campus until the visitor takes over (a pointer
+  press, the wheel or a movement key).
+- **Fly like a block game** (`cfg.fly = { style: 'block' }` in the shared `FlyController`):
+  click to capture the mouse, W A S D move level whatever the pitch, Space up, Shift down,
+  double-tap W (or hold R) to sprint, the wheel sets the speed, quick starts and stops, and walls
+  stop you (you slide along them). **Not Ctrl to sprint: Ctrl+W closes the browser tab.** On
+  phones: joystick, drag to look, ▲▼. A one-time hint (`flyTip`) points first-time visitors at
+  Fly.
+- **Walk / street view**: eye height 1.62 m, walk 1.6 m/s, run 5.5 m/s (`walk.js`); collision
+  with the buildings standing in the year on the clock (`configureWorld`). The year stays on
+  screen as a compact control while walking or flying, so the year can change from the street.
+
+### 6.2 One-tap views
+
+Chips under the toolbar (`viewChips`, `CONFIG.views`): Overview, Tech Tower, Tech Green, Grant
+Field, Tech Square, West Campus, Aerial, Toward Midtown and Toward Downtown (from the top of Tech
+Tower, looking at the skylines: "move the year to watch the skyline change"), Blueprint. Tall
+phone screens get the `portrait` view as their overview.
+
+### 6.3 The tour
+
+`tour.js` returns 15 stops that run the clock while the camera moves to watch
+(`app.clock.animateTo(year, secs)` + `app.flyTo(pos, target)`): the charter, the opening, the
+Shop fire, the Hill filling in, Grant Field, East Campus, Techwood Homes, after the war, the
+Coliseum, the modern campus, the Olympic Village, Tech Green and Tech Square, Clough / Kendeda /
+Coda, today, "Your turn". Touching the view pauses it (shared tour engine).
+
+### 6.4 Blueprint
+
+`blueprint.js`: a 2D canvas over the 3D view, on the same clock: every footprint standing in the
+year (lost buildings in their recorded outlines, new ones highlighted), the streets of that year,
+parks and water, names, a grid, a scale bar and the year in a title block. Drag to pan, wheel or
+pinch to zoom, click a building for its card. North is up. `?view=blueprint` opens it.
+
+### 6.5 Street view: drag the mascot (Buzz)
+
+`streetview.js`, the Google Maps way: Buzz (an original drawing, not the university's mark) waits
+in the corner. While you carry him, **the walks glow blue and the streets a little** (`ROADU.uHi`
+in the road shader), as the streets with imagery do on a map, and a ring on the ground shows where
+you would stand (blue, or yellow when moved to the nearest place a person can stand: dropped on a
+roof, you land on the pavement outside, searched out to 40 m). Drop him and you stand there at eye
+level, facing the way the map was looking. A plain press on Buzz stands you where the map is
+looking. Esc or Buzz's button takes you back to the map, over the spot you were standing on.
+
+### 6.6 Click-to-walk and the mini map
+
+- In street view, drag to look round (the shell's pointer lock is turned off:
+  `walk.lockOnClick = false`); **click the ground to walk there** (a quick auto-walk, 4–14 m/s by
+  distance); click a building to read about it. W A S D still move.
+- **The mini map** (corner, while in street view): the buildings standing this year within 110 m,
+  walks and streets, you and the way you face, map up = the way you face, N marked. Click it to go
+  to that spot.
+
+### 6.7 Name tags while walking or flying
+
+The building under the crosshair shows its name and year in a tag (`aimTag`; a ray of 260 m when
+walking, 900 m when flying, every 0.12 s). Click (with the mouse captured), Enter or a tap opens its
+card.
+
+### 6.8 The card
+
+Name, the "Built" fact (1.3), Demolished, Architects, Building no., Full name, **Date from**,
+Described in, the measured height, the description (for undated buildings, the paragraph that
+says exactly what evidence shows it and from when), and a strip of photographs with credits
+(4.9). Places lists every named campus building by era (`GROUPS`), with the lost buildings and the
+neighbours; choosing a place whose building is not standing sets the clock to a year it was.
+
+### 6.9 URL parameters
+
+`?year=1950`, `?play=1`, `?view=<name>` (or `blueprint`), `?tour=N`, `?place=<id>`,
+`?walk=<id>`, `?t=<hour>`, `?q=low|medium|high`, `?still=N` (tests, 7.1). Keys: P / Space play,
+[ and ] step a year.
+
+---
+
+## 7. Testing
+
+### 7.1 Headless Playwright with `?still=N`
+
+`?still=N` makes the shell render N frames and stop, then set `window.__stillDone`; camera
+flights are instant; the clock does not auto-play. Load with `?still=2`, wait for
+`window.__stillDone || window.__error`, change what you need through `window.__app`, call
+`app.step()` to render one more frame, and screenshot. Software GL is slow: allow 200–300 s.
+
+**`?still=2` alone renders 1885** (with no `year`, `tour` or `place`, the clock starts at the
+founding). Add `&year=2026` for today.
+
+### 7.2 The probe script pattern
+
+The probe and render scripts lived in the build machine's scratch folder, not in the repository.
+The pattern, which serves the files from the script so no local server is needed:
+
+```js
+// node probe.js <url-path> <out.png> "<js run in the page with `app`>" [w h]
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const ROOT = '/path/to/3d-spots';
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json',
+  '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
+(async () => {
+  const [,, url, out, code = '', w = '1400', h = '850'] = process.argv;
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: +w, height: +h } });
+  await page.route('http://localhost:8123/**', (route) => {
+    let f = path.join(ROOT, decodeURIComponent(new URL(route.request().url()).pathname));
+    if (f.endsWith('/')) f += 'index.html';
+    if (!fs.existsSync(f)) return route.fulfill({ status: 404, body: 'not found' });
+    route.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' } });
+  });
+  const logs = [];
+  page.on('pageerror', (e) => logs.push('pageerror: ' + e.message));
+  page.on('console', (m) => { if (m.type() === 'error') logs.push(m.text()); });
+  await page.goto('http://localhost:8123/' + url, { waitUntil: 'load' });
+  await page.waitForFunction(() => window.__stillDone || window.__error, null, { timeout: 200000 });
+  if (code) console.log(await page.evaluate(async (c) => {
+    const app = window.__app; const v = await new Function('app', 'return (async () => {' + c + '})()')(app);
+    app.step(); return JSON.stringify(v);
+  }, code));
+  await page.screenshot({ path: out, timeout: 120000 });
+  console.log(logs.join('\n') || 'no errors');
+  await browser.close();
+})();
+```
+
+Variants used: a *view* script that sets `app.camera.position` and `app.controls.target` for a
+list of named views; a *run* script that loads with the loop running (waits for `__ready`) and
+runs steps of code with waits (for interactions and timing); a *perf* script (7.6); an
+*interaction* test that drags `#buzzBtn` with `page.mouse`, checks `app.state.mode === 'walk'`,
+clicks the ground, steps `app.walk.update(0.05)` and checks the feet moved, then presses Escape.
+
+### 7.3 Eye-level renders: use walk mode
+
+Orbit mode keeps the camera out of the buildings (`keepOutOfStone` pushes it above any roof it is
+over) and at least 1.2 m above the ground, so an "eye-level" orbit camera ends up above roofs or
+oddly placed. Use walk mode:
+
+```
+node probe.js "<site>/?still=2&year=2026" out.png \
+  "const p = app.camera.position.clone().set(X, 0, Z); app.walkFrom(p, YAW_DEG); app.walk.pitch = 0;
+   app.walk.apply(); await new Promise(r => setTimeout(r, 1500)); return [app.state.mode, app.walk.feet.x, app.walk.feet.z];"
+```
+
+`YAW_DEG` 0 faces north, 90 west. Check the returned mode is `walk` and the feet are where you
+asked (if the spot is inside a building, the walker is moved).
+
+### 7.4 What to render for every change
+
+- At least: the founding year, a middle year, today; close-ups of the main landmark, the stadium
+  and a street; at night (`&t=21`); eye level on a lawn and on a walk.
+- **Every era people remember** (at Georgia Tech 1920, 1959, 1984, plus 1925, 1965, 1995), from
+  the same views, side by side.
+- The skyline views in an early year and today.
+- **The tour**: step through every stop (`?tour=N`) and check what each stop's text claims is
+  on screen.
+- The blueprint in an early year and today.
+- Street view: drop, click-walk, Esc.
+- Then ask someone who knows the campus to click ten buildings. They will find the mistakes.
+
+### 7.5 Performance numbers to watch
+
+A perf script loads `?still=2`, waits for `__ready`, and reports the load time,
+`performance.memory.usedJSHeapSize` (Chromium only), and the triangle count per mesh
+(`scene.traverse`, multiplying instanced meshes by their count), plus the number of records and
+of building triangles. Watch:
+
+- total triangles: about **1.5 M is fine on a phone**;
+- the building mesh's vertex count (every vertex carries 27 floats today, 2.4) and the time to
+  build it;
+- tree instances (the budget by quality) and leaf cards per tree;
+- the land-cover canvases (8.2);
+- the time to `__ready` and any `pageerror`.
+
+The numbers measured on the current build are not recorded in this guide yet (11.1).
+
+---
+
+## 8. Performance and memory on phones
+
+### 8.1 Budgets by quality
+
+Phones get `medium` by default (coarse pointer or a window under 900 px wide); `?q=` and the
+settings override it.
+
+| | low | medium | high |
+|---|---|---|---|
+| pixel ratio cap (`main.js`) | 1.25 | 2 | 2.5 |
+| trees drawn | 9,000 | 16,000 | 26,000 |
+| leaf cards per tree | ×0.45 | ×0.72 | ×1 |
+| grass radius / spacing | 14 m / 0.55 m | 20 m / 0.42 m | 26 m / 0.42 m |
+| terrain grid | 12 m | 10 m | 8 m (the elevation model's own) |
+| land-cover canvases | 2048 px | 2048 px | 4096 px |
+
+Other things that keep it fast: cars, lamps and street trees thinner outside `CORE`; cars need no
+wheel detail; the terrain grid need not be finer than the elevation model; walk slabs only in
+`CORE`.
+
+### 8.2 An earlier memory fix: the land-cover maps
+
+`ground.js` paints three land-cover canvases. At 4096 px each is 64 MB of RGBA before it is
+uploaded; phones crashed with them, so they are 4096 px only on `high` (desktops) and 2048 px
+otherwise.
+
+### 8.3 Phone memory budget
+
+> **Placeholder: the owner will fill this in.**
+>
+> Symptom: on an iPhone the tab crashed with "Can't open this page" after the lidar roofs (many
+> more parts and vertices) and extra per-vertex attributes were added to the building mesh.
+> The fix is being written now.
+>
+> To record here when it lands: the device and browser; the vertex and triangle counts and the
+> memory before and after; what changed in the building mesh's attributes and buffers; the
+> budget per quality level that is now safe; and how to test it (a phone, or a headless
+> measurement that predicts it).
+>
+> For reference, as of commit `215a99e` the building mesh is not indexed and has 8 per-vertex
+> attributes (`position`, `normal`, `aWall`, `aLife`, `aLook`, `aGround`, `aTint`, `aWallC`:
+> 27 floats, 108 bytes per vertex), built from plain JavaScript arrays and then copied into
+> `Float32BufferAttribute`s.
+
+---
+
+## 9. Verification
+
+Measured, not assumed (Georgia Tech, November 2026).
+
+### 9.1 Heights
+
+- 5,235 of 7,125 outlines had their roofs measured by the 2018 lidar survey (the current
+  `lidar.json`, after the roof-level clean-up, holds 5,162); the rest are newer than the survey,
+  under trees where it saw no roof, or at the map's edge.
+- Against it, OpenStreetMap's own heights were within 3 m for only 29% of the 188 buildings that
+  had one (median error 6.9 m; "The Campanile" was tagged 200 m, it is 99 m). **Measure; do not
+  trust a tagged height.**
+
+### 9.2 Positions
+
+- 2,109 outlines over 300 m² that stood in 2018 were slid over the lidar's roofs (±4 m): the
+  median best offset is 1.0 m (the grid's own cell), 87% within 2 m, overlap 0.88. Georgia Tech's
+  own buildings: the same (median 1.0 m, 198 buildings).
+- The USGS maps fit the sourced footprints at 0.60–0.70 after shifts of 1–11 m; residual error
+  about 3 m.
+- The aerial photographs are aligned to the latest in 480 m blocks before comparing.
+
+### 9.3 Years
+
+Every dated building shows where its year comes from ("Date from" on its card): the preservation
+plan (60), OpenStreetMap start dates (228), the city survey (60), Wikipedia (43 more, plus the
+towers), the history table's sources, the USGS maps (73 first seen), the county's photographs
+(2,780 first seen by), OpenStreetMap's first mapping (3,447). Those last three are "standing by",
+never "built in".
+
+### 9.4 Checks of the dating methods
+
+- Aerial photographs against sourced years: 98 right, 19 too late, 10 too early (4.7.2).
+- The preservation plan against the history table: about 45 confirmed, 7 corrected (4.7.3).
+- The USGS maps against the sources: the report of buildings on a map before their recorded year
+  (it caught the ESM Building's "1969") and of recorded lost buildings with their nearest map
+  shapes (4.7.4).
+
+### 9.5 Not verified
+
+Drawn from the period's usual practice: the facades of buildings no source describes (style by
+era and use), window patterns, interiors, the layout of Techwood Homes and the West Hemphill
+houses (schematic), the lost buildings' exact sizes, and the trees' years (spread 1885–1960).
+
+---
+
+## 10. Checklist and pitfalls
+
+### 10.1 One-page checklist for a new campus
+
+**Frame and data**
+
+- [ ] Origin (oldest building), datum (ground there, m ASL), mapped area (the whole terrain
+      square, skylines included), year range.
+- [ ] Site entries in `gen_osm.py`, `gen_terrain.py`, `gen_lidar.py` (`LIDAR`, `STADIA`),
+      `gen_aerial.py`, `gen_topo.py`, `gen_photos.py`; `site.js`, `ground.js`, `main.js` (4.1).
+- [ ] Give the OSM and aerial caches a site prefix, or empty them (3.4).
+- [ ] `gen_osm.py <site>`; change the first-mapping test to the campus's import tags; check
+      numbers and names.
+- [ ] `gen_overture.py <site> <current release>`, then `gen_osm.py <site>` again; count what OSM
+      lacks.
+- [ ] `gen_terrain.py <site>` with `open=` in a city; range inside `enc`; `HEIGHTMAP` matches.
+- [ ] Find the lidar collection(s) by `ept.json` bounds; `fetch`, `grid` (check classes and
+      coverage), `zones`, `stadium`, `canopy`, `trees`.
+- [ ] Find the county's orthophotos; `gen_aerial.py fetch`, `analyse`, `decide` (read the
+      calibration), `roofs`.
+
+**Dates**
+
+- [ ] Preservation plan, NRHP nomination, housing pages, athletics history, "ghost buildings";
+      `history.js` with `src` for every year; leave the rest undated.
+- [ ] USGS editions of the 1950s–80s at 1:24,000; `gen_topo.py --debug`; review the contact
+      sheets; fill `keep`; read the report against the sources.
+- [ ] City historic survey (check the date field has values); Wikipedia (`gen_wiki.py`);
+      photographs (`gen_photos.py`, edit `GENERIC`).
+- [ ] Lost buildings (`LOST`), lost neighbourhoods (schematic, labelled), the stadium stand by
+      stand (`STADIUM`), towers described by sources (`towers.js`).
+
+**The page**
+
+- [ ] Copy `gatech/`; replace what is Georgia Tech's own: `BY_ID` in `catalog.js`, the Home Park
+      rectangle, Techwood, the West Hemphill polygon (also in `roads.js` and `blueprint.js` as
+      `westCampus`), the grandstand box skipped for the stadium, the Tech Tower special case
+      (`num === '35'`), the `gatech:BLDG_NUM` tag, `gtplan.js`; `landmarks.js`; `places.js`
+      stories and groups; `site.js` milestones and `schoolName`; `tour.js`; the view chips in
+      `index.html`; Buzz (draw your own mascot, not the university's mark).
+- [ ] `TODAY` (`catalog.js`) and `YEAR1` (`site.js`) are this year.
+- [ ] Textures (`gen_textures.py`), and the `../colosseum/textures/` dependency.
+- [ ] Renders (7.4), every era, the tour, a phone.
+- [ ] Ask someone who knows the campus to click ten buildings.
+
+### 10.2 Pitfalls
+
+Dates
+
+- Showing an estimate: it reads as a fact, and one wrong date costs the reader's trust in all.
+- `established` in an infobox is the institution's founding, not the building's.
+- A photograph's date is not the building's (ESM's "1969").
+- OSM's first mapping makes every year before the city was mapped look empty.
+- Imported campus data without `building=*` is invisible to a naive first-mapping test.
+- The USGS maps do not draw houses in the tint, nor reliably remove demolished buildings.
+- Ink or a roof on the ground of a later building is its predecessor, not it. The aerial method's
+  "too early" cases are exactly this.
+- A photograph on a card can show the building's predecessor: Mercedes-Benz Stadium's card
+  includes the Georgia Dome on its site in 2011 and 2014 (11.1).
+- Lettering, railway ties and the tint's dot screen look like lost buildings to every filter:
+  check by eye.
+- A field called `YEARBUILT` may be empty: check values, not names.
+
+Geometry and data
+
+- Lidar root tiles are sparse samples: check classes on a deep tile.
+- Heights as elevations instead of above the renderer's base: off by the terrain's error.
+- Nearest-value gap filling turns slopes into terraces.
+- Treetops over small houses; slivers from neighbours' roofs past misplaced outlines.
+- Buildings newer than the survey: skip them, or they become construction sites.
+- `LIDAR_ONLY` rewrites `lidar.json` with only the buildings named.
+- Re-downloading OSM without re-running the downstream tools leaves new buildings without lidar,
+  colour or dates.
+- The mapped rectangle is copied in several files; one out of step leaves an edge with no lidar,
+  no photographs or no ground paint.
+- `SITE.baseASL` and the lidar `datum` must be the same number.
+- The OSM tile cache (`gt_` prefix) and the aerial cache are not keyed by site.
+- Overture releases are removed after a while: pass a current release.
+- Wikipedia rate-limits a shared address: go slowly, cache everything.
+
+Rendering and testing
+
+- Pixel ratio below the device's makes everything soft.
+- A ground texture cannot carry streets sharply; geometry can.
+- Thin lines without `fwidth` antialiasing shimmer.
+- Platforms must be levelled before anything is placed on the ground.
+- Heavy haze reads as blur.
+- `?still=2` without `&year=` renders 1885.
+- Orbit mode cannot take eye-level pictures: use walk mode.
+- Ctrl as a sprint key closes the tab (Ctrl+W).
+- Big canvases and big vertex buffers crash phone tabs (8.2, 8.3).
+
+---
+
+## 11. Open items and changelog
+
+### 11.1 Open items
+
+Known gaps at Georgia Tech:
+
+- About 1,000 buildings are undated (most of the city round about, the Greek houses, many service
+  and research buildings). The 2009 and 2023 preservation plans list many more; the PDFs other
+  than the 2023 appendix were not downloadable from the build machine. Georgia Tech's Fact Books
+  (which may list each building's year) and the county assessor's records were blocked: try them
+  first.
+- The USGS maps date only what stood outside the tint by 1983, and the photographs begin in 2000:
+  buildings of 1984–1999 with no source still appear only from their first photograph or OSM
+  mapping, so the 1990s are the thinnest decade. Of about 6,000 buildings, about 2,700 are dated
+  only by the photographs and about 2,600 only by OSM. The county assessor's *year built* for each
+  parcel would fill it.
+- The West Hemphill neighbourhood is schematic; the 1954 map shows its real street grid (white
+  channels in the tint), which could place its houses and streets properly.
+- The Wardlaw Center (after 1985) and Boggs (the 1970s) in the playbook's list; the east stands
+  now carry 1924 from the 2009 preservation plan (the playbook's "shown from 1919" is out of date).
+- Positions and sizes of the lost buildings are approximate.
+- Aerial demolitions: `decide` returns no `gone` list yet, though `catalog.js` can draw them.
+
+Found while writing this guide (not fixed; this guide changes no code):
+
+- `gen_osm.py` caches tiles as `gt_<nx>x<ny>_<i>_<j>.osm` for every site, and `gen_aerial.py`
+  caches `<year>_<i>_<j>.jpg`, `<year>.npy` and `aerial_sims.json` without the site's name: a
+  second site would reuse Atlanta's files.
+- `gen_aerial.py` adds 2018 to every site's years (`analyse`, `decide`).
+- `gen_topo.py`'s docstring says to add false shapes to `drop`; the code (and this guide) use the
+  `keep` list of real ones.
+- `gen_lidar.py zones` has a comment saying the survey classed no returns as buildings; the
+  deeper tiles do have class 6, and the code uses it where present (4.5.2).
+- `gen_photos.py` keeps photographs dated before the building existed (Mercedes-Benz Stadium,
+  opened 2017, shows the Georgia Dome in 2011 and 2014). Consider dropping photographs older than
+  the record's `built`, or captioning them as the site before.
+- The probe, render, perf and interaction scripts are not in the repository: a `tests/` folder
+  with them would make 7 reproducible.
+- Timings for most pipeline steps and the current performance numbers (triangles, load time,
+  memory by quality) are not recorded here; add them when next measured.
+- `trees.js`'s header still describes the planting-by-density fallback first; the lidar trees are
+  the main path.
+
+### 11.2 Changelog
+
+Append newest last, one line per change, with the date.
+
+- **2026-11-29**: guide created from `docs/campus-history-playbook.md`, the README, the tools'
+  docstrings and code, and the `gatech/` and `shared/` sources (commit `215a99e` plus the working
+  tree: walk slabs and surfaces, grass blades, street furniture, clouds, street view with Buzz).
+  Section 8.3 left as a placeholder for the phone memory fix.
