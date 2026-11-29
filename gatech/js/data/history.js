@@ -38,7 +38,8 @@ export const BY_NUM = {
   '58': { y: 1938, lv: 3, look: 'brick', nm: 'Old Civil Engineering Building', note: 'The Civil Engineering Building, completed in 1938.', src: 'GT School of Civil and Environmental Engineering' },
   '59': { y: 1939, lv: 3, look: 'brick', nm: 'Hall Building', note: 'Built in 1938–1939 for the Naval ROTC and Ceramic Engineering.', src: 'Georgia Tech Archives' },
   '40': { y: 1931, lv: 3, look: 'oldbrick', nm: 'Guggenheim Building', note: 'The Daniel Guggenheim School of Aeronautics, founded with a grant of March 1930; the building was dedicated on 8 June 1931.' },
-  '41': { y: 1969, lv: 3, look: 'concrete', nm: 'ESM Building', note: 'The Engineering Science and Mechanics Building.', src: 'Georgia Tech Archives (photograph, 1969)' },
+  // its year is not recorded (a 1969 photograph of it was once taken for one); the 1954 USGS map already shows it
+  '41': { lv: 3, look: 'concrete', nm: 'ESM Building', note: 'The Engineering Science and Mechanics Building.' },
   '101': { y: 1968, lv: 3, look: 'buff', nm: 'Knight Building', note: 'Completed in 1968 for aerospace engineering, joined to the Guggenheim Building; named for Montgomery Knight.' },
   '31': { y: 1996, lv: 3, look: 'brick', nm: 'Bill Moore Student Success Center', note: 'Built on the site of Knowles Dormitory (1897–1992) for the 1996 Olympics; it closes the west side of the stadium.' },
   '3': { y: 1911, lv: 2, look: 'oldbrick', nm: 'Alumni and Faculty House', note: 'Built in 1911 as the YMCA, opened on 7 June 1912; now the L. W. Robert Alumni and Faculty House.', src: 'GT Campus Historic Preservation Plan, 2009' },
@@ -91,7 +92,7 @@ export const BY_NUM = {
   '126': { y: 1990, lv: 3, look: 'brick', nm: 'Manufacturing Research Center' },
   '135': { y: 1995, lv: 4, look: 'brick', nm: 'MRDC', note: 'The Manufacturing Related Disciplines Complex, opened in 1995.', src: 'Woodruff School of Mechanical Engineering' },
   '144': { y: 2000, lv: 4, look: 'brick', nm: 'Love Manufacturing Building', note: 'MRDC II, completed in August 2000 and dedicated in 2001.' },
-  '146': { lv: 4, look: 'brick', nm: 'Petit Biotechnology Building' },
+  '146': { y: 1999, lv: 4, look: 'brickglass', nm: 'Petit Biotechnology Building', note: 'Home of the Parker H. Petit Institute for Bioengineering and Bioscience; it opened in 1999.', src: 'Parker H. Petit Institute for Bioengineering and Bioscience (Wikipedia)' },
   '165': { lv: 4, look: 'brick', nm: 'Whitaker Building' },
   '147': { y: 2003, lv: 4, look: 'brick', nm: 'Ford ES&T Building', note: 'The Ford Environmental Science and Technology Building, completed in 2003.', src: 'GT School of Civil and Environmental Engineering' },
   '167': { lv: 4, look: 'brick', nm: 'Molecular Science and Engineering Building' },
@@ -195,7 +196,7 @@ export const BY_NAME = {
   'Environmental Science, Health, and Safety': { lv: 2, look: 'shed' },
   'Capital Assets Accounting Staging': { lv: 1, look: 'shed' },
   'Ken Byers Tennis Complex': { h: 12, look: 'shed' },
-  'Wardlaw Center': { y: 1986, yt: 'after 1985', lv: 4, look: 'brick', nm: 'Wardlaw Center', note: 'Built at the south end of the stadium after the south stands were taken down for it in 1985.' },
+  'Wardlaw Center': { y: 1988, lv: 4, look: 'brick', nm: 'Wardlaw Center', note: 'Finished in 1988 at the south end of the stadium, where the south stands stood until 1985.', src: 'History of the Georgia Institute of Technology (Wikipedia)' },
   'Hayes and Gray Houses': { lv: 3, look: 'brick' },
   'Glenn-Towers Connector': { lv: 2, look: 'modern' },
   'Alpha Phi': GREEK, 'Kappa Alpha Theta': GREEK, 'Phi Mu': GREEK,
@@ -236,22 +237,23 @@ export const BY_NAME = {
 
 // ---------------------------------------- lost buildings (no longer on the map)
 // at: centre [x, z]; w × d (m) along / across rot (degrees from east, anticlockwise
-// seen from above); positions from where the sources say they stood
-// (approximate: there is no survey of them in the map data).
+// seen from above); positions from where the sources say they stood. `map`: the
+// outline is taken from the USGS topographic maps (data/topo.json, the shape of that
+// kind), which replaces the approximate box.
 export const LOST = [
-  { id: 'shop1', nm: 'The Shop (1888)', y: 1888, g: 1892, at: [-46, -12], w: 58, d: 15, rot: 90, lv: 2, look: 'oldbrick', roof: 'gable', spire: true,
+  { id: 'shop1', map: 'Shop', nm: 'The Shop (1888)', y: 1888, g: 1892, at: [-46, -12], w: 58, d: 15, rot: 90, lv: 2, look: 'oldbrick', roof: 'gable', spire: true,
     note: 'The workshop where students made goods that helped pay for the school. Its tower was the twin of the Academic Building’s; both burned with the Shop in 1892.' },
-  { id: 'shop2', nm: 'The Shop (1892)', y: 1892, g: 1968, at: [-46, -12], w: 58, d: 15, rot: 90, lv: 2, look: 'oldbrick', roof: 'gable',
+  { id: 'shop2', map: 'Shop', nm: 'The Shop (1892)', y: 1892, g: 1968, at: [-46, -12], w: 58, d: 15, rot: 90, lv: 2, look: 'oldbrick', roof: 'gable',
     note: 'Rebuilt in 1892 after the fire, without the spire; it burned again more than once and was demolished in 1968. Its site is Harrison Square.' },
-  { id: 'knowles', nm: 'Knowles Dormitory', y: 1897, g: 1992, at: [76, 24], w: 42, d: 14, rot: 0, lv: 3, look: 'oldbrick', roof: 'hip',
+  { id: 'knowles', map: 'Knowles', nm: 'Knowles Dormitory', y: 1897, g: 1992, at: [76, 24], w: 42, d: 14, rot: 0, lv: 3, look: 'oldbrick', roof: 'hip',
     note: 'The first permanent residence hall, finished in September 1897 and named for Clarence Knowles; no electricity or steam heat at first. Offices from 1947; demolished in 1992. The Bill Moore Student Success Center stands on its site.' },
-  { id: 'armory', nm: 'Naval Armory', y: 1935, yt: 'the mid-1930s', g: 1980, at: [228, -92], w: 46, d: 26, rot: 0, h: 11, look: 'brick', roof: 'gable',
+  { id: 'armory', map: 'Naval Armory', nm: 'Naval Armory', y: 1935, yt: 'the mid-1930s', g: 1980, at: [228, -92], w: 46, d: 26, rot: 0, h: 11, look: 'brick', roof: 'gable',
     note: 'A 1,150-seat hall built in the mid-1930s on the site of the temporary gym, used by the Navy ROTC and for basketball. Torn down in 1980 for the Edge Athletic Center.' },
-  { id: 'heisman', nm: 'Heisman Gymnasium', y: 1937, yt: 'begun 1935', g: 1995, at: [168, -88], w: 52, d: 34, rot: 0, h: 14, look: 'brick', roof: 'gable',
+  { id: 'heisman', map: 'Heisman', nm: 'Heisman Gymnasium', y: 1937, yt: 'begun 1935', g: 1995, at: [168, -88], w: 52, d: 34, rot: 0, h: 14, look: 'brick', roof: 'gable',
     note: 'The gymnasium named for coach John Heisman, a New Deal project begun in 1935, where the first intercollegiate basketball game televised in the South was played. It stood at the north end of the stadium, where the North Stands and Callaway Plaza are now, until it was demolished in 1995.' },
-  { id: 'hightower', nm: 'Hightower Textile Building', y: 1949, g: 2002, at: [-236, -226], w: 82, d: 44, rot: 8, lv: 3, look: 'buff',
+  { id: 'hightower', map: 'Hightower', nm: 'Hightower Textile Building', y: 1949, g: 2002, at: [-236, -226], w: 82, d: 44, rot: 8, lv: 3, look: 'buff',
     note: 'The Hightower Textile Engineering Building, finished in 1949. It flooded whenever it rained; it was demolished in 2002 to make Tech Green.' },
-  { id: 'neely', nm: 'Neely Nuclear Research Center', y: 1963, g: 2000, at: [-350, -690], w: 46, d: 36, rot: 0, lv: 3, look: 'concrete', reactor: true,
+  { id: 'neely', map: 'Neely', nm: 'Neely Nuclear Research Center', y: 1963, g: 2000, at: [-350, -690], w: 46, d: 36, rot: 0, lv: 3, look: 'concrete', reactor: true,
     note: 'Georgia Tech’s research reactor, completed in 1963; it was shut down after the 1996 Olympics and the building demolished in 2000. The Marcus Nanotechnology Building stands on its site.' },
   { id: 'crum', nm: 'Crum & Forster Building (rear)', y: 1928, g: 2013, at: [605, -335], w: 34, d: 26, rot: 0, lv: 2, look: 'oldbrick',
     note: 'Two-thirds of the 1928 office building on Spring Street were demolished in September 2013 to clear the site for Coda; a court made Georgia Tech keep the front.' },

@@ -56,8 +56,9 @@ class GaTech extends SpotApp {
     progress(0.05, 'Loading textures');
     const mgr = new THREE.LoadingManager();
     const leafTex = new THREE.TextureLoader(mgr).loadAsync('textures/leaves.png').then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; });
-    const [osm] = await Promise.all([
+    const [osm, topo] = await Promise.all([
       fetch('data/osm.json').then((r) => r.json()),
+      fetch('data/topo.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
       loadTextures({ grass: ['grass_albedo.jpg', 'grass_normal.jpg'], soil: ['soil_albedo.jpg', 'soil_normal.jpg'], cobble: ['cobble_albedo.jpg', 'cobble_normal.jpg'], asphalt: ['asphalt_albedo.jpg', null], brick: ['brick_albedo.jpg', 'brick_normal.jpg'] }, mgr, renderer, '../colosseum/textures/'),
     ]);
     // Georgia Tech's own: American brick, Southern lawn, road asphalt, sidewalk concrete
@@ -72,7 +73,7 @@ class GaTech extends SpotApp {
     // level the pitch and the stands' footprint before anything is placed on the ground
     const pitch = osm.areas.find((ar) => ar.name && /Grant Field/.test(ar.name));
     if (pitch) terrain.addFlat(obb(pitch.p[0].map(([x, z]) => [x / osm.scale, z / osm.scale])), 34, 42, 26);
-    const records = buildCatalog(osm, terrain);
+    const records = buildCatalog(osm, terrain, topo);
     this.records = records;
     this.index = this.makeIndex(records);
     const nearYear = (x, z, r = 30) => this.nearYear(x, z, r);

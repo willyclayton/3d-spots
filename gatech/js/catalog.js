@@ -4,6 +4,10 @@
 // A record: { id, name, num, campus, built, gone, approx, polys (rings of
 // [x, z]), minH, h (above the base), levels, storey, look, roof, base
 // (ground level), cx, cz, area, note, arch, src }.
+//
+// topo (data/topo.json, from tools/gen_topo.py) is what the USGS topographic
+// maps of 1954–1983 show: which of today's buildings each edition draws
+// (`seen`) and the outlines of buildings since demolished (`lost`).
 import { BY_NUM, BY_NAME, LOST, TECHWOOD } from './data/history.js';
 
 const BY_ID = {
@@ -63,8 +67,11 @@ function guessLook(b, year, campus) {
 
 const STOREY = { oldbrick: 4.3, brick: 3.8, buff: 3.8, concrete: 4.0, modern: 4.0, glass: 4.0, brickglass: 4.0, house: 3.1, deck: 3.0, shed: 4.5 };
 
-export function buildCatalog(osm, terrain) {
+export function buildCatalog(osm, terrain, topo = null) {
   const S = osm.scale;
+  const mapSeen = topo?.seen || {};
+  const mapLost = topo?.lost || [];
+  const EDS = topo?.editions || [];
   const conv = (polys) => polys.map((p) => p.map((r) => r.map(([x, z]) => [x / S, z / S])));
   const out = [];
 
@@ -107,11 +114,15 @@ export function buildCatalog(osm, terrain) {
     // a year only from a source: the history table or the map data; otherwise undated
     const year = H?.y ?? b.year ?? null;
     const undated = year === null;
-    // no recorded date: shown from the year it was first mapped (it stood by then), else today
-    const seenBy = undated && b.seen && b.seen < TODAY ? b.seen : null;
+    // no recorded date: shown from the first map that draws it, the USGS maps of 1954–1983 or
+    // OpenStreetMap (it stood by then), else only today
+    let seenBy = undated && b.seen && b.seen < TODAY ? b.seen : null;
+    const ms = undated ? mapSeen[b.id] : null;      // [first edition showing it, last edition clearly without it]
+    const mapBy = ms && (!seenBy || ms[0] < seenBy) ? ms[0] : null;
+    if (mapBy) seenBy = mapBy;
     const built = undated ? (seenBy || TODAY) : year;
     const approx = false;
-    const look = H?.look || guessLook(b, undated ? (campus ? 1990 : 2000) : built, campus);
+    const look = H?.look || guessLook(b, undated ? (mapBy ? mapBy - 10 : campus ? 1990 : 2000) : built, campus);
     // Georgia Tech's newer buildings are red brick with large windows, not glass boxes
     const look2 = campus && look === 'brick' && !undated && built >= 1985 ? 'brickglass' : look;
     const lv = H?.lv ?? b.levels ?? (b.h ? Math.max(1, Math.round(b.h / 3.5)) : campus ? 3 : look === 'house' ? 2 : 2);
@@ -126,7 +137,9 @@ export function buildCatalog(osm, terrain) {
     if (!campus && undated && look === 'house' && inRect(HOME_PARK, b.cx, b.cz)) { nbhd = 'homepark'; }
     out.push({
       id: b.id, name: H?.nm || b.short || b.name || '', fullName: b.name || '', num: b.num || '', campus,
-      built: nbhd ? 1925 : built, gone: H?.g ?? FOREVER, approx, undated, seenBy: nbhd ? 1925 : seenBy, nbhd, yt: H?.yt || '', src: H?.src || (b.year && !H?.y ? 'OpenStreetMap (start date)' : seenBy ? 'first mapped in OpenStreetMap' : ''), polys, minH: b.minH ?? (b.minLevel ? b.minLevel * storey : 0), h,
+      built: nbhd ? 1925 : built, gone: H?.g ?? FOREVER, approx, undated, seenBy: nbhd ? 1925 : seenBy, nbhd, yt: H?.yt || '',
+      mapBy: nbhd ? null : mapBy, mapAfter: mapBy && !nbhd ? ms[1] : 0,
+      src: H?.src || (b.year && !H?.y ? 'OpenStreetMap (start date)' : nbhd ? '' : mapBy ? 'USGS topographic maps' : seenBy ? 'first mapped in OpenStreetMap' : ''), polys, minH: b.minH ?? (b.minLevel ? b.minLevel * storey : 0), h,
       levels: lv, storey, look: look2, roof: roof || 'flat', note: H?.note || '', arch: H?.arch || '', from: 'osm', type: b.type,
       cx: b.cx, cz: b.cz, area: b.area, base: 0, ...extra,
     });
@@ -159,10 +172,16 @@ export function buildCatalog(osm, terrain) {
     push({ ...p, type: p.type || 'yes' }, null, p.polys);
   }
 
-  // the lost buildings
+  // the lost buildings: the outline from the USGS maps where they show it
+  const usedMap = new Set();
   for (const L of LOST) {
     let ring;
-    if (L.round) {
+    const M = L.map && mapLost.find((m) => m.kind === L.map);
+    if (M) {
+      ring = M.ring.map(([x, z]) => [x, z]);
+      usedMap.add(M.id);
+      L.at = centroid(ring);
+    } else if (L.round) {
       const m = out.find((r) => r.domePart);
       const [cx, cz] = m ? [m.domePart.cx, m.domePart.cz] : L.at;
       ring = circleRing(cx, cz, L.round, 48);
@@ -173,8 +192,42 @@ export function buildCatalog(osm, terrain) {
     const lv = L.lv ?? Math.max(1, Math.round((L.h || 8) / storey));
     out.push({
       id: 'lost-' + L.id, name: L.nm, fullName: L.nm, num: '', campus: true, built: L.y, gone: L.g, approx: false, yt: L.yt || '', polys: [[ring]], minH: 0,
-      h: L.h ?? lv * storey + 1.2, levels: lv, storey, look, roof: L.roof || 'flat', note: L.note, arch: '', from: 'lost', lost: true,
+      h: L.h ?? lv * storey + 1.2, levels: lv, storey, look, roof: M && M.ring.length > 4 ? 'flat' : L.roof || 'flat', note: L.note + (M ? ' (Its outline is from the USGS topographic maps.)' : ''), arch: '', from: 'lost', lost: true,
       cx: L.at[0], cz: L.at[1], area: Math.abs(ringArea(ring)), base: 0, spire: !!L.spire, reactor: !!L.reactor, dome: !!L.dome,
+    });
+  }
+
+  // buildings the USGS maps draw that stand no longer, their names not recorded here: shown from
+  // the first map that draws them until the first that leaves them off, or until a later
+  // building rose on their ground; the revised maps (1968–1983) did not always take demolished
+  // buildings off, so one still on the 1983 map is shown until then
+  const campusRecs = out.filter((r) => r.campus && !r.lost);
+  for (const M of mapLost) {
+    if (usedMap.has(M.id) || (M.kind && M.kind !== 'church')) continue;
+    const eds = M.editions, first = eds[0], last = eds[eds.length - 1];
+    const next = EDS[EDS.indexOf(last) + 1];
+    // gone: by the next map that leaves it off; else before the building that rose on its
+    // ground; else (still on the last map) after the last map
+    const offMap = M.goneBy || next || 0;
+    const cleared = M.cleared ? M.cleared[2] - 1 : 0;
+    const gone = offMap && cleared ? Math.min(offMap, cleared) : offMap || cleared || last + 1;
+    if (gone <= first) continue;
+    const goneText = offMap && (!cleared || offMap <= cleared) ? `by ${offMap} (not on that map)` : cleared ? `before ${M.cleared[2]}` : `not recorded (on the maps until ${last})`;
+    const ring = M.ring.map(([x, z]) => [x, z]);
+    const [cx, cz] = centroid(ring);
+    const church = M.kind === 'church';
+    const campus = !church && campusRecs.some((r) => Math.abs(r.cx - cx) < 160 && Math.abs(r.cz - cz) < 160);
+    const list = eds.length > 2 ? `maps of ${first}–${last}` : eds.length === 2 ? `maps of ${eds.join(' and ')}` : `map of ${first}`;
+    const note = (church ? `A church (marked with a cross on the USGS topographic ${list}).` : `A building on the USGS topographic ${list}, gone today.`)
+      + (M.cleared ? ` ${M.cleared[1] || 'A later building'} (${M.cleared[2]}) stands on its ground.` : '')
+      + ` Its name, height and the years it was built and pulled down are not recorded here: it appears from the first map that draws it, in the outline the map gives`
+      + (!offMap && !cleared ? ', until the last; the revised maps did not always take demolished buildings off, so it may have gone sooner.' : '.');
+    out.push({
+      id: 'map-' + M.id, name: church ? 'Church' : 'Building', fullName: '', num: '', campus, built: first, gone, approx: false, undated: true,
+      seenBy: first, mapBy: first, mapAfter: M.before || 0, goneText, yt: '', src: 'USGS topographic maps', polys: [[ring]], minH: 0,
+      h: church ? 12 : 2 * 3.8 + 1.2, levels: church ? 1 : 2, storey: church ? 9 : 3.8, look: church ? 'oldbrick' : 'brick',
+      roof: church && ring.length === 4 ? 'gable' : 'flat', note, arch: '', from: 'map', lost: true, maplost: true,
+      cx, cz, area: Math.abs(ringArea(ring)), base: 0,
     });
   }
 
@@ -206,7 +259,7 @@ export function buildCatalog(osm, terrain) {
   {
     const poly = [[-575, 120], [-575, -640], [-815, -980], [-1215, -980], [-1215, 120]];
     const rnd = (() => { let a = 1965; return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
-    const earlier = out.filter((r) => !r.undated && r.built < 1966);
+    const earlier = out.filter((r) => (!r.undated || r.mapBy) && r.built < 1966);
     const clash = (x, z) => earlier.some((r) => Math.abs(r.cx - x) < 80 && Math.abs(r.cz - z) < 80 && inPolys(r.polys, x, z));
     let k = 0;
     for (let z = 100; z > -975; z -= 46) {

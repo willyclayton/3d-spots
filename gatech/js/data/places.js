@@ -88,6 +88,7 @@ const groupFor = (r) => {
 
 export function yearText(r) {
   if (r.nbhd === 'homepark') return 'not recorded (Home Park was built up from 1901; shown from 1925)';
+  if (r.undated && r.mapBy) return r.mapAfter ? `not recorded; between ${r.mapAfter} and ${r.mapBy} (USGS maps)` : `not recorded; standing by ${r.mapBy} (USGS map)`;
   if (r.undated) return r.seenBy ? `not recorded; standing by ${r.seenBy}` : 'not confirmed';
   return r.yt || String(r.built);
 }
@@ -95,17 +96,21 @@ export function yearText(r) {
 export function placeFor(r, terrain) {
   const y = terrain.heightAt(r.cx, r.cz) + Math.min(r.h, 40) + 4;
   const facts = [['Built', yearText(r)]];
-  if (r.gone < 9999) facts.push(['Demolished', String(r.gone)]);
+  if (r.gone < 9999) facts.push(['Demolished', r.goneText || String(r.gone)]);
   if (r.arch) facts.push(['Architects', r.arch]);
   if (r.num) facts.push(['Building no.', r.num]);
   if (r.fullName && r.fullName !== r.name) facts.push(['Full name', r.fullName]);
   if (r.src) facts.push(['Date from', r.src]);
   const undated = r.nbhd === 'homepark'
     ? 'A house in Home Park, the neighbourhood laid out from 1901 for the workers of the Atlantic Steel mill (incorporated 1909; its school opened in 1911; bungalows and cottages of the 1910s–20s). This house’s own date is not recorded; it is shown from 1925.'
+    : r.maplost
+    ? ''
+    : r.mapBy
+    ? `The year this building went up is not recorded. It is on the USGS topographic map of ${r.mapBy}${r.mapAfter ? ` but not on that of ${r.mapAfter}, so it went up between those years` : ' (it stood by then, and may be older)'}; it appears from ${r.mapBy}.`
     : r.seenBy
     ? `The year this building went up is not recorded; it appears from ${r.seenBy}, when it was first mapped in OpenStreetMap (it stood by then, and may be much older).`
     : 'The year this building went up is not confirmed yet, so it appears only in today’s view.';
-  const desc = r.undated ? (r.note ? r.note + ' ' + undated : undated)
+  const desc = r.undated ? (r.note ? (r.note + ' ' + undated).trim() : undated)
     : r.note || (r.campus ? `A Georgia Tech building of ${yearText(r)}.` : `Built in ${yearText(r)}.`);
   return {
     id: r.id, name: r.name || 'Building', group: groupFor(r), kind: r.lost || r.techwood ? 'tomb' : 'feature', prio: 3,

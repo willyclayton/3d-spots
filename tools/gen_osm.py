@@ -151,7 +151,7 @@ def main():
         except (TypeError, ValueError): return None
 
     def year(t):
-        for k in ("building:year_built", "start_date", "construction_date", "year_built"):
+        for k in ("building:year_built", "start_date", "construction_date", "year_built", "year_of_construction"):
             v = t.get(k)
             if v and v[:4].isdigit(): return int(v[:4])
         return None
