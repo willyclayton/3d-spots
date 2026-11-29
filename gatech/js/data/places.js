@@ -89,6 +89,7 @@ const groupFor = (r) => {
 export function yearText(r) {
   if (r.nbhd === 'homepark') return 'not recorded (Home Park was built up from 1901; shown from 1925)';
   if (r.undated && r.mapBy) return r.mapAfter ? `not recorded; between ${r.mapAfter} and ${r.mapBy} (USGS maps)` : `not recorded; standing by ${r.mapBy} (USGS map)`;
+  if (r.undated && r.seenHow === 'aerial') return r.airAfter ? `not recorded; between ${r.airAfter} and ${r.seenBy} (aerial photographs)` : `not recorded; standing by ${r.seenBy} (aerial photograph)`;
   if (r.undated) return r.seenBy ? `not recorded; standing by ${r.seenBy}` : 'not confirmed';
   return r.yt || String(r.built);
 }
@@ -107,6 +108,8 @@ export function placeFor(r, terrain) {
     ? ''
     : r.mapBy
     ? `The year this building went up is not recorded. It is on the USGS topographic map of ${r.mapBy}${r.mapAfter ? ` but not on that of ${r.mapAfter}, so it went up between those years` : ' (it stood by then, and may be older)'}; it appears from ${r.mapBy}.`
+    : r.seenHow === 'aerial'
+    ? `The year this building went up is not recorded. It is on Fulton County’s aerial photograph of ${r.seenBy}${r.airAfter ? ` but not on that of ${r.airAfter}, so it went up between those years` : ', the earliest the county has (it stood by then, and may be much older)'}; it appears from ${r.seenBy}.`
     : r.seenHow === 'record'
     ? `The year this building went up is not recorded; it appears from ${r.seenBy}, when it is known to have stood.`
     : r.seenHow === 'gt'

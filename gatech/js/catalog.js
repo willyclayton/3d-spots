@@ -9,6 +9,7 @@
 // maps of 1954–1983 show: which of today's buildings each edition draws
 // (`seen`) and the outlines of buildings since demolished (`lost`).
 import { BY_NUM, BY_NAME, LOST, TECHWOOD } from './data/history.js';
+import { PLAN, PLAN_SRC } from './data/gtplan.js';
 
 const BY_ID = {
   r3156682: { h: 11, look: 'concrete', nm: 'Russ Chandler Stadium', note: 'The baseball stadium.' },
@@ -67,8 +68,13 @@ function guessLook(b, year, campus) {
 
 const STOREY = { oldbrick: 4.3, brick: 3.8, buff: 3.8, concrete: 4.0, modern: 4.0, glass: 4.0, brickglass: 4.0, house: 3.1, deck: 3.0, shed: 4.5 };
 
-export function buildCatalog(osm, terrain, topo = null) {
+// more: { survey (data/atlsurvey.json: the City of Atlanta's survey of historic buildings,
+// id -> [year, name, address]), aerial (data/aerial.json: the first of Fulton County's aerial
+// photographs, 2000-2022, that shows each building) }
+export function buildCatalog(osm, terrain, topo = null, more = {}) {
   const S = osm.scale;
+  const survey = more.survey || {};
+  const aerial = more.aerial?.seen || {};
   const mapSeen = topo?.seen || {};
   const mapLost = topo?.lost || [];
   const EDS = topo?.editions || [];
@@ -96,11 +102,18 @@ export function buildCatalog(osm, terrain, topo = null) {
     if (host) host.partsOf.push(q); else loose.push(q);
   }
 
-  const histOf = (b) => {
+  const histOf0 = (b) => {
     if (BY_ID[b.id]) return BY_ID[b.id];
     if (b.name && BY_NAME[b.name]) return BY_NAME[b.name];
     if (b.num && BY_NUM[b.num]) return BY_NUM[b.num];
     return null;
+  };
+  // the campus preservation plan's completion date and architect, by building number, over
+  // the history table's (it is Georgia Tech's own record of its buildings)
+  const histOf = (b) => {
+    const H = histOf0(b), P = b.num && !BY_ID[b.id] ? PLAN[b.num] : null;
+    if (!P) return H;
+    return { ...(H || {}), y: P.y, yt: '', src: PLAN_SRC, arch: H?.arch || P.arch, nm: H?.nm || P.nm };
   };
 
   // the ground along the walls (every 3 m): a building on a slope stands at the top of it,
@@ -125,7 +138,8 @@ export function buildCatalog(osm, terrain, topo = null) {
   const push = (b, H, polys, extra = {}) => {
     const campus = !!(b.num || H?.campus || extra.campus);
     // a year only from a source: the history table or the map data; otherwise undated
-    const year = H?.y ?? b.year ?? null;
+    const SV = !H?.y && !b.year ? survey[b.id] : null;
+    const year = H?.y ?? b.year ?? SV?.[0] ?? null;
     const undated = year === null;
     // no recorded date: shown from the first map that draws it, the USGS maps of 1954–1983 or
     // OpenStreetMap (it stood by then), else only today
@@ -134,6 +148,8 @@ export function buildCatalog(osm, terrain, topo = null) {
     // 2009), a record that it stood by a year ('record', H.by), the USGS maps ('usgs')
     let seenHow = seenBy ? (b.num && seenBy === 2009 ? 'gt' : 'osm') : '';
     if (undated && H?.by && (!seenBy || H.by < seenBy)) { seenBy = H.by; seenHow = 'record'; }
+    const AY = undated ? aerial[b.id] : null;       // [first photograph showing it, the one before it]
+    if (AY && (!seenBy || AY[0] < seenBy)) { seenBy = AY[0]; seenHow = 'aerial'; }
     const ms = undated ? mapSeen[b.id] : null;      // [first edition showing it, last edition clearly without it]
     const mapBy = ms && (!seenBy || ms[0] < seenBy) ? ms[0] : null;
     if (mapBy) { seenBy = mapBy; seenHow = 'usgs'; }
@@ -155,10 +171,11 @@ export function buildCatalog(osm, terrain, topo = null) {
     let nbhd = '';
     if (!campus && undated && look === 'house' && inRect(HOME_PARK, b.cx, b.cz)) { nbhd = 'homepark'; }
     out.push({
-      id: b.id, name: H?.nm || b.short || b.name || '', fullName: b.name || '', num: b.num || '', campus,
+      id: b.id, name: H?.nm || b.short || b.name || SV?.[1] || '', fullName: b.name || SV?.[1] || '', address: SV?.[2] || '', num: b.num || '', campus,
       built: nbhd ? 1925 : built, gone: H?.g ?? FOREVER, approx, undated, seenBy: nbhd ? 1925 : seenBy, nbhd, yt: H?.yt || '',
       mapBy: nbhd ? null : mapBy, mapAfter: mapBy && !nbhd ? ms[1] : 0, seenHow: nbhd ? '' : seenHow,
-      src: (mapBy && !H?.y ? 'USGS topographic maps' : H?.src) || (b.year && !H?.y ? 'OpenStreetMap (start date)' : nbhd ? '' : seenHow === 'gt' ? 'Georgia Tech’s building data (in OpenStreetMap, 2009)' : seenBy ? 'first mapped in OpenStreetMap' : ''), polys, minH: b.minH ?? (b.minLevel ? b.minLevel * storey : 0), h,
+      airAfter: seenHow === 'aerial' ? AY[1] : 0,
+      src: (mapBy && !H?.y ? 'USGS topographic maps' : H?.src) || (SV ? 'City of Atlanta survey of historic buildings (2005–2006)' : b.year && !H?.y ? 'OpenStreetMap (start date)' : nbhd ? '' : seenHow === 'aerial' ? 'Fulton County aerial photographs' : seenHow === 'gt' ? 'Georgia Tech’s building data (in OpenStreetMap, 2009)' : seenBy ? 'first mapped in OpenStreetMap' : ''), polys, minH: b.minH ?? (b.minLevel ? b.minLevel * storey : 0), h,
       levels: lv, storey, look: look2, roof: roof || 'flat', note: H?.note || '', arch: H?.arch || '', from: 'osm', type: b.type,
       cx: b.cx, cz: b.cz, area: b.area, base: 0, ...extra,
     });
