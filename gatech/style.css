@@ -57,6 +57,10 @@ body.clean .yearbar, body.clean .view-chips { display: none !important; }
 /* no eras or cutaway here: the year takes their place */
 #eraBtn, #eraSeg, #secBtn, #xrayBtn, .era-badge { display: none !important; }
 
+@media (max-width: 1560px) and (min-width: 1061px) {
+  .view-chips { left: 286px; transform: none; max-width: calc(100vw - 366px); }
+  .view-chips button { padding: 6px 10px; font-size: 12.5px; }
+}
 @media (max-width: 1060px) {
   .view-chips { top: 62px; left: 118px; transform: none; max-width: calc(100vw - 126px); }
 }
@@ -79,6 +83,25 @@ body.clean .yearbar, body.clean .view-chips { display: none !important; }
   body.walking .yb-track, body.flying .yb-track, body.walking .yb-news, body.flying .yb-news, body.walking .yb-stats, body.flying .yb-stats, body.walking .yb-speed, body.flying .yb-speed { display: none; }
   body.walking .view-chips, body.flying .view-chips { display: none; }
 }
+
+/* blueprint mode: the plan canvas over the 3D view */
+canvas.blueprint { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 9; touch-action: none; cursor: grab; }
+canvas.blueprint:active { cursor: grabbing; }
+canvas.blueprint.hidden { display: none; }
+body.blueprint-on #labels, body.blueprint-on #walkHud, body.blueprint-on #compass, body.blueprint-on #homeBtn, body.blueprint-on .fly-tip { display: none !important; }
+.view-chips button.bp-chip { border: 1px solid rgba(140, 190, 255, .45); }
+.view-chips button.bp-chip.on { background: #2f6fb3; color: #fff; }
+
+/* walking or flying: the building under the crosshair, and how to open its card */
+.aim-tag { position: absolute; left: 50%; top: calc(50% + 16px); transform: translateX(-50%); z-index: 6; display: flex; align-items: baseline; gap: 8px;
+  max-width: min(420px, 86vw); padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(201, 176, 107, .55);
+  background: rgba(16, 20, 28, .78); color: var(--text); font: 500 13px var(--sans); cursor: pointer; white-space: nowrap; pointer-events: auto;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.aim-tag b { font-weight: 650; overflow: hidden; text-overflow: ellipsis; }
+.aim-tag .yr { color: var(--accent); font-size: 12px; }
+.aim-tag .how { color: var(--muted); font-size: 11.5px; }
+.aim-tag.hidden { display: none; }
+body.flying .aim-tag { top: calc(50% + 10px); }
 
 /* first-visit hint: flying is the easiest way round */
 .fly-tip { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 150px); z-index: 21;

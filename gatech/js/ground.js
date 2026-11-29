@@ -14,9 +14,11 @@ import { BUILD } from './buildings.js';
 import { obb } from './buildings.js';
 
 // the painted area
-// the mapped area: the whole terrain square round the campus (Midtown, Downtown's north end,
-// Atlantic Station, Home Park, English Avenue)
-export const LAND = { x0: -2100, z0: -2300, size: 3900 };
+// the mapped area (OpenStreetMap's buildings and streets): the campus and the city round it,
+// Midtown, Downtown to Five Points and the Capitol, Atlantic Station, Home Park, English Avenue
+export const MAPPED = { x0: -2100, x1: 1800, z0: -2300, z1: 2800 };
+// the land-cover maps cover it (square)
+export const LAND = { x0: -2100, z0: -2300, size: 5100 };
 // the campus and the streets round it, where street life is drawn in full (outside it, thinner)
 export const CORE = { x0: -1450, x1: 1050, z0: -1450, z1: 650 };
 export const inCore = (x, z) => x > CORE.x0 && x < CORE.x1 && z > CORE.z0 && z < CORE.z1;
@@ -54,11 +56,11 @@ export class Terrain {
 
   build(quality = 'high') {
     const fine = quality === 'low' ? 12 : quality === 'medium' ? 10 : 8;    // the elevation model is 8 m
-    const xs = gridLines(-2150, 1850, LAND.x0, LAND.x0 + LAND.size, fine);
-    const zs = gridLines(-2350, 1650, LAND.z0, LAND.z0 + LAND.size, fine);
+    const xs = gridLines(-2900, 2600, MAPPED.x0, MAPPED.x1, fine);
+    const zs = gridLines(-2500, 3000, MAPPED.z0, MAPPED.z1, fine);
     const h = (x, z) => this.heightAt(x, z);
     const geometry = gridGeometry(xs, zs, h);
-    const skirt = skirtGeometry(xs, zs, h, { center: [-150, -350], yFar: () => -160 });
+    const skirt = skirtGeometry(xs, zs, h, { center: [-150, 250], yFar: () => -160 });
     return { geometry, skirt };
   }
 
@@ -186,10 +188,16 @@ const ALBEDO = /* glsl */`
   col = mix(col, grass * 0.9, park * (1.0 - lots));
   col = mix(col, asph * vec3(0.93, 0.93, 0.96), wRoad);
   col = mix(col, pave, wPave);
+  // before the city reached here (the 1880s–1910s): pasture and old fields, not mown lawn
+  float past = 1.0 - smoothstep(1898.0, 1930.0, uYear);
+  vec4 nzp = texture2D(uNoise, wp / 61.0 + 0.37);
+  vec3 pasture = mix(vec3(0.43, 0.41, 0.22), vec3(0.3, 0.33, 0.15), smoothstep(0.3, 0.7, nzp.r)) * mix(0.85, 1.1, nzp.g);
+  pasture = mix(pasture, vec3(0.52, 0.45, 0.3), smoothstep(0.7, 0.85, nzp.b) * 0.6);              // bare, trodden ground
+  col = mix(col, pasture, past * (1.0 - wRoad) * (1.0 - wPave) * (1.0 - road));
   col = mix(col, vec3(0.55, 0.22, 0.17), L2.g);                   // the running track
   col = mix(col, vec3(0.07, 0.17, 0.2), L2.r);                    // pools and ponds
   // beyond the mapped area: Atlanta's tree canopy over the neighbourhoods, roofs showing through
-  vec2 dd = max(vec2(-1420.0, -1345.0) - wp, wp - vec2(945.0, 495.0));
+  vec2 dd = max(vec2(${(MAPPED.x0 + 30).toFixed(1)}, ${(MAPPED.z0 + 30).toFixed(1)}) - wp, wp - vec2(${(MAPPED.x1 - 30).toFixed(1)}, ${(MAPPED.z1 - 30).toFixed(1)}));
   float beyond = smoothstep(-60.0, 40.0, max(dd.x, dd.y));
   vec4 nzc = texture2D(uNoise, wp / 90.0), nzd = texture2D(uNoise, wp / 23.0 + 0.5);
   // seen from above, a forest of crowns: clumps of light and shade at tree scale, darker gaps

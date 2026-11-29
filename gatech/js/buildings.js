@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { TEX } from '../../shared/engine/materials.js';
 
-export const LOOKS = ['oldbrick', 'brick', 'buff', 'concrete', 'modern', 'glass', 'house', 'deck', 'shed', 'mech', 'brickglass'];
+export const LOOKS = ['oldbrick', 'brick', 'buff', 'concrete', 'modern', 'glass', 'house', 'deck', 'shed', 'mech', 'brickglass', 'granite'];
 const KIND = { wall: 0, door: 0.25, flat: 1, pitched: 2, under: 3, green: 4, solar: 5 };
 
 // ------------------------------------------------------------ geometry --
@@ -356,6 +356,9 @@ const STYLE = /* glsl */`
     else if (st == 7) { wallA = vec3(0.68, 0.67, 0.64); wallB = vec3(0.72, 0.71, 0.68); trimC = wallA; glassC = vec3(0.05, 0.05, 0.06); frameC = wallA; bay = 8.5; ww = 0.94; s0 = 0.32; s1 = 0.9; fw = 0.0; }
     else if (st == 8) { wallA = vec3(0.70, 0.69, 0.66); wallB = vec3(0.60, 0.57, 0.52); trimC = wallA * 0.9; frameC = vec3(0.4); bay = 6.0; ww = 0.25; s0 = 0.55; s1 = 0.8; }
     else if (st == 9) { wallA = vec3(0.62, 0.63, 0.64); wallB = vec3(0.7, 0.71, 0.72); trimC = wallA; bay = 100.0; ww = 0.0; s0 = 0.0; s1 = 0.0; }
+    // dark granite towers: narrow piers between strips of dark glass, the vertical lines of a
+    // skyscraper of the 1980s–90s (Bank of America Plaza)
+    else if (st == 11) { wallA = vec3(0.23, 0.15, 0.13); wallB = vec3(0.29, 0.19, 0.16); trimC = vec3(0.33, 0.22, 0.19); frameC = vec3(0.12, 0.1, 0.1); glassC = vec3(0.05, 0.06, 0.08); bay = 1.55; ww = 0.56; s0 = 0.03; s1 = 0.97; fw = 0.03; groundShop = 1.0; }
     else { wallA = vec3(0.55, 0.27, 0.18); wallB = vec3(0.66, 0.36, 0.25); trimC = vec3(0.86, 0.84, 0.78); frameC = vec3(0.2, 0.21, 0.22); bay = 3.6; ww = 0.62; s0 = 0.1; s1 = 0.92; brickT = 1.0; stoneSill = 1.0; groundShop = 1.0; fw = 0.06; }
   }
 `;

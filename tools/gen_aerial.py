@@ -22,7 +22,7 @@ import json, math, os, subprocess, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITES = {
-    'gatech': dict(lat0=33.77263, lon0=-84.39477, area=(-2100, -2300, 1800, 1600),
+    'gatech': dict(lat0=33.77263, lon0=-84.39477, area=(-2100, -2300, 1800, 2800),
                    years=[2000, 2003, 2005, 2007, 2008, 2010, 2012, 2015, 2017, 2020, 2022],
                    url='https://gismaps.fultoncountyga.gov/arcgispub/rest/services/Imagery/Pictometry{y}_NAIP/MapServer/export'),
 }
@@ -212,6 +212,11 @@ def analyse(site, debug=None):
             du, dv = (0.0, 0.0) if y == ref_year else shift_at(y, (u0 + u1) / 2, (v0 + v1) / 2)
             best, bestE = -1.0, 0.0
             rgx, rgy, rn = b['rg']
+            def sim_at(su, sv):
+                if su < 0 or sv < 0 or su + w > W or sv + h > H: return None
+                kx, ky = TGX[sv:sv + h, su:su + w][b['mk']], TGY[sv:sv + h, su:su + w][b['mk']]
+                tn = math.sqrt(float((kx ** 2 + ky ** 2).sum())) + 1e-3
+                return float((rgx * kx + rgy * ky).sum()) / (rn * tn)
             for ddv in (-4, -3, -2, -1, 0, 1, 2, 3, 4):
                 for ddu in (-4, -3, -2, -1, 0, 1, 2, 3, 4):
                     if y == ref_year and (ddu or ddv): continue
@@ -224,7 +229,15 @@ def analyse(site, debug=None):
                         best = max(best, float((rgx * kx + rgy * ky).sum()) / (rn * tn))
                     bestE = 0.0
             b['sims'][y] = 1.0 if y == ref_year else round(best, 3)
-            b['edges'][y] = round(bestE, 3)
+            # how much the match stands above the same comparison 7 m off: a building matches
+            # in one place; street grids and parking stripes match about as well anywhere
+            if y != ref_year and best > -1:
+                c0u, c0v = int(round(u0 + du)), int(round(v0 + dv))
+                ring = [sim_at(c0u + a, c0v + c) for a, c in ((12, 0), (-12, 0), (0, 12), (0, -12), (9, 9), (-9, 9), (9, -9), (-9, -9))]
+                ring = sorted(x for x in ring if x is not None)
+                b['edges'][y] = round(best - (ring[len(ring) // 2] if ring else best), 3)
+            else:
+                b['edges'][y] = 1.0 if y == ref_year else 0.0
         print(y, 'compared', flush=True)
         del TGX, TGY
     json.dump([dict(id=b['id'], area=float(cv2.contourArea(b['ring'])) * RES * RES, sims=b['sims'], edges=b['edges'], green=b['green'], extra=b.get('extra'),
@@ -246,7 +259,13 @@ def states(b, sim_t, edge_t, green_t=0.4):
     return ys, st
 
 
-def decide(site, sims_path, step_t=0.4, after_t=0.5, flat_t=0.5, green_t=0.4):
+def heights(site):
+    """Height of each OSM building (m): OSM's own, its levels, or the lidar height."""
+    osm = json.load(open(os.path.join(ROOT, site, 'data', 'osm.json')))
+    return {b['id']: b.get('h') or (b['levels'] * 3.5 if b.get('levels') else None) or b.get('hl') or 8 for b in osm['buildings']}
+
+
+def decide(site, sims_path, step_t=0.4, after_t=0.5, flat_t=0.5, green_t=0.4, max_h=22, key='sims'):
     """Each building's first year on the photographs, from the comparison table.
 
     Similarity to the latest photograph falls with the years between (other cameras, seasons), so
@@ -263,11 +282,15 @@ def decide(site, sims_path, step_t=0.4, after_t=0.5, flat_t=0.5, green_t=0.4):
     import bisect
     T = json.load(open(sims_path))
     ys_all = sorted({int(y) for b in T for y in b['sims']})[:-1]       # the reference is the last
-    dist = {y: sorted(b['sims'][str(y)] for b in T if b['green'].get(str(y), 0) < green_t and b['sims'][str(y)] > -1) for y in ys_all}
+    dist = {y: sorted(b[key][str(y)] for b in T if b['green'].get(str(y), 0) < green_t and b['sims'][str(y)] > -1) for y in ys_all}
     rank = lambda y, v: bisect.bisect_left(dist[y], v) / max(1, len(dist[y]))
     seen = {}
+    # tall buildings lean on these photographs (the roof drawn off the footprint, long shadows): too
+    # unlike themselves from one photograph to the next, and too like the street grid, to be dated
+    hts = heights(site)
     for b in T:
-        pts = [(y, rank(y, b['sims'][str(y)])) for y in ys_all
+        if not b.get('extra') and (hts.get(b['id']) or 8) > max_h: continue
+        pts = [(y, rank(y, b[key][str(y)])) for y in ys_all
                if b['green'].get(str(y), 0) < green_t and b['sims'][str(y)] > -1 and len(dist[y]) > 1000]
         if len(pts) < 4: continue
         v = [p[1] for p in pts]

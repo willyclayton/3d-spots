@@ -12,7 +12,7 @@ export const SITE = {
   baseASL: 298,
 };
 
-export const HEIGHTMAP = { url: 'data/terrain.png', cx: -150, cz: -350, size: 4096, enc: { off: -200, scale: 300 } };
+export const HEIGHTMAP = { url: 'data/terrain.png', cx: -150, cz: 250, size: 5632, enc: { off: -200, scale: 300 } };
 
 // the clock runs from the charter to today
 export const YEAR0 = 1885, YEAR1 = 2026;

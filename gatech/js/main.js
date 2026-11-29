@@ -7,6 +7,7 @@ import { SpotApp } from '../../shared/app/shell.js';
 import { loadTextures } from '../../shared/engine/materials.js';
 import { SITE, HEIGHTMAP, YEAR1 } from './data/site.js';
 import { GROUPS, makePlaces, placeFor } from './data/places.js';
+import { Blueprint } from './blueprint.js';
 import { buildCatalog, inPolys, standing } from './catalog.js';
 import { Terrain } from './ground.js';
 import { buildBuildings, buildSkirts, BUILD, obb } from './buildings.js';
@@ -21,9 +22,9 @@ const CONFIG = {
   id: 'gatech', name: 'Atlanta',
   site: { lat: SITE.lat, lon: SITE.lon, utcOffset: SITE.utcOffset, timeZone: SITE.timeZone },
   atmosphere: { groundY: -40, scaleHeight: 260, sunGlow: 0.45 },
-  bounds: { x0: -2100, x1: 1800, z0: -2300, z1: 1600 },
+  bounds: { x0: -2100, x1: 1800, z0: -2300, z1: 2800 },
   fly: { margin: 500, yMax: 1800, style: 'block' },          // creative-mode flight
-  maxDistance: 3400,
+  maxDistance: 4600,
   hour: 15.2,
   fogDensity: 0.00023,
   views: {
@@ -34,6 +35,9 @@ const CONFIG = {
     techsq: [[300, 150, -120], [570, 25, -430]],
     west: [[-560, 230, -300], [-920, 0, -700]],
     aerial: [[-120, 1650, 520], [-160, 0, -360]],
+    // from above the campus, looking at the skylines (then move the year)
+    midtown: [[-330, 95, 420], [820, 95, -1150]],
+    downtown: [[-260, 95, -620], [560, 70, 1750]],
     portrait: [[560, 820, 900], [-170, 0, -330]],
   },
   places: [], groups: GROUPS,
@@ -135,6 +139,13 @@ class GaTech extends SpotApp {
     addEventListener('keydown', (e) => { if (/^(Key[WASDQE]|Arrow)/.test(e.code) && !/INPUT|SELECT|TEXTAREA/.test(e.target?.tagName || '')) takeOver(); });
     this.bindViews();
     this.bindPicking();
+    this.bindAim();
+    this.osm = osm;
+    this.blueprint = new Blueprint(this);
+    // leaving the plan for walking or flying
+    const setMode0 = this.setMode.bind(this);
+    this.setMode = (m, o) => { if (m !== 'orbit' && this.blueprint.active) this.toggleBlueprint(false); return setMode0(m, o); };
+    if (p.get('view') === 'blueprint') this.toggleBlueprint(true);
     // a hint, once per visitor: flying is the easiest way to explore
     const tip = document.getElementById('flyTip');
     let seen = false;
@@ -200,6 +211,7 @@ class GaTech extends SpotApp {
 
   onYear(year) {
     this.landmarks?.update(year);
+    if (this.blueprint?.active) this.blueprint.draw();
     // labels follow the clock
   }
 
@@ -268,6 +280,59 @@ class GaTech extends SpotApp {
       this.showRecord(host);
     });
   }
+  // walking or flying: name the building under the crosshair; click, Enter or a tap opens it
+  bindAim() {
+    this.aimRay = new THREE.Raycaster();
+    this.aimRec = null; this.aimT = 0;
+    const tag = document.getElementById('aimTag');
+    if (!tag) return;
+    this.aimTag = tag;
+    const open = () => {
+      if (!this.aimRec) return;
+      if (document.pointerLockElement) document.exitPointerLock?.();
+      this.showRecord(this.aimRec);
+    };
+    tag.addEventListener('click', (e) => { e.stopPropagation(); open(); });
+    addEventListener('keydown', (e) => {
+      if (this.state.mode === 'orbit' || /INPUT|SELECT|TEXTAREA/.test(e.target?.tagName || '')) return;
+      if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); open(); }
+    });
+    // with the mouse captured, a click opens the building in the crosshair
+    this.renderer.domElement.addEventListener('mousedown', (e) => {
+      if (this.state.mode !== 'orbit' && document.pointerLockElement === this.renderer.domElement && e.button === 0 && this.aimRec) open();
+    });
+  }
+  updateAim(dt) {
+    const tag = this.aimTag;
+    if (!tag) return;
+    if (this.state.mode === 'orbit') { if (this.aimRec) { this.aimRec = null; tag.classList.add('hidden'); } return; }
+    this.aimT -= dt;
+    if (this.aimT > 0) return;
+    this.aimT = 0.12;
+    const ray = this.aimRay;
+    ray.setFromCamera(new THREE.Vector2(0, 0), this.camera);
+    ray.far = this.state.mode === 'walk' ? 260 : 900;
+    const hits = ray.intersectObject(this.bmesh, false);
+    const gHit = ray.intersectObject(this.ground, false)[0];
+    const y = this.clock.year;
+    let rec = null;
+    for (const h of hits) {
+      if (gHit && h.distance > gHit.distance + 2) break;
+      const c = this.records[this.triRec[h.faceIndex]];
+      if (c && standing(c, y) && (!this.cityHidden || c.campus)) { rec = c.partOf ? this.records.find((q) => q.id === c.partOf) || c : c; break; }
+    }
+    if (rec === this.aimRec) return;
+    this.aimRec = rec;
+    if (!rec) { tag.classList.add('hidden'); return; }
+    const p = placeFor(rec, this.terrain);
+    tag.querySelector('b').textContent = p.name;
+    const built = p.facts.find((f) => f[0] === 'Built');
+    tag.querySelector('.yr').textContent = built ? (rec.undated ? '' : built[1]) : '';
+    const touch = matchMedia('(pointer: coarse)').matches;
+    tag.querySelector('.how').textContent = touch ? 'tap for more' : document.pointerLockElement ? 'click or Enter for more' : 'Enter for more';
+    tag.classList.remove('hidden');
+  }
+
   showRecord(rec) {
     const idx = this.records.indexOf(rec);
     BUILD.uSel.value = idx;
@@ -278,6 +343,7 @@ class GaTech extends SpotApp {
     this.state.selected = p.id;
     this.labels.select(p.id);
     this.ui.showInfo(p);
+    if (this.blueprint?.active) this.blueprint.draw();
   }
 
   // ------------------------------------------------------- one-tap views --
@@ -288,6 +354,8 @@ class GaTech extends SpotApp {
       const b = e.target.closest('button[data-view]');
       if (!b) return;
       const v = b.dataset.view;
+      if (v === 'blueprint') { this.toggleBlueprint(!this.blueprint.active); return; }
+      if (this.blueprint.active) this.toggleBlueprint(false);
       if (this.tour.active) this.tour.stop?.();
       if (this.state.mode !== 'orbit') this.setMode('orbit');
       this.ui.hideInfo();
@@ -296,7 +364,13 @@ class GaTech extends SpotApp {
       this.flyToView(v);
     });
   }
-  markView(v) { for (const b of document.querySelectorAll('#viewChips button')) b.classList.toggle('on', b.dataset.view === v); }
+  markView(v) { for (const b of document.querySelectorAll('#viewChips button')) if (b.dataset.view !== 'blueprint') b.classList.toggle('on', b.dataset.view === v); }
+  toggleBlueprint(on) {
+    if (on && this.state.mode !== 'orbit') this.setMode('orbit');
+    this.blueprint.setActive(on);
+    document.querySelector('#viewChips .bp-chip')?.classList.toggle('on', on);
+    if (on) this.ui.toast?.('Blueprint: drag to move, scroll or pinch to zoom, click a building');
+  }
   flyHome() { this.follow = true; this.markView('default'); return super.flyHome(); }
   pickables() { return [this.ground]; }
 
@@ -321,12 +395,15 @@ class GaTech extends SpotApp {
 
   onFrame(dt) {
     this.time += dt;
+    this.updateAim(dt);
     if (this.wantPlay && this.time > 1.0 && !this.tour.active) { this.wantPlay = false; this.clock.play(); }
     this.clock.update(dt);
     if (this.state.selected === null && BUILD.uSel.value !== -1) BUILD.uSel.value = -1;
     // lights come on in the windows at dusk
     const sunY = this.sky.sunDir?.y ?? 0.5;
     BUILD.uNight.value = THREE.MathUtils.clamp((0.1 - sunY) / 0.16, 0, 1);
+    // the pencil building's crown is lit yellow-orange at night
+    if (this.landmarks.crownMat) this.landmarks.crownMat.emissiveIntensity = 0.08 + 1.5 * BUILD.uNight.value;
     if (this.landmarks.signs) {
       const alt = this.sky.sunDir?.y ?? 0.5;
       const lit = this.clock.year >= 1932 ? THREE.MathUtils.clamp(1 - alt * 4, 0.15, 1.6) : 0.1;

@@ -28,11 +28,11 @@ import xml.etree.ElementTree as ET
 SITES = {
     "gatech": dict(
         lat0=33.77263, lon0=-84.39477,              # Tech Tower
-        # the whole terrain square round the campus (x -2100..1800, z -2300..1600 m):
-        # Midtown to Piedmont Avenue, Downtown to Centennial Olympic Park, Atlantic Station,
-        # Home Park, English Avenue
-        bbox=(-84.41746, 33.75820, -84.37532, 33.79338),  # W S E N
-        tiles=(10, 9),
+        # campus and the city round it (x -2100..1800, z -2300..2800 m): Midtown to Piedmont
+        # Avenue, Downtown to Five Points and the Capitol, Atlantic Station, Home Park, English
+        # Avenue, Vine City
+        bbox=(-84.41746, 33.74737, -84.37532, 33.79338),  # W S E N
+        tiles=(10, 12),
     ),
 }
 M_PER_DEG_LAT = 110857.0
@@ -157,7 +157,7 @@ def main():
         except (TypeError, ValueError): return None
 
     def year(t):
-        for k in ("building:year_built", "start_date", "construction_date", "year_built", "year_of_construction"):
+        for k in ("building:year_built", "start_date", "construction_date", "year_built", "year_of_construction", "opening_date"):
             v = t.get(k)
             if v and v[:4].isdigit(): return int(v[:4])
         return None
@@ -187,7 +187,9 @@ def main():
     def btags(t):
         b = {}
         for k, kk in (("name", "name"), ("short_name", "short"), ("gatech:BLDG_NUM", "num"), ("building", "type"),
-                      ("roof:shape", "roof"), ("amenity", "amenity"), ("leisure", "leisure")):
+                      ("roof:shape", "roof"), ("amenity", "amenity"), ("leisure", "leisure"), ("wikipedia", "wp"),
+                      ("wikidata", "wd"), ("building:material", "material"), ("roof:colour", "roofColour"),
+                      ("building:colour", "colour")):
             if t.get(k): b[kk] = t[k]
         lv, h, mh, rl = num(t.get("building:levels")), num(t.get("height")), num(t.get("min_height")), num(t.get("roof:levels"))
         ml = num(t.get("building:min_level"))

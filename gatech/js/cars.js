@@ -23,7 +23,26 @@ function partsGeometry(parts) {
 const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 const wheel = (r, w, x, z) => new THREE.CylinderGeometry(r, r, w, 8).rotateX(Math.PI / 2).translate(x, r, z);
 
+// a horse and buggy (horse at the front, +x): before the motor car took the streets
+function buggy() {
+  const leg = (x, z) => box(0.13, 1.0, 0.13, x, 0.5, z);
+  const neck = new THREE.BoxGeometry(0.62, 0.32, 0.3).rotateZ(0.85).translate(3.0, 1.62, 0);
+  const shaft = (z) => box(2.3, 0.05, 0.05, 1.55, 0.95, z);
+  return partsGeometry([
+    [box(1.55, 0.62, 0.58, 2.15, 1.32, 0), 1],                                            // horse: barrel
+    [leg(1.55, 0.18), 1], [leg(1.55, -0.18), 1], [leg(2.75, 0.18), 1], [leg(2.75, -0.18), 1],
+    [neck, 1], [box(0.55, 0.22, 0.24, 3.38, 1.92, 0).rotateZ(-0.1), 1],                     // neck, head
+    [box(0.1, 0.55, 0.1, 1.35, 1.2, 0).rotateZ(-0.5), 0.04],                                // tail
+    [shaft(0.45), 0.04], [shaft(-0.45), 0.04],
+    [box(1.2, 0.42, 1.1, -0.15, 1.0, 0), 0.04], [box(0.9, 0.08, 1.05, -0.3, 1.32, 0), 0.04], // body, seat
+    [box(0.75, 0.62, 1.12, -0.55, 1.7, 0), 0.04],                                           // folding top
+    [wheel(0.7, 0.06, -0.45, 0.65), 0.04], [wheel(0.7, 0.06, -0.45, -0.65), 0.04],
+    [wheel(0.5, 0.06, 0.55, 0.62), 0.04], [wheel(0.5, 0.06, 0.55, -0.62), 0.04],
+  ]);
+}
+
 const MODELS = {
+  buggy,
   // a 1920s–40s sedan: narrow, tall, running boards, big wheels
   old: () => partsGeometry([
     [box(2.0, 0.75, 1.5, 0.15, 1.05, 0), 1], [box(1.3, 0.7, 1.0, 1.55, 0.9, 0), 1],           // body, bonnet
@@ -46,6 +65,8 @@ const MODELS = {
   },
 };
 const ERAS = [
+  // horse-drawn, fewer: bays, chestnuts, greys and blacks (the paint colour is the horse's)
+  { model: 'buggy', from: 1885, to: 1917, share: 0.35, palette: [[0.32, 0.18, 0.1, 40], [0.45, 0.24, 0.1, 25], [0.08, 0.06, 0.05, 15], [0.62, 0.6, 0.56, 10], [0.2, 0.12, 0.08, 10]] },
   { model: 'old', from: 1915, to: 1950, palette: [[0.04, 0.04, 0.05, 60], [0.1, 0.16, 0.1, 10], [0.2, 0.08, 0.07, 10], [0.12, 0.13, 0.2, 10], [0.3, 0.28, 0.24, 6]] },
   { model: 'mid', from: 1950, to: 1985, palette: [[0.45, 0.72, 0.7, 10], [0.9, 0.87, 0.76, 14], [0.66, 0.1, 0.1, 12], [0.06, 0.06, 0.07, 14], [0.95, 0.95, 0.93, 12], [0.25, 0.35, 0.6, 12], [0.5, 0.55, 0.35, 8], [0.75, 0.55, 0.2, 8], [0.55, 0.56, 0.58, 10]] },
   { model: 'now', from: 1985, to: 99999, palette: [[0.92, 0.92, 0.92, 26], [0.08, 0.08, 0.09, 22], [0.62, 0.63, 0.65, 18], [0.36, 0.37, 0.39, 14], [0.55, 0.08, 0.07, 7], [0.1, 0.2, 0.42, 8], [0.3, 0.42, 0.55, 3], [0.82, 0.78, 0.66, 2]] },
@@ -66,7 +87,8 @@ function eraMaterial(from, to, extra = '') {
 
 export function buildCars({ osm, terrain, blocked, quality, nearYear = () => 1955 }) {
   const S = osm.scale, rnd = mulberry32(1955);
-  const fill = quality === 'low' ? 0.3 : quality === 'medium' ? 0.5 : 0.62;
+  // fewer cars than a real campus has: they got in the way of walking round it
+  const fill = quality === 'low' ? 0.15 : quality === 'medium' ? 0.22 : 0.28;
   const spots = [];        // [x, z, yaw, firstYear]
   // the surface lots: rows of stalls fitted to each lot
   for (const a of osm.areas) {
@@ -102,14 +124,14 @@ export function buildCars({ osm, terrain, blocked, quality, nearYear = () => 195
       const L = Math.hypot(bx - ax, bz - az);
       if (L < 20) continue;
       const dx = (bx - ax) / L, dz = (bz - az) / L;
-      for (let s = 9; s < L - 9; s += 6.3) {
+      for (let s = 9; s < L - 9; s += 7.5) {
         for (const side of [-1, 1]) {
-          if (rnd() > fill * 0.6) continue;
+          if (rnd() > fill * 0.45) continue;
           const off = hw - 1.15;
           const x = ax + dx * s - dz * off * side, z = az + dz * s + dx * off * side;
           if (blocked(x, z)) continue;
           if (!inCore(x, z) && rnd() > 0.3) continue;
-          spots.push([x, z, Math.atan2(-dz, dx) + (side > 0 ? Math.PI : 0), Math.max(1915, nearYear(x, z, 50))]);
+          spots.push([x, z, Math.atan2(-dz, dx) + (side > 0 ? Math.PI : 0), nearYear(x, z, 50)]);
         }
       }
     }
@@ -124,8 +146,8 @@ export function buildCars({ osm, terrain, blocked, quality, nearYear = () => 195
     spots.forEach(([x, z, yaw, y0], i) => {
       years[i] = y0;
       q.setFromAxisAngle(up, yaw + (rnd() - 0.5) * 0.04);
-      const s = 0.95 + rnd() * 0.1;
-      m4.compose(new THREE.Vector3(x, terrain.heightAt(x, z) + 0.05, z), q, sc.set(s, 1, s));
+      const s = era.share && rnd() > era.share ? 0 : 0.95 + rnd() * 0.1;
+      m4.compose(new THREE.Vector3(x, terrain.heightAt(x, z) + 0.05, z), q, sc.set(s, s ? 1 : 0, s));
       im.setMatrixAt(i, m4);
       let r = rnd() * total, c = era.palette[0];
       for (const p of era.palette) { if ((r -= p[3]) <= 0) { c = p; break; } }

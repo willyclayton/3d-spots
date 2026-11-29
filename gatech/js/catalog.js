@@ -12,6 +12,12 @@ import { BY_NUM, BY_NAME, LOST, TECHWOOD } from './data/history.js';
 import { PLAN, PLAN_SRC } from './data/gtplan.js';
 
 const BY_ID = {
+  // the "pencil building": the occupied shaft ends in a flat roof; landmarks.js adds the gilded
+  // lattice pyramid and the 27 m gold-leaf obelisk above it (312 m in all). The roof height is
+  // estimated from the total less the crown, as the article gives no figure for it.
+  w39449840: { y: 1992, h: 239, lv: 55, roof: 'flat', look: 'granite', crown: 'pencil', nm: 'Bank of America Plaza',
+    note: 'Called the pencil building: 312 m to the tip of its spire, the tallest building in Georgia. Completed in 1992 as NationsBank Plaza in only 14 months, to designs by Kevin Roche John Dinkeloo and Associates: a dark tower set at 45 degrees to the street grid, its occupied floors ending in a flat roof under an open lattice pyramid of steel and a 27 m obelisk covered in gold leaf, lit orange at night.',
+    src: 'Bank of America Plaza (Atlanta), Wikipedia' },
   r3156682: { h: 11, look: 'concrete', nm: 'Russ Chandler Stadium', note: 'The baseball stadium.' },
   r4578450: { y: 1939, lv: 2, look: 'brick', nm: 'Hinman Research Building', note: 'Built in 1939, paid for in part by the Works Progress Administration; designed by Paul M. Heffernan; enlarged in 1951.', src: 'Living New Deal; GT Campus Historic Preservation Plan, 2009' },
   r4578449: { y: 1955, lv: 2, look: 'buff', nm: 'Rich Computer Center', note: 'The Rich Electronic Computer Center, dedicated in 1955 as a wing of the Hinman building; the first of its kind in the South.', src: 'Georgia Tech Archives; GTRI history' },
@@ -66,7 +72,7 @@ function guessLook(b, year, campus) {
   return lv >= 6 ? 'glass' : 'modern';
 }
 
-const STOREY = { oldbrick: 4.3, brick: 3.8, buff: 3.8, concrete: 4.0, modern: 4.0, glass: 4.0, brickglass: 4.0, house: 3.1, deck: 3.0, shed: 4.5 };
+const STOREY = { oldbrick: 4.3, brick: 3.8, buff: 3.8, concrete: 4.0, modern: 4.0, glass: 4.0, brickglass: 4.0, house: 3.1, deck: 3.0, shed: 4.5, granite: 4.35 };
 
 // more: { survey (data/atlsurvey.json: the City of Atlanta's survey of historic buildings,
 // id -> [year, name, address]), aerial (data/aerial.json: the first of Fulton County's aerial
@@ -178,7 +184,7 @@ export function buildCatalog(osm, terrain, topo = null, more = {}) {
       mapBy: nbhd ? null : mapBy, mapAfter: mapBy && !nbhd ? ms[1] : 0, seenHow: nbhd ? '' : seenHow,
       airAfter: seenHow === 'aerial' ? AY[1] : 0,
       src: (mapBy && !H?.y ? 'USGS topographic maps' : H?.src) || (SV ? 'City of Atlanta survey of historic buildings (2005–2006)' : b.year && !H?.y ? 'OpenStreetMap (start date)' : nbhd ? '' : seenHow === 'aerial' ? 'Fulton County aerial photographs' : seenHow === 'gt' ? 'Georgia Tech’s building data (in OpenStreetMap, 2009)' : seenBy ? 'first mapped in OpenStreetMap' : ''), polys, minH: b.minH ?? (b.minLevel ? b.minLevel * storey : 0), h,
-      levels: lv, storey, look: look2, roof: roof || 'flat', note: H?.note || '', arch: H?.arch || '', from: 'osm', type: b.type,
+      levels: lv, storey, look: look2, roof: roof || 'flat', note: H?.note || '', arch: H?.arch || '', from: 'osm', type: b.type, crown: H?.crown || '',
       cx: b.cx, cz: b.cz, area: b.area, base: 0, ...extra,
     });
     return out[out.length - 1];

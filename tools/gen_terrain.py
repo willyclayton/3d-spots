@@ -57,7 +57,7 @@ SITES = {
     ),
     "gatech": dict(
         lat0=33.77263, lon0=-84.39477,           # Tech Tower
-        cx=-150.0, cz=-350.0, size=4096.0, res=512,
+        cx=-150.0, cz=250.0, size=5632.0, res=704,  # campus, Midtown and Downtown to the Capitol
         footprints=[],
         open=55,                                  # the radar saw roofs and tree canopies
         smooth=dict(light=26, heavy=26, low=-1e9, blend=1.0),

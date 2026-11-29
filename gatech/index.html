@@ -110,6 +110,9 @@
   <button data-view="techsq">Tech Square</button>
   <button data-view="west">West Campus</button>
   <button data-view="aerial">Aerial</button>
+  <button data-view="midtown" title="Look from the campus toward Midtown, then move the year">Toward Midtown</button>
+  <button data-view="downtown" title="Look from the campus toward Downtown, then move the year">Toward Downtown</button>
+  <button data-view="blueprint" class="bp-chip" title="A plan of the campus in the year shown">Blueprint</button>
 </nav>
 
 <nav id="toolbar" aria-label="Tools">
@@ -182,6 +185,7 @@
 
 <div id="walkHud" class="hidden">
   <div class="crosshair" aria-hidden="true"></div>
+  <button class="aim-tag hidden" id="aimTag" type="button" aria-live="polite"><b></b><span class="yr"></span><span class="how"></span></button>
   <div class="walk-hint" id="walkHint"></div>
   <div class="joystick" id="joystick" aria-hidden="true"><div class="knob"></div></div>
   <div class="climb" aria-label="Altitude">
