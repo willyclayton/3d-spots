@@ -207,8 +207,8 @@ The Georgia Tech campus in Atlanta in any year from the charter of 1885 to today
   Downtown, Atlantic Station, Home Park, English Avenue), each roof **measured by USGS lidar**
   where the 2018 survey caught it (`tools/gen_lidar.py`): the real heights of its wings,
   setbacks and penthouses, pitched roofs with their eaves and ridges, and the rooftop plant where
-  it stands; roofs in the colours of the county's 2022 photograph; the stadium's bowl as
-  measured; and the skyline's towers in the materials and crowns their articles describe
+  it stands; roofs in the colours of the county's 2022 photograph; the stadium's stands, raked
+  row by row to the depths and heights the survey measured; and the skyline's towers in the materials and crowns their articles describe
   (`gatech/js/data/towers.js`). Elsewhere heights come from OpenStreetMap or Overture Maps.
 - **The trees where they stand**: some 38,000 found in the same survey, each as tall and as wide
   as measured (the biggest 9,000–26,000 drawn, by device).
@@ -230,10 +230,16 @@ The Georgia Tech campus in Atlanta in any year from the charter of 1885 to today
   successor (demolished 1968), Knowles Dormitory (1897–1992), the Naval Armory (1934–1980), the
   Heisman Gymnasium, the Hightower Textile Building (1949–2002, now Tech Green), the Neely Nuclear
   Research Center (1963–2000), Alexander Memorial Coliseum before its rebuilding as McCamish
-  Pavilion, the back of the Crum & Forster Building (demolished 2013 for Coda) and Techwood Homes
-  (1936–1995, schematic layout), placed where the sources say they stood, in the outlines the USGS
-  maps give where they show them; and some twenty more buildings and churches that the maps show
-  and that are gone today.
+  Pavilion and the back of the Crum & Forster Building (demolished 2013 for Coda), placed where the
+  sources say they stood, in the outlines the USGS maps give where they show them; some twenty more
+  buildings and churches that the maps show and that are gone today; and **Techwood Homes**
+  (1936–1996) and **Clark Howell Homes** (1940–1941), traced building by building from their
+  architects' site plans in the Historic American Buildings Survey (`tools/gen_techwood.py`,
+  `tools/gen_clarkhowell.py`), with the survey's photographs of 1940–1993 on their cards.
+- **Getting around**: the history tour (each stop frames the buildings its years added, part by
+  part, before they go up), a scooter ride round the campus, Bobby Dodd Stadium stand by stand;
+  walking directions between any two buildings or fields with turn-by-turn steps, to walk or ride;
+  drag Buzz onto the map for street view. Checks in `tests/`.
 - **The clock**: a dock with play, pause, three speeds, one year back or on, a year you can type, the
   milestones (charter, opening, the Shop fire, Grant Field, the TECH signs, the renaming of 1948,
   women in 1952, integration in 1961, the 1996 Olympic Village, Tech Square, Clough, Kendeda and

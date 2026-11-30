@@ -106,7 +106,7 @@ export class WalkController {
     if (document.pointerLockElement === this.dom) document.exitPointerLock?.();
   }
 
-  eyeFor(r) { return Math.max(0.55, Math.min(1.62, (r.ceiling - r.floor) - 0.16)); }
+  eyeFor(r) { return Math.max(0.55, Math.min(this.eye, (r.ceiling - r.floor) - 0.16)); }
 
   // Follow a list of waypoints (Vector3, y ignored) at a given speed.
   // Resolves when the last point is reached or the walk is interrupted.
@@ -154,7 +154,7 @@ export class WalkController {
           let dy = want - this.yaw;
           dy = Math.atan2(Math.sin(dy), Math.cos(dy));
           this.yaw += dy * Math.min(1, dt * 2.5);
-          this.pitch += (Math.atan(a.slope) * 0.85 - this.pitch) * Math.min(1, dt * 2);
+          this.pitch += (Math.atan(a.slope) * 0.85 + (this.ridePitch || 0) - this.pitch) * Math.min(1, dt * 2);
         }
         // unstick: if we stop making progress, hop to the waypoint
         if (d < a.best - 0.02) { a.best = d; a.stall = 0; } else a.stall += dt;
@@ -195,7 +195,7 @@ export class WalkController {
       // gait: phase advances with distance walked (about 0.75 m per step)
       const moved = Math.hypot(this.feet.x - x0, this.feet.z - z0);
       this.bobPhase = (this.bobPhase || 0) + moved * (Math.PI / 0.75);
-      const gait = moved / dt > 0.3 && !REDUCED_MOTION ? 1 : 0;
+      const gait = moved / dt > 0.3 && !REDUCED_MOTION && !this.ride ? 1 : 0;   // (no stride on wheels)
       this.bobAmp = (this.bobAmp || 0) + (gait - (this.bobAmp || 0)) * Math.min(1, dt * 6);
       if (this.auto) {
         const h = Math.hypot(this.feet.x - x0, this.feet.z - z0);

@@ -1,0 +1,21 @@
+# Render and interaction checks
+
+Headless Chromium through Playwright. Each script serves the repository itself
+(`page.route`, no server needed), opens `gatech/?still=2` (render on demand) and
+writes its screenshots to the current folder, so run them from a scratch folder:
+
+    cd /tmp/scratch && node ~/3d-spots/tests/tour_test.js main tour
+
+| Script | What it checks |
+| --- | --- |
+| `probe.js <path> <out.png> "<js>"` | Load a page, run a snippet with `app`, render, screenshot (the general tool) |
+| `eye.sh <out.png> <x> <z> <yawDeg> [year] [pitch]` | A view at eye level in walk mode (0 = north, 90 = west) |
+| `review.js <seed> <prefix>` | Random campus buildings in seven eras, from the air and at eye level |
+| `tour_test.js main\|stadium <prefix>` | Every tour stop: are the buildings it adds on screen; a screenshot per stop |
+| `dir_test.js [from] [to]` | Walking directions: the steps, the route, the walk in street view |
+| `ride_test.js` | The tour menu and the scooter ride: position, captions, the view |
+| `buzz_test.js` | Dragging Buzz onto the map: street view, walking, the mini map |
+| `perf_gc.js` / `perf_phone.js` | Load time, triangles by mesh, JS heap after GC (desktop / as an iPhone 13) |
+
+`perf_*` need `--js-flags=--expose-gc` (set in the scripts). See
+`docs/campus-guidebook.md`, section 7.

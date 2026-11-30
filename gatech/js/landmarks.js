@@ -15,10 +15,10 @@ const centroidOf = (r) => r.reduce((a, p) => [a[0] + p[0] / r.length, a[1] + p[1
 const seatsMaterial = () => {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
   m.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aRow; varying vec2 vRow; varying vec3 vSW;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRow = aRow;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aRow; attribute float aAlong; varying vec2 vRow; varying vec3 vSW; varying float vAlong;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRow = aRow; vAlong = aAlong;')
       .replace('#include <fog_vertex>', '#include <fog_vertex>\nvSW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRow; varying vec3 vSW;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRow; varying vec3 vSW; varying float vAlong;')
       .replace('#include <map_fragment>', `#include <map_fragment>
         {
           vec3 c;
@@ -30,6 +30,12 @@ const seatsMaterial = () => {
             c *= 1.0 - (1.0 - smoothstep(0.02, 0.2, fwr)) * step(0.9, r) * 0.3;
             // rows finer than a pixel blend to their average instead of shimmering
             c = mix(c, vec3(0.54, 0.55, 0.555), smoothstep(0.25, 0.6, fwr));
+          } else if (vRow.y > 0.15) {
+            // the risers between the rows: the bench's front edge in the light, its shadow below
+            float fwy = max(fwidth(vRow.x), 1e-4);
+            float edge = smoothstep(0.55 - fwy, 0.55 + fwy, vRow.x);
+            c = mix(vec3(0.2, 0.2, 0.21), vec3(0.74, 0.75, 0.76), edge);
+            c = mix(c, vec3(0.5, 0.5, 0.5), smoothstep(0.3, 0.8, fwy));
           } else {
             // the stand's back and ends: concrete frame of piers, floor bands and openings
             float along = vSW.x + vSW.z;
@@ -41,16 +47,23 @@ const seatsMaterial = () => {
             c = mix(c, vec3(0.16, 0.16, 0.17), open * (1.0 - far) * 0.8);
             c = mix(c, vec3(0.42, 0.41, 0.4), far * 0.5);
           }
+          // the aisles: stepped concrete every 14 m along the stand
+          if (vRow.y > 0.15) {
+            float al = fract(vAlong / 14.0 + 0.5);
+            float fa = fwidth(vAlong / 14.0);
+            c = mix(c, vec3(0.5, 0.49, 0.47), smoothstep(0.955 - fa, 0.955 + fa, al) * (1.0 - smoothstep(0.02, 0.06, fa)));
+          }
           diffuseColor.rgb *= pow(c, vec3(2.2)) * 1.6;
         }`);
   };
-  m.customProgramCacheKey = () => 'gt-seats2';
+  m.customProgramCacheKey = () => 'gt-seats5';
   return m;
 };
 
 // a raked stand along a straight edge: profile in (out, up) extruded along
-function stand(len, rows, { tread = 0.86, riser = 0.42, y0 = 0, out0 = 0, back = 2.0 } = {}) {
-  const pos = [], row = [], idx = [];
+// (mitre: the ends run out at 45 degrees, so that a side and an end stand meet in a corner)
+function stand(len, rows, { tread = 0.86, riser = 0.42, y0 = 0, out0 = 0, back = 2.0, mitre = 0 } = {}) {
+  const pos = [], row = [], idx = [], along = [];
   const P = [];
   // profile points from the front, stepped
   let o = out0, y = y0;
@@ -60,75 +73,30 @@ function stand(len, rows, { tread = 0.86, riser = 0.42, y0 = 0, out0 = 0, back =
   P.push([o + back, y + 1.1, -1]);
   P.push([o + back, y0 - 2, -1]);
   // extrude: top surface (steps) and the back wall
-  const L = len / 2;
+  const L = (oo) => len / 2 + mitre * Math.max(0, oo - out0);
   for (let i = 0; i < P.length - 1; i++) {
     const [o1, y1, r1] = P[i], [o2, y2, r2] = P[i + 1];
     const base = pos.length / 3;
     const isTread = Math.abs(y1 - y2) < 1e-3 && r2 > 0;
-    for (const [oo, yy] of [[o1, y1], [o2, y2]]) for (const s of [-L, L]) { pos.push(s, yy, oo); row.push(isTread ? (r2 - 1) + (oo - o1) / tread : 0, isTread ? 1 : 0); }
+    const isRiser = !isTread && Math.abs(o1 - o2) < 1e-3 && i > 0 && i < P.length - 2;
+    for (const [oo, yy] of [[o1, y1], [o2, y2]]) for (const sg of [-1, 1]) { pos.push(sg * L(oo), yy, oo); along.push(sg * L(oo)); row.push(isTread ? (r2 - 1) + (oo - o1) / tread : isRiser ? (yy - Math.min(y1, y2)) / Math.abs(y2 - y1) : 0, isTread ? 1 : isRiser ? 0.3 : 0); }
     idx.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
   }
-  // the two ends
-  const shape = new THREE.Shape(P.map(([oo, yy]) => new THREE.Vector2(oo, yy)));
+  // the two ends (planar, slanted when mitred)
   const tris = THREE.ShapeUtils.triangulateShape(P.map(([oo, yy]) => new THREE.Vector2(oo, yy)), []);
-  for (const s of [-L, L]) {
+  for (const sg of [-1, 1]) {
     const base = pos.length / 3;
-    for (const [oo, yy] of P) { pos.push(s, yy, oo); row.push(0, 0); }
-    for (const [a, b, c] of tris) idx.push(base + a, base + (s < 0 ? b : c), base + (s < 0 ? c : b));
+    for (const [oo, yy] of P) { pos.push(sg * L(oo), yy, oo); along.push(sg * L(oo)); row.push(0, 0); }
+    for (const [a, b, c] of tris) idx.push(base + a, base + (sg < 0 ? b : c), base + (sg < 0 ? c : b));
   }
-  void shape;
   let g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('aRow', new THREE.Float32BufferAttribute(row, 2));
+  g.setAttribute('aAlong', new THREE.Float32BufferAttribute(along, 1));
   g.setIndex(idx);
   g = g.toNonIndexed();
   g.computeVertexNormals();
   return { geo: g, top: y + 1.1, depth: o + back - out0 };
-}
-
-// the stadium's bowl as the 2018 lidar survey measured it: a surface over the stands, rows of
-// seats along its slopes, walls down from its edges (data/lidar.json `stadium`)
-function measuredBowl(B, dy) {
-  const { x0, z0, step, nx, nz, h } = B;
-  const H = (i, j) => (i < 0 || j < 0 || i >= nx || j >= nz || h[j * nx + i] === -9999 ? null : h[j * nx + i] / 10 + dy);
-  const pos = [], row = [];
-  const field = B.field + dy;
-  const push = (x, y, z, tread) => { pos.push(x, y, z); row.push((y - field) / 0.46, tread); };
-  for (let j = 0; j < nz - 1; j++) {
-    for (let i = 0; i < nx - 1; i++) {
-      const a = H(i, j), b = H(i + 1, j), c = H(i + 1, j + 1), d = H(i, j + 1);
-      if (a === null || b === null || c === null || d === null) continue;
-      const X = (k) => x0 + k * step, Z = (k) => z0 + k * step;
-      // a slope of seats (rows along it), else a deck, a roof or a wall
-      const slope = Math.max(Math.abs(a - c), Math.abs(b - d)) / (step * Math.SQRT2);
-      // everything but the outer walls is seating, aisles or decks: rows of seats where it slopes
-      const tread = slope > 0.18 ? 1 : 0;
-      push(X(i), a, Z(j), tread); push(X(i + 1), c, Z(j + 1), tread); push(X(i + 1), b, Z(j), tread);
-      push(X(i), a, Z(j), tread); push(X(i), d, Z(j + 1), tread); push(X(i + 1), c, Z(j + 1), tread);
-    }
-  }
-  // walls down from the outer edges
-  const edge = (xa, za, ya, xb, zb, yb) => {
-    const g = Math.min(ya, yb) - 30;
-    push(xa, ya, za, 0); push(xb, yb, zb, 0); push(xb, g, zb, 0);
-    push(xa, ya, za, 0); push(xb, g, zb, 0); push(xa, g, za, 0);
-  };
-  const cell = (i, j) => H(i, j) !== null && H(i + 1, j) !== null && H(i + 1, j + 1) !== null && H(i, j + 1) !== null;
-  for (let j = 0; j < nz - 1; j++) {
-    for (let i = 0; i < nx - 1; i++) {
-      if (!cell(i, j)) continue;
-      const X = (k) => x0 + k * step, Z = (k) => z0 + k * step;
-      if (!cell(i, j - 1)) edge(X(i), Z(j), H(i, j), X(i + 1), Z(j), H(i + 1, j));
-      if (!cell(i, j + 1)) edge(X(i + 1), Z(j + 1), H(i + 1, j + 1), X(i), Z(j + 1), H(i, j + 1));
-      if (!cell(i - 1, j)) edge(X(i), Z(j + 1), H(i, j + 1), X(i), Z(j), H(i, j));
-      if (!cell(i + 1, j)) edge(X(i + 1), Z(j), H(i + 1, j), X(i + 1), Z(j + 1), H(i + 1, j + 1));
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('aRow', new THREE.Float32BufferAttribute(row, 2));
-  g.computeVertexNormals();
-  return g;
 }
 
 export function buildLandmarks({ terrain, osm, records, ground, lidar = null }) {
@@ -146,14 +114,49 @@ export function buildLandmarks({ terrain, osm, records, ground, lidar = null }) 
     const frame = new THREE.Group(); frame.position.set(F.cx, gy, F.cz); frame.rotation.y = yaw;
     group.add(frame);
     const seats = seatsMaterial();
-    // today's field paint: GT at midfield, GEORGIA TECH across both end zones (gold, navy edge);
-    // shown with the rebuilt stadium of 2003
-    {
+    // the field's paint, sharp at any distance: lines and numbers from 1913 (with the mower's
+    // stripes), and from the rebuilding of 2003 GT at midfield and GEORGIA TECH in the end zones
+    // (gold edged in navy)
+    const fieldPaint = (draw, from, to, order) => {
       const W = 2048, H = Math.round(2048 * 48.8 / 109.7);
       const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       const c = cv.getContext('2d');
+      draw(c, W, H, W / 109.7);
+      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+      const paint = new THREE.Mesh(new THREE.PlaneGeometry(109.7, 48.8).rotateX(-Math.PI / 2),
+        new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 - order, polygonOffsetUnits: -4 - order }));
+      paint.position.y = 0.37 + order * 0.01; paint.renderOrder = 2 + order; paint.receiveShadow = true;
+      frame.add(paint);
+      add(paint, from, to, 0.3);
+      paint.castShadow = false;
+    };
+    fieldPaint((c, W, H, m) => {
+      const X = (u) => W / 2 + u * m, Y = (v) => H / 2 + v * m, yd = 0.9144;
+      // the mower's stripes, five yards wide
+      for (let k = -10; k < 12; k++) { c.fillStyle = k % 2 ? 'rgba(255,255,255,0.05)' : 'rgba(0,30,0,0.06)'; c.fillRect(X((k * 5 - 0) * yd), 0, 5 * yd * m, H); }
+      c.fillStyle = 'rgba(250,250,245,0.95)';
+      const lw = 0.13 * m;
+      const line = (u0, v0, u1, v1, w = lw) => { if (u0 === u1) c.fillRect(X(u0) - w / 2, Y(v0), w, Y(v1) - Y(v0)); else c.fillRect(X(u0), Y(v0) - w / 2, X(u1) - X(u0), w); };
+      const hw = 24.38, hl = 54.86;
+      line(-hl, -hw, hl, -hw, 0.2 * m); line(-hl, hw, hl, hw, 0.2 * m);           // sidelines
+      line(-hl, -hw, -hl, hw, 0.2 * m); line(hl, -hw, hl, hw, 0.2 * m);           // end lines
+      for (let k = -10; k <= 10; k++) line(k * 5 * yd, -hw, k * 5 * yd, hw);         // goal and yard lines
+      // hash marks every yard: by the sidelines and 60 ft in from them
+      for (let k = -49; k <= 49; k++) {
+        if (k % 5 === 0) continue;
+        const u = k * yd;
+        for (const v of [-hw + 0.3, hw - 0.9 - 0.3, -hw + 18.29 - 0.3, hw - 18.29 - 0.3]) line(u, v, u, v + 0.6);
+      }
+      // the numbers, every ten yards, upright to each sideline
+      c.font = `bold ${Math.round(1.83 * m)}px Georgia, "Times New Roman", serif`;
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      for (let k = 1; k <= 9; k++) {
+        const n = String(k <= 5 ? k * 10 : (10 - k) * 10), u = (k * 10 - 50) * yd;
+        for (const [v, rot] of [[-hw + 8.2, Math.PI], [hw - 8.2, 0]]) { c.save(); c.translate(X(u), Y(v)); c.rotate(rot); c.fillText(n, 0, 0); c.restore(); }
+      }
+    }, 1913, 99999, 0);
+    fieldPaint((c, W, H) => {
       const gold = '#c4a85a', navy = '#0b2a4a';
-      c.clearRect(0, 0, W, H);
       c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
       c.font = `bold ${Math.round(H * 0.36)}px Georgia, "Times New Roman", serif`;
       c.lineWidth = H * 0.035; c.strokeStyle = navy; c.strokeText('GT', W / 2, H / 2);
@@ -166,14 +169,7 @@ export function buildLandmarks({ terrain, osm, records, ground, lidar = null }) 
         c.fillStyle = gold; c.fillText('GEORGIA TECH', 0, 0);
         c.restore();
       }
-      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-      const paint = new THREE.Mesh(new THREE.PlaneGeometry(109.7, 48.8).rotateX(-Math.PI / 2),
-        new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
-      paint.position.y = 0.37; paint.renderOrder = 2; paint.receiveShadow = true;
-      frame.add(paint);
-      add(paint, 2003, 99999, 0.3);
-      paint.castShadow = false;
-    }
+    }, 2003, 99999, 1);
     const halfL = 60, halfW = 24.4 + 5.5;          // touchline to the front row
     // the four sides: holder angle, outward direction in the world, end or side
     const cand = [
@@ -187,37 +183,30 @@ export function buildLandmarks({ terrain, osm, records, ground, lidar = null }) 
       W: { ...sides[0], len: 118, out: halfW }, E: { ...sides[1], len: 118, out: halfW },
     };
     const lower = {};
-    // the bowl as measured (2018) stands from the rebuilding of 2003; the stands before it are
-    // drawn from their recorded rows
-    const bowl = lidar?.stadium;
-    const BOWL_FROM = 2003;
-    if (bowl) {
-      const dy = gy + 0.3 - bowl.field;
-      const bm = seatsMaterial(); bm.side = THREE.DoubleSide;
-      const m = new THREE.Mesh(measuredBowl(bowl, dy), bm);
-      add(m, BOWL_FROM, 99999, 0.5);
-    }
-    for (const s0 of STADIUM.stands) {
-      const s = bowl ? { ...s0, g: Math.min(s0.g ?? 99999, BOWL_FROM) } : s0;
+    // the stands before 2003 from their recorded rows; from the rebuilding of 2003, as the 2018
+    // lidar survey measured them (each side's front, depth and height: see STADIUM)
+    for (const s of STADIUM.stands) {
       if (s.y >= (s.g ?? 99999)) continue;
       const upper = s.side.length > 1, side = s.side[0];
       const sp = spec[side];
       const lw = lower[s.lower || side];
-      const o = upper && lw ? { y0: lw.top + 4.5, out0: sp.out + lw.depth * 0.55, riser: 0.55, tread: 0.82 } : { y0: 0, out0: sp.out };
-      const st = stand(sp.len, s.rows, o);
+      const o = s.out !== undefined ? { y0: s.y0 ?? 0, out0: s.out, riser: s.riser, tread: s.tread, mitre: s.mitre ?? 0 }
+        : upper && lw ? { y0: lw.top + 4.5, out0: sp.out + lw.depth * 0.55, riser: 0.55, tread: 0.82 } : { y0: 0, out0: sp.out };
+      const st = stand(s.len ?? sp.len, s.rows, o);
       if (!upper) { lower[s.key || side] = st; if (!lower[side]) lower[side] = st; }
       const m = new THREE.Mesh(st.geo, seats);
       m.rotation.y = Math.PI / 2;                 // the stand's outward axis to the holder's +x
+      if (s.shift) m.position.z = -s.shift;       // along the stand, toward the north end (+) or the south
       const holder = new THREE.Group(); holder.rotation.y = sp.a; holder.add(m);
       const pivot = new THREE.Group(); pivot.add(holder);
       frame.add(pivot);
       add(pivot, s.y, s.g ?? 99999);
       // a press box on top of the west upper deck
       if (s.side === 'W2') {
-        const pb = new THREE.Mesh(new THREE.BoxGeometry(9, 8, 72), new THREE.MeshStandardMaterial({ color: 0x8f949a, roughness: 0.35, metalness: 0.3 }));
-        pb.position.set(o.out0 + st.depth - 5, st.top + 4, 0);
+        const pb = new THREE.Mesh(new THREE.BoxGeometry(9, 8, s.y >= 2003 ? 96 : 72), new THREE.MeshStandardMaterial({ color: 0x8f949a, roughness: 0.35, metalness: 0.3 }));
+        pb.position.set(o.out0 + st.depth - 5, st.top + 4, s.shift ? -s.shift : 0);
         const ph = new THREE.Group(); ph.rotation.y = sp.a; ph.add(pb);
-        const pg = new THREE.Group(); pg.add(ph); frame.add(pg); add(pg, s.y, bowl ? BOWL_FROM : 99999);
+        const pg = new THREE.Group(); pg.add(ph); frame.add(pg); add(pg, s.y, s.g ?? 99999);
       }
     }
     // light towers from the 1960s
@@ -227,7 +216,7 @@ export function buildLandmarks({ terrain, osm, records, ground, lidar = null }) 
       const bank = new THREE.Mesh(new THREE.BoxGeometry(6, 3.5, 1), new THREE.MeshStandardMaterial({ color: 0xcfd6dd, roughness: 0.4, metalness: 0.5, emissive: 0x444444 }));
       bank.position.set(0, 42, 0); bank.lookAt(new THREE.Vector3(-u, 0, -v));
       t.add(pole, bank); t.position.set(v * 1.25, 0, u * 1.0);
-      frame.add(t); add(t, 1965, bowl ? BOWL_FROM : 99999);    // not on the 2018 lidar survey
+      frame.add(t); add(t, 1965, 2003);    // not on the 2018 lidar survey
     }
   }
 

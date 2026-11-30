@@ -949,6 +949,56 @@ to the `if` at the bottom.
 
 ---
 
+### 4.12 Tracing a lost place from an old plan (`gen_techwood.py`, `gen_clarkhowell.py`)
+
+A place that was demolished before any map in the pipeline (Techwood Homes, 1936–1996, and Clark
+Howell Homes, 1940–1996, between Georgia Tech and downtown) can still be drawn exactly if its
+architects' plan survives. The Library of Congress's **Historic American Buildings Survey (HABS)**
+recorded many such places before demolition: measured drawings, photographs, captions and data
+pages, with no known restrictions on use.
+
+1. **Find the record.** `https://www.loc.gov/photos/?q=<place>&fo=json` lists the HABS items
+   (`www.loc.gov` and `tile.loc.gov` must be allowed hosts). Each item's JSON
+   (`https://www.loc.gov/item/<id>/?fo=json`) lists its photos, sheets and the captions PDF
+   (`.../data/<id>cap.pdf`). Read the captions first (`pdftotext -layout`): they say which
+   photograph is a copy of the original site plan ("PHOTOCOPY OF DRAWING ... SITE PLAN") and
+   which are aerials. Per-photo JSON is `https://www.loc.gov/resource/hhh.<id>.photos/?fo=json&sp=N`
+   (the `sp` order is not the photo number; read the title). Fetch slowly: the site rate-limits.
+2. **Get the full-resolution TIFF** (`.../master/.../<n>pu.tif`, about 20 MB, 5000 px wide). The
+   1024 px JPEGs are too small to trace.
+3. **Read it in gridded crops.** A small script (`crop.py` pattern: crop, scale, draw a labelled
+   pixel grid every 50 px) makes every coordinate readable by eye. Note line weights: buildings are
+   outlined heavier than walks and dimension lines.
+4. **Georeference with streets that still exist.** Read five to seven street crossings off the plan
+   and take the same crossings from today's OpenStreetMap (renamed streets count: Techwood Drive is
+   now Centennial Olympic Park Drive). Fit a least-squares **affine** transform (six unknowns; it
+   absorbs the photo's skew and the paper's shrinkage). Residuals of 0.2–3 m are normal; larger
+   means a street moved, so drop that point.
+5. **Trace the buildings.** Stepped buildings: write each as the plan-pixel rectangles of its wings
+   and take their union (`union_outline`: a rectilinear union, exact, no libraries). Regular rows
+   (Clark Howell): detect them (OpenCV: dark mask, open 3×3 to drop hairlines, dilate, then the
+   white regions that are long rectangles of the right depth), then add the misses and drop the
+   false hits by eye from zoomed crops. Keep the final coordinates in the tool, so it runs without
+   the TIFF or OpenCV.
+6. **Check by overlay.** Draw the traced outlines back onto the plan (`overlay.py`); fix any that
+   sit off their hatching (one Techwood bar was 60 px low).
+7. **Heights and look from the record.** The plan's room schedule gave each group's unit types
+   (Techwood: Types A, C, D apartments; Type B row houses; a 159-room dormitory); the measured
+   elevations gave three 9 ft storeys, flat roofs with stone coping and a stone band at the
+   third-floor sills (a facade style, `brick30s`); a 1945 photograph showed Clark Howell's light
+   brick and tile roofs. Chimney stacks go on each wing (`plant` boxes with `look: 'chimney'`).
+8. **Dates and wording.** Built and demolished years come from the sources (HABS data pages,
+   Wikipedia), never from the plan; the card says the buildings are drawn from the plan and that
+   the blocks as built may differ in detail. Where the demolition year is not recorded, say so in
+   `goneText` and choose a model year that does not overlap the building that replaced it.
+9. **Photographs.** Copy the best HABS photographs (640 px, about 70 KB each) into the site
+   (`img/habs/`) and list them with their HABS numbers and captions (`data/habs.js`); the cards
+   show them, full size in a viewer.
+
+Georgia Tech: 34 Techwood buildings (residuals 0.4–3.1 m) and 61 Clark Howell rows (0.2–1.6 m).
+Before, Techwood was a schematic block of slabs, and in the wrong place: on Clark Howell's ground,
+west of Lovejoy Street.
+
 ## 5. Rendering realism
 
 ### 5.1 What made the biggest difference, in order
@@ -1086,14 +1136,28 @@ Keep the haze light (5.1, item 7).
   walks, each with `nearYear()`. Outside `CORE` cars, lamps and street trees are thinner, which is
   how the whole terrain square stays fast.
 
-### 5.11 The stadium bowl from lidar
+### 5.11 The stadium: raked stands, measured by lidar
 
-From the year of the last rebuilding (2003 here) the stands are the measured surface
-(`lidar.json` `stadium`): seat rows every 0.46 m of rise where the slope exceeds 0.18, decks and
-aisles where it is flat, walls 30 m down from the outer edges; rows blend to their average where
-finer than a pixel. Before that, each stand of the `STADIUM` table is a raked stand built from its
-recorded rows. Things that are not on the survey (the 1960s light towers) end where the measured
-bowl begins.
+Do not draw a stadium as the lidar surface. A heightfield draped over the stands (the first
+version) reads as a blob: soft, bent stands, walls hanging from its edges. Draw every stand as a
+raked stand (`stand()` in `landmarks.js`: a stepped profile extruded along the side; treads,
+risers and back wall told apart by an attribute) and use the lidar only to **measure** each one:
+
+- Bin the stadium grid (`lidar.json` `stadium`) by side: points within the length of the field
+  and beyond the touchline are the west or east side; beyond the end lines, the north or south end.
+- Within each side, take the height by distance from the middle of the field (4 m bins). The
+  profile shows the front row's distance, the lower bowl's rake (about 0.35–0.45), where an upper
+  deck starts (the slope jumps to 0.6–0.95) and its top.
+- Write each stand as rows, tread, riser, front distance, deck foot and length (`STADIUM` in
+  `history.js`, from the year of the rebuilding the survey shows). Side and end stands of the lower
+  bowl are **mitred** at 45° so the corners close.
+
+Shading: treads are aluminium benches; risers a bright bench edge over its shadow (they are what
+you see from across the field); stepped aisles every 14 m along the stand (an along-the-stand
+attribute, not world x+z, or they slant). The field's paint (lines, hashes, numbers, the mower's
+stripes from 1913; GT and GEORGIA TECH from 2003) is its own 2048 px canvas on a plane over the
+pitch: painted into the map-wide ground texture, where a pixel is metres wide, the yard lines were
+broad grey bands.
 
 ### 5.12 Crowns and landmarks
 
@@ -1152,13 +1216,42 @@ Field, Tech Square, West Campus, Aerial, Toward Midtown and Toward Downtown (fro
 Tower, looking at the skylines: "move the year to watch the skyline change"), Blueprint. Tall
 phone screens get the `portrait` view as their overview.
 
-### 6.3 The tour
+### 6.3 The tours
 
-`tour.js` returns 15 stops that run the clock while the camera moves to watch
-(`app.clock.animateTo(year, secs)` + `app.flyTo(pos, target)`): the charter, the opening, the
-Shop fire, the Hill filling in, Grant Field, East Campus, Techwood Homes, after the war, the
-Coliseum, the modern campus, the Olympic Village, Tech Green and Tech Square, Clough / Kendeda /
-Coda, today, "Your turn". Touching the view pauses it (shared tour engine).
+The Tour button opens a menu of three (`scooter.js` `buildMenu`): the history tour, a scooter
+ride, and Bobby Dodd Stadium stand by stand.
+
+**History tour** (`tour.js` `gtTour`): each stop is a span of years, shown **part by part**. A
+campus builds in several places at once (Georgia Tech's 1960s went up on West Campus and round the
+Coliseum, 1.5 km apart), and one view of all of it is a map from the sky in which nothing can be
+seen going up. So:
+
+1. **Places** (`places`): the span's buildings grouped by year, and each year's buildings split
+   where they are more than about 500 m apart (at most four places a year; the smallest join the
+   nearest).
+2. **Parts** (`chunks`): consecutive places that fit in one view of about 500 m, in the order they
+   went up (up to seven parts; the limit widens only if there would be more).
+3. For each part: fly to frame its buildings (`frameRecords`: the bounding box of footprints and
+   heights fitted to the field of view, the vertical narrowed to 72% because the year bar and
+   toolbar cover the bottom; one building is framed close), then run the clock to the part's last
+   year while the camera turns slowly (`app.tourOrbit`); the card names what goes up there.
+   Because the parts are consecutive in time, nothing that goes up in a part's years is out of
+   sight, and the clock never runs backwards.
+4. **Same-year places** (the Olympic Village: 18 buildings of 1996 over 1.9 km) are staggered
+   within their year: `stagger` adds the fraction k × 0.8 / n of a year to their year in the
+   per-building texture the shader reads, and shortens the time a building takes to go up
+   (`REC.uGrowT`, normally 0.85 years) so the places do not overlap. The year shown and the cards
+   are untouched, and a shifted building still finishes within its own year. `unstagger` restores
+   the texture at the next stop and when the tour ends (`app.tourCleanup`).
+5. A stop checks after each await whether the visitor has moved on (`gone()`), so pressing Next
+   mid-stop does not leave two stops fighting over the camera.
+
+`tests/tour_test.js` drives the tour's own flow and checks that every building each part adds is
+on screen (Georgia Tech: 160 of 160). Before this, stops flew to fixed viewpoints and buildings
+went up off screen.
+
+**Stadium tour** (`stadiumTour`): ten stops round the field, one per recorded change of the
+stands, ending at a seat in the west stands.
 
 ### 6.4 Blueprint
 
@@ -1208,7 +1301,36 @@ neighbours; choosing a place whose building is not standing sets the clock to a 
 
 ---
 
+### 6.10 Walking directions (`directions.js`)
+
+A graph of every walkable way in OpenStreetMap (footways, paths, steps, sidewalked streets; streets
+cost a little more than campus walks), nodes keyed by their integer coordinates, A* with a binary
+heap. Destinations: named buildings standing in the chosen year and named fields, lawns and
+plazas. The route is drawn as Google-style walking dots whose size follows the distance to the
+camera. **Steps**: the path cut into 12 m pieces (so a kink is not a turn), joined while the way
+and heading hold, short pieces folded in, the last short turns merged into "follow the walks to
+the door"; campus walks have no names, so each step names the biggest buildings it passes
+("past Klaus Advanced Computing Building and Caddell Building"), skipping names without Latin
+letters. "Walk it" walks the route in street view at a brisk pace; "Ride" takes it on the scooter.
+
+### 6.11 The scooter (`scooter.js`)
+
+The route is smoothed (two passes of Chaikin, then 1.5 m steps) and followed by the walk engine's
+`autoWalk` at 7 m/s with no stride bob (`walk.ride`), the eye at 1.85 m (`walk.eye`, which
+`eyeFor` honours) and looking slightly down (`walk.ridePitch`). The field of view widens to 68°
+during the ride: at 50° a handlebar in real proportion is below the frame. The scooter is a
+small mesh under the rider that turns with the direction of travel, not with the view, so you can
+drag to look round while it carries on. Captions name the campus buildings going by, with the
+side and year. The year bar and toolbar hide; an End ride button stays.
+
+### 6.12 Photographs on the cards
+
+The card's strip opens a full-size viewer (`openPhoto` in `shared/app/ui.js`) with the caption,
+year, credit, licence and a link to the source, rather than leaving the page.
+
 ## 7. Testing
+
+The scripts are in `tests/` (see its README): run them from a scratch folder.
 
 ### 7.1 Headless Playwright with `?still=N`
 
@@ -1347,16 +1469,20 @@ From the commit and the code:
 
 ### 8.3 Phone memory budget
 
-> **Placeholder: the owner will fill this in.**
->
-> Symptom: on an iPhone the tab crashed with "Can't open this page" after the lidar roofs (many
-> more parts and vertices) and extra per-vertex attributes were added to the building mesh. The
-> fix was being written while this guide was drafted, and landed in commit `4cce2b2` (8.2).
->
-> Still to record here: the device and browser; how the 662 MB and 188 MB were measured (and the
-> "as an iPhone" setting); the vertex and triangle counts before and after; the memory budget per
-> quality level that is now safe on a phone; and how to check a new campus against it before it
-> reaches a phone (a headless measurement that predicts the crash).
+Symptom: on an iPhone (Chrome, which is WebKit there) the page failed with "Can't open this page"
+after the lidar roofs added many more parts and vertices. iOS kills a tab that uses too much
+memory without an error the page can catch.
+
+How it was measured: `tests/perf_gc.js` loads the page headless with `--js-flags=--expose-gc`,
+waits for `window.__ready`, calls `gc()` twice and reads `performance.memory.usedJSHeapSize`;
+`tests/perf_phone.js` does the same with Playwright's `devices['iPhone 13']` (its viewport, pixel
+ratio and user agent, which select the `medium` quality). This is the JavaScript heap only, not
+GPU memory, but it is what grew, and it tracks the crash: 662 MB before the fix, 188 MB after it
+(177 MB as an iPhone 13).
+
+Budget: keep the JS heap after load under about 250 MB for `medium`. Before shipping a new
+campus, run `perf_phone.js`; above that, look first at per-vertex attributes in plain arrays,
+copies kept after upload, and ground canvases larger than 2048 px (8.2).
 
 ---
 
@@ -1474,6 +1600,13 @@ Geometry and data
 - Lidar root tiles are sparse samples: check classes on a deep tile.
 - Heights as elevations instead of above the renderer's base: off by the terrain's error.
 - Nearest-value gap filling turns slopes into terraces.
+- A rule that skips the measured roofs when the table gives a roof must also keep the mapped parts:
+  Tech Tower lost its tower (and others their wings) when lidar dropped the parts but the table
+  stopped the lidar roofs. Keep the two tests identical (`catalog.js`).
+- "The first record with X" is a trap: the lost Coliseum took its centre from the first record
+  with a dome part, and moved 2.7 km downtown when another dome came first. Match by distance.
+- Fine paint (yard lines) does not belong in a map-wide texture: draw it on its own plane.
+- A heightfield of a stadium is a blob (5.11).
 - Treetops over small houses; slivers from neighbours' roofs past misplaced outlines.
 - Buildings newer than the survey: skip them, or they become construction sites.
 - `LIDAR_ONLY` rewrites `lidar.json` with only the buildings named.
@@ -1524,6 +1657,11 @@ Known gaps at Georgia Tech:
   now carry 1924 from the 2009 preservation plan (the playbook's "shown from 1919" is out of date).
 - Positions and sizes of the lost buildings are approximate.
 - Aerial demolitions: `decide` returns no `gone` list yet, though `catalog.js` can draw them.
+- The streets are today's in every year: in 1950 Centennial Place's loops run between the Techwood
+  and Clark Howell blocks. The 1934 and 1939 plans show the old streets (Linden Avenue, Eliza
+  Street, Venable Street's old line), which could be drawn for their years.
+- Clark Howell: a skewed group of rows by Gresham Street is left out of the trace.
+- The stadium's corners: the lower bowl's corners close at 45°, the upper decks end square.
 
 Found while writing this guide (not fixed; this guide changes no code):
 
@@ -1538,8 +1676,6 @@ Found while writing this guide (not fixed; this guide changes no code):
 - `gen_photos.py` keeps photographs dated before the building existed (Mercedes-Benz Stadium,
   opened 2017, shows the Georgia Dome in 2011 and 2014). Consider dropping photographs older than
   the record's `built`, or captioning them as the site before.
-- The probe, render, perf and interaction scripts are not in the repository: a `tests/` folder
-  with them would make 7 reproducible.
 - Timings for most pipeline steps and the current performance numbers (triangles, load time,
   memory by quality) are not recorded here; add them when next measured.
 - `trees.js`'s header still describes the planting-by-density fallback first; the lidar trees are
@@ -1553,3 +1689,8 @@ Append newest last, one line per change, with the date.
   docstrings and code, and the `gatech/` and `shared/` sources as of commit `4cce2b2` (walk slabs
   and surfaces, grass blades, street furniture, clouds, street view with Buzz, the phone-crash
   fix). Section 8.3 left as a placeholder for the owner's write-up of the phone memory budget.
+- **2026-11-30**: 4.12 tracing a lost place from an old plan (Techwood and Clark Howell Homes from
+  their HABS site plans, with photographs); 5.11 rewritten (raked stands measured by lidar, the
+  field's own paint layer); 6.3 the tours and the framing rule; 6.10 directions with steps; 6.11
+  the scooter; 6.12 the photo viewer; 8.3 filled in; pitfalls (parts dropped with the table's
+  roof, "first record with X", fine paint); test scripts moved into `tests/`.

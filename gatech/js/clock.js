@@ -23,7 +23,8 @@ export class YearClock {
       if (!seen.has(key)) { seen.add(key); this.ev(r.built).built.push(r.name); }
       if (r.gone < 9999) this.ev(r.gone).gone.push(r.name);
     }
-    this.ev(1936).built.push('Techwood Homes'); this.ev(1995).gone.push('Techwood Homes');
+    this.ev(1936).built.push('Techwood Homes'); this.ev(1996).gone.push('Techwood Homes');
+    this.ev(1941).built.push('Clark Howell Homes');
     this.undatedCount = records.filter((r) => r.undated && !r.partOf && !r.hidden).length;
     this.undatedLate = (Y) => records.filter((r) => r.undated && !r.partOf && !r.hidden && r.built > Y).length;
     this.bindUI();

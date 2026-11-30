@@ -213,7 +213,7 @@ export class Directions {
       <label class="dir-row"><span class="dir-dot b"></span><input id="dirTo" list="dirList" placeholder="To: a building or field" autocomplete="off"></label>
       <datalist id="dirList"></datalist>
       <div class="dir-out" id="dirOut"></div>
-      <div class="dir-acts"><button class="btn" id="dirShow" type="button">Show route</button><button class="btn primary" id="dirGo" type="button">Walk it ▸</button></div>`;
+      <div class="dir-acts"><button class="btn" id="dirShow" type="button">Show route</button><button class="btn" id="dirRide" type="button" title="Ride it on a scooter, quickly">Ride ▸</button><button class="btn primary" id="dirGo" type="button">Walk it ▸</button></div>`;
     document.body.appendChild(p);
     this.panel = p;
     const $ = (i) => document.getElementById(i);
@@ -226,7 +226,14 @@ export class Directions {
     $('dirSwap').addEventListener('click', () => { const a = $('dirFrom').value; $('dirFrom').value = $('dirTo').value; $('dirTo').value = a; });
     const plan = () => {
       const a = this.find($('dirFrom').value), c = this.find($('dirTo').value);
-      if (!a || !c) { $('dirOut').textContent = !a ? 'Choose where you start (type a building or field).' : 'Choose where you are going.'; return null; }
+      if (!a || !c) {
+        // a building of another year? say when it stood
+        const t = ((!a ? $('dirFrom') : $('dirTo')).value || '').trim().toLowerCase(), y = Math.floor(this.app.clock.year);
+        const other = t && this.app.records.find((r) => !r.partOf && r.name && !r.undated && r.name.toLowerCase().includes(t));
+        $('dirOut').textContent = other ? `${other.name} is not standing in ${y} (${other.gone < 9999 ? `${other.built}–${other.gone}` : `from ${other.built}`}). Change the year, or choose another.`
+          : !a ? 'Choose where you start (type a building or field).' : 'Choose where you are going.';
+        return null;
+      }
       $('dirFrom').value = a.name; $('dirTo').value = c.name;
       const r = this.route(a, c);
       if (!r) { $('dirOut').textContent = 'No route found on the walks.'; return null; }
@@ -239,6 +246,7 @@ export class Directions {
     };
     $('dirShow').addEventListener('click', () => { const r = plan(); if (r) this.frame(r); });
     $('dirGo').addEventListener('click', () => { const r = plan(); if (r) { p.classList.add('hidden'); this.walk(r); } });
+    $('dirRide').addEventListener('click', () => { const r = plan(); if (r && this.app.scooter) { p.classList.add('hidden'); this.app.scooter.ride(r); } });
     for (const i of ['dirFrom', 'dirTo']) $(i).addEventListener('keydown', (e) => { if (e.key === 'Enter') { const r = plan(); if (r) this.frame(r); } });
     // from a building's card
     this.to = (name) => { fill(); p.classList.remove('hidden'); $('dirTo').value = name; setTimeout(() => $('dirFrom').focus(), 50); };

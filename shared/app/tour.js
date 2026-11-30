@@ -51,6 +51,7 @@ export function createTour(app, stops) {
     stop() {
       token++; active = false; playing = false;
       app.tourOrbit = null;
+      app.tourCleanup?.();
       app.walk.cancelAuto(false);
       app.walk.paused = false;
       document.body.classList.remove('touring');

@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import { TEX } from '../../shared/engine/materials.js';
 
-export const LOOKS = ['oldbrick', 'brick', 'buff', 'concrete', 'modern', 'glass', 'house', 'deck', 'shed', 'mech', 'brickglass', 'granite'];
+export const LOOKS = ['oldbrick', 'brick', 'buff', 'concrete', 'modern', 'glass', 'house', 'deck', 'shed', 'mech', 'brickglass', 'granite', 'brick30s', 'chimney'];
 const KIND = { wall: 0, door: 0.25, flat: 1, pitched: 2, under: 3, green: 4, solar: 5 };
 
 // ------------------------------------------------------------ geometry --
@@ -241,7 +241,7 @@ function addRecord(B, r, idx, look) {
       continue;
     }
     const pitched = ['hip', 'gable', 'pyramid'].includes(r.roof) && !holes && poly[0].length <= 60;
-    const corniced = ['oldbrick', 'brick', 'buff', 'brickglass', 'concrete'].includes(r.look) && r.area > 80 && !holes && poly[0].length <= 80;
+    const corniced = ['oldbrick', 'brick', 'buff', 'brickglass', 'concrete', 'brick30s'].includes(r.look) && r.area > 80 && !holes && poly[0].length <= 80;
     if (pitched) {
       const O = obb(poly[0]);
       // the rise measured by lidar, else a usual pitch for the span
@@ -283,18 +283,19 @@ function addRecord(B, r, idx, look) {
   if (r.plant) {
     const lookM = [LOOKS.indexOf('mech'), seed, 3, selIdx];
     for (const p of r.plant) {
+      const lookP = p.look ? [LOOKS.indexOf(p.look), seed, 3, selIdx] : lookM;
       const c = Math.cos(p.a), s = Math.sin(p.a);
       const box = [[-p.w / 2, -p.d / 2], [p.w / 2, -p.d / 2], [p.w / 2, p.d / 2], [-p.w / 2, p.d / 2]].map(([u, v]) => [p.x + u * c - v * s, p.z + u * s + v * c]);
       const top = r.base + Math.min(p.top, r.h + 8), bot = Math.min(y1, top) - 0.3;
       if (top - bot < 0.5) continue;
       const lifeM = [life[0], life[1], life[2], top];
-      walls(B, box, false, bot, top, bot, lifeM, lookM);
-      flatCap(B, [box], top, KIND.flat, lifeM, lookM);
+      walls(B, box, false, bot, top, bot, lifeM, lookP);
+      flatCap(B, [box], top, KIND.flat, lifeM, lookP);
     }
   }
   // rooftop plant on the bigger flat roofs: air handlers, a stair or lift overrun
   const flatRoof = !['hip', 'gable', 'pyramid'].includes(r.roof) && r.look !== 'house' && r.look !== 'deck' && r.roof !== 'green' && r.roof !== 'solar';
-  if (flatRoof && r.area > 300 && !r.partOf && !r.lidar) {
+  if (flatRoof && r.area > 300 && !r.partOf && !r.lidar && !r.period) {
     const ring = r.polys[0][0], O = obb(ring);
     let rs = Math.abs(Math.sin(idx * 78.233) * 43758.5453) % 1;
     const rnd = () => (rs = (rs * 9301 + 0.49297) % 1);
@@ -398,13 +399,14 @@ export function freeAfterUpload(attr, geo = null) {
 }
 
 // ------------------------------------------------------------ material --
+export { REC };
 export const BUILD = { uYear: { value: 2026 }, uSel: { value: -1 }, uDim: { value: 0 }, uNight: { value: 0 } };
 
 // the per-building texture, and reading it in a vertex shader
-const REC = { tRec: { value: null } };
+const REC = { tRec: { value: null }, uGrowT: { value: 0.85 } };   // (uGrowT: how long a building takes to go up, in years)
 const REC_GLSL = /* glsl */`
   attribute float aRec; attribute vec2 aMisc;
-  uniform highp sampler2D tRec;
+  uniform highp sampler2D tRec; uniform float uGrowT;
   vec4 recT(int k) { int i = int(aRec + 0.5) * 4 + k; return texelFetch(tRec, ivec2(i % 1024, i / 1024), 0); }
 `;
 // L.x < 0: no confirmed date, shown from |x| at once (no construction). A building goes up
@@ -412,7 +414,7 @@ const REC_GLSL = /* glsl */`
 // floor by floor in the months before it is pulled down; out of its years it is out of sight.
 const GROW = /* glsl */`
   vec4 L = recT(0), K = recT(1);
-  float gb = abs(L.x), gd = L.x < 0.0 ? 0.0005 : 0.85;
+  float gb = abs(L.x), gd = L.x < 0.0 ? 0.0005 : uGrowT;
   float gk = clamp((uYear - (gb - gd)) / gd, 0.0, 1.0);
   float gs = clamp((L.y - uYear) / 0.35, 0.0, 1.0);
   float vis = min(gk, gs);
@@ -433,7 +435,7 @@ function depthMaterial() {
       .replace('#include <common>', '#include <common>\nvarying float vK; varying float vLevel; varying float vWY;')
       .replace('void main() {', 'void main() {\n if (vK <= 0.0 || vWY > vLevel) discard;');
   };
-  m.customProgramCacheKey = () => 'gt-bld-depth-2';
+  m.customProgramCacheKey = () => 'gt-bld-depth-3';
   return m;
 }
 
@@ -449,10 +451,10 @@ const FRAG = /* glsl */`
 //   double-hung sashes, stone sills and lintels, quoins.
 const STYLE = /* glsl */`
   vec3 wallA, wallB, trimC, frameC, glassC;
-  float bay, ww, s0, s1, fw, brickT, ribbon, curtain, sash, stoneSill, quoin, groundShop;
+  float bay, ww, s0, s1, fw, brickT, ribbon, curtain, sash, stoneSill, quoin, groundShop, band;
   void styleOf(int st) {
     glassC = vec3(0.14, 0.18, 0.21); frameC = vec3(0.9, 0.9, 0.88); fw = 0.07;
-    ribbon = 0.0; curtain = 0.0; sash = 0.0; stoneSill = 0.0; quoin = 0.0; brickT = 0.0; groundShop = 0.0;
+    ribbon = 0.0; curtain = 0.0; sash = 0.0; stoneSill = 0.0; quoin = 0.0; brickT = 0.0; groundShop = 0.0; band = 0.0;
     if (st == 0) { wallA = vec3(0.50, 0.22, 0.15); wallB = vec3(0.60, 0.30, 0.20); trimC = vec3(0.82, 0.80, 0.74); bay = 3.1; ww = 0.4; s0 = 0.2; s1 = 0.8; brickT = 1.0; sash = 1.0; stoneSill = 1.0; quoin = 1.0; }
     else if (st == 1) { wallA = vec3(0.56, 0.28, 0.19); wallB = vec3(0.68, 0.40, 0.28); trimC = vec3(0.84, 0.81, 0.74); bay = 3.0; ww = 0.46; s0 = 0.26; s1 = 0.8; brickT = 1.0; sash = 1.0; stoneSill = 1.0; }
     else if (st == 2) { wallA = vec3(0.70, 0.58, 0.43); wallB = vec3(0.80, 0.69, 0.54); trimC = vec3(0.82, 0.80, 0.76); frameC = vec3(0.55, 0.57, 0.58); bay = 1.6; ww = 0.92; s0 = 0.36; s1 = 0.84; ribbon = 1.0; brickT = 0.7; fw = 0.05; }
@@ -466,6 +468,10 @@ const STYLE = /* glsl */`
     // dark granite towers: narrow piers between strips of dark glass, the vertical lines of a
     // skyscraper of the 1980s–90s (Bank of America Plaza)
     else if (st == 11) { wallA = vec3(0.23, 0.15, 0.13); wallB = vec3(0.29, 0.19, 0.16); trimC = vec3(0.33, 0.22, 0.19); frameC = vec3(0.12, 0.1, 0.1); glassC = vec3(0.05, 0.06, 0.08); bay = 1.55; ww = 0.56; s0 = 0.03; s1 = 0.97; fw = 0.03; groundShop = 1.0; }
+    // brick of the 1930s (Techwood Homes): metal six-over-six sashes, stone sills, a stone band at the third-floor sills
+    else if (st == 12) { wallA = vec3(0.53, 0.26, 0.18); wallB = vec3(0.62, 0.33, 0.23); trimC = vec3(0.86, 0.84, 0.78); bay = 2.6; ww = 0.38; s0 = 0.25; s1 = 0.8; brickT = 1.0; sash = 1.0; stoneSill = 1.0; band = 1.0; }
+    // a brick chimney stack: no windows
+    else if (st == 13) { wallA = vec3(0.5, 0.24, 0.17); wallB = vec3(0.56, 0.28, 0.19); trimC = vec3(0.7, 0.68, 0.64); bay = 100.0; ww = 0.0; s0 = 0.0; s1 = 0.0; brickT = 1.0; }
     else { wallA = vec3(0.55, 0.27, 0.18); wallB = vec3(0.66, 0.36, 0.25); trimC = vec3(0.86, 0.84, 0.78); frameC = vec3(0.2, 0.21, 0.22); bay = 3.6; ww = 0.62; s0 = 0.1; s1 = 0.92; brickT = 1.0; stoneSill = 1.0; groundShop = 1.0; fw = 0.06; }
   }
 `;
@@ -621,7 +627,8 @@ function buildingMaterial() {
             float qn = quoin * (step(x, 0.5) + step(len - 0.5, x)) * step(0.55, fract(y / 0.62)) * step(0.6, y) * 0.55;
             float plinth = step(gy, 0.7);
             float coping = step(H - 0.35, y);
-            float course = quoin * step(fract(y / storey), 0.028) * step(0.7, y) * step(abs(fl - 1.0), 0.1);   // one band over the ground floor
+            float course = max(quoin * step(fract(y / storey), 0.028) * step(abs(fl - 1.0), 0.1),          // one band over the ground floor
+              band * step(fract(y / storey) - 0.2, 0.06) * step(0.19, fract(y / storey)) * step(abs(fl - 2.0), 0.1)) * step(0.7, y);   // or at the third-floor sills
             col = wc;
             vec3 stone = mix(trim, wc, 0.25);
             col = mix(col, stone, max(max(sill * 0.85, lintel * 0.7), max(qn, max(coping, course * 0.8))));
@@ -718,7 +725,7 @@ function buildingMaterial() {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += gEmis;`);
   };
-  m.customProgramCacheKey = () => 'gt-buildings-5';
+  m.customProgramCacheKey = () => 'gt-buildings-7';
   return m;
 }
 

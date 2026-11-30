@@ -12,6 +12,8 @@ import { buildCatalog, inPolys, standing } from './catalog.js';
 import { Terrain, LAND } from './ground.js';
 import { Grass } from './grass.js';
 import { buildFurniture } from './furniture.js';
+import { habsFor } from './data/habs.js';
+import { Scooter } from './scooter.js';
 import { StreetView } from './streetview.js';
 import { buildClouds } from './clouds.js';
 import { Directions } from './directions.js';
@@ -21,7 +23,7 @@ import { buildCars, buildLamps } from './cars.js';
 import { buildLandmarks } from './landmarks.js';
 import { buildTrees } from './trees.js';
 import { YearClock } from './clock.js';
-import { gtTour, stadiumTour } from './tour.js';
+import { gtTour, stadiumTour, unstagger } from './tour.js';
 
 const CONFIG = {
   id: 'gatech', name: 'Atlanta',
@@ -89,6 +91,8 @@ class GaTech extends SpotApp {
     this.records = records;
     // photographs from the Wikipedia articles about the buildings (tools/gen_photos.py)
     for (const r of records) if (photos?.[r.id]) r.photos = photos[r.id];
+    // and from the Historic American Buildings Survey, for Techwood and Clark Howell Homes
+    for (const r of records) { const h = habsFor(r); if (h) r.photos = h; }
     this.index = this.makeIndex(records);
     const nearYear = (x, z, r = 30) => this.nearYear(x, z, r);
 
@@ -142,7 +146,9 @@ class GaTech extends SpotApp {
     this.directions = new Directions(this);
     // the stadium's card: its own tour, stand by stand
     const st = places.find((p) => p.id === 'stadium');
-    if (st) st.actions = [{ label: 'Its history, stand by stand', run: () => { this.ui.hideInfo(); this.tour.start(0, stadiumTour(this)); } }];
+    this.tourCleanup = () => unstagger(this);
+    this.startStadiumTour = () => { this.ui.hideInfo(); this.tour.start(0, stadiumTour(this)); };
+    if (st) st.actions = [{ label: 'Its history, stand by stand', run: () => this.startStadiumTour() }];
     this.cfg.shortNames = { 'r3178630': 'Price Gilbert', stadium: 'Grant Field' };
     Object.assign(this, { ground, skirt, osm });
     this.section = null;
@@ -219,7 +225,7 @@ class GaTech extends SpotApp {
       if (!list) continue;
       for (const i of list) {
         const q = this.records[i];
-        if ((q.undated && !q.seenBy) || q.built >= best || q.techwood) continue;
+        if ((q.undated && !q.seenBy) || q.built >= best || q.techwood || q.clarkhowell) continue;
         const dx = Math.max(q.bb[0] - x, 0, x - q.bb[1]), dz = Math.max(q.bb[2] - z, 0, z - q.bb[3]);
         if (dx * dx + dz * dz <= r * r) best = q.built;
       }
@@ -428,6 +434,8 @@ class GaTech extends SpotApp {
     // Buzz and street view (once the walker exists)
     if (!this.streetView && this.walk) this.streetView = new StreetView(this);
     this.streetView?.update(dt);
+    if (!this.scooter && this.streetView && this.directions) this.scooter = new Scooter(this);
+    this.scooter?.update(dt);
     this.directions?.update(dt);
     if (this.wantPlay && this.time > 1.0 && !this.tour.active) { this.wantPlay = false; this.clock.play(); }
     this.clock.update(dt);

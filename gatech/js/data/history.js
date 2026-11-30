@@ -21,7 +21,7 @@
 // ---------------------------------------------- by Georgia Tech building number
 export const BY_NUM = {
   // the Hill: the original campus
-  '35': { y: 1888, lv: 4, look: 'oldbrick', roof: 'hip', nm: 'Tech Tower', note: 'Built as the Academic Building, the first building of the school, with the Shop beside it. Now the Lettie Pate Whitehead Evans Administration Building.', arch: 'Bruce & Morgan' },
+  '35': { y: 1888, lv: 4, look: 'oldbrick', roof: 'hip', parts: true, nm: 'Tech Tower', note: 'Built as the Academic Building, the first building of the school, with the Shop beside it. Now the Lettie Pate Whitehead Evans Administration Building.', arch: 'Bruce & Morgan' },
   '30': { y: 1898, lv: 3, look: 'oldbrick', nm: 'A. French Building', note: 'Built for the A. French Textile School, which opened in 1899.' },
   '38': { y: 1901, lv: 2, look: 'oldbrick', nm: 'Savant Building', note: 'Built as the Electrical Engineering Building; named for Domenico P. Savant.' },
   '39': { y: 1901, lv: 3, look: 'oldbrick', nm: 'Swann Building', note: 'The Janie Austell Swann Dormitory, given by James Swann in memory of his wife.' },
@@ -280,12 +280,15 @@ export const LOST = [
     note: 'Opened in 1956 at Tenth and Fowler, 82 m across under a dome of 32 steel ribs; named for coach William Alexander. Rebuilt inside its dome as McCamish Pavilion, 2011–2012.' },
 ];
 
-// Techwood Homes (1936–1995), the first federally funded public housing in
-// the United States, between Georgia Tech and Coca-Cola. Dedicated by
-// President Roosevelt at Grant Field on 29 November 1935; demolished for the
-// Olympics. Drawn here as rows of three-storey blocks on its site south of
-// North Avenue (the layout is schematic).
-export const TECHWOOD = { y: 1936, g: 1995, x0: -118, x1: 238, z0: 166, z1: 410 };
+// Techwood Homes (1936–1996), the first federally funded public housing in
+// the United States, between Georgia Tech and Coca-Cola: bounded by North
+// Avenue, Williams, Parker and Lovejoy Streets (HABS GA-2257). Dedicated by
+// President Roosevelt at Grant Field on 29 November 1935, finished on 15
+// August 1936 (Wikipedia). The dormitory, Buildings 1-3, the store and the
+// garage were recorded by HABS in 1993 for demolition for the Olympic
+// Village; the rest came down in 1996. The buildings are drawn from the 1934
+// site plan (data/techwood.js, made by tools/gen_techwood.py).
+export const TECHWOOD = { y: 1936, g: 1996, gNorth: 1995, x0: 140, x1: 420, z0: 150, z1: 830 };
 
 // Grant Field / Bobby Dodd Stadium, built up and rebuilt stand by stand round
 // the pitch (pitch x 152–203, z -41–70 in the map data). After the
@@ -300,15 +303,22 @@ export const TECHWOOD = { y: 1936, g: 1995, x0: -118, x1: 238, z0: 166, z1: 410 
 export const STADIUM = {
   field: 1913,
   stands: [
-    { side: 'W', y: 1913, rows: 22 },
-    { side: 'E', y: 1924, rows: 22 },
+    { side: 'W', y: 1913, g: 2003, rows: 22 },
+    { side: 'E', y: 1924, g: 2003, rows: 22 },
     { side: 'S', y: 1925, g: 1985, rows: 26 },
     { side: 'N', y: 1958, g: 1995, rows: 24 },
-    { side: 'E2', y: 1962, rows: 20 },
-    { side: 'W2', y: 1967, rows: 20 },
-    { side: 'N', y: 2003, rows: 26, key: 'N03' },
-    { side: 'N2', y: 2003, rows: 22, lower: 'N03' },
-    { side: 'S', y: 2003, rows: 10, key: 'S03' },
+    { side: 'E2', y: 1962, g: 2003, rows: 20 },
+    { side: 'W2', y: 1967, g: 2003, rows: 20 },
+    // from 2003, as measured by the 2018 lidar survey (data/lidar.json `stadium`): the front row's
+    // distance from the middle of the field (out), the rake (tread, riser), the deck's foot (y0),
+    // and the length; the lower bowl's corners close at 45 degrees (mitre)
+    { side: 'W', y: 2003, rows: 35, out: 32, tread: 0.88, riser: 0.4, len: 112, mitre: 1, key: 'W03' },
+    { side: 'E', y: 2003, rows: 19, out: 32, tread: 0.9, riser: 0.36, len: 112, mitre: 1, key: 'E03' },
+    { side: 'N', y: 2003, rows: 31, out: 56, tread: 0.9, riser: 0.34, len: 64, mitre: 1, key: 'N03' },
+    { side: 'S', y: 2003, rows: 18, out: 56, tread: 0.9, riser: 0.36, len: 64, mitre: 1, key: 'S03' },
+    { side: 'W2', y: 2003, rows: 27, out: 62, y0: 14, tread: 0.9, riser: 0.7, len: 140, shift: 5 },
+    { side: 'E2', y: 2003, rows: 24, out: 47, y0: 6.5, tread: 0.9, riser: 0.7, len: 130, shift: 3 },
+    { side: 'N2', y: 2003, rows: 38, out: 84, y0: 10.5, tread: 0.95, riser: 0.6, len: 96, shift: 26 },
   ],
 };
 

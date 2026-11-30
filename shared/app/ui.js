@@ -94,6 +94,7 @@ export function createUI(app, act) {
     for (const ph of p.photos || []) {
       const fig = document.createElement('figure');
       const a = document.createElement('a'); a.href = ph.page; a.target = '_blank'; a.rel = 'noopener';
+      a.addEventListener('click', (e) => { e.preventDefault(); openPhoto(ph, p.name); });
       const img = document.createElement('img'); img.loading = 'lazy'; img.decoding = 'async'; img.src = ph.src; img.alt = ph.cap || p.name;
       img.addEventListener('error', () => fig.remove());
       a.appendChild(img);
@@ -342,6 +343,23 @@ export function createUI(app, act) {
 
   function showHelp(on) { $('help').classList.toggle('hidden', !on); if (on) $('helpClose').focus(); }
 
+  // a photograph full size, with its caption, credit and a link to its source
+  function openPhoto(ph, title) {
+    let lb = $('lightbox');
+    if (!lb) {
+      lb = document.createElement('div'); lb.id = 'lightbox'; lb.className = 'lightbox'; lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-modal', 'true');
+      lb.innerHTML = '<figure><img alt=""><figcaption><span class="lb-cap"></span><span class="lb-meta"></span><a class="lb-src" target="_blank" rel="noopener">Source ↗</a></figcaption></figure><button class="lb-close" aria-label="Close">×</button>';
+      document.body.appendChild(lb);
+      const close = () => lb.classList.remove('on');
+      lb.addEventListener('click', (e) => { if (e.target === lb || e.target.classList.contains('lb-close')) close(); });
+      addEventListener('keydown', (e) => { if (e.key === 'Escape' && lb.classList.contains('on')) { e.stopPropagation(); close(); } }, true);
+    }
+    lb.querySelector('img').src = ph.src; lb.querySelector('img').alt = ph.cap || title || '';
+    lb.querySelector('.lb-cap').textContent = ph.cap || title || '';
+    lb.querySelector('.lb-meta').textContent = [ph.year, ph.credit, ph.licence].filter(Boolean).join(' · ');
+    lb.querySelector('.lb-src').href = ph.page;
+    lb.classList.add('on');
+  }
   function toast(msg) {
     const t = $('toast'); t.textContent = msg; t.classList.add('on');
     $('walkHint')?.classList.add('faded');   // the two sit in the same place

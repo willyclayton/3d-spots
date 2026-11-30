@@ -11,6 +11,8 @@
 import { BY_NUM, BY_NAME, LOST, TECHWOOD } from './data/history.js';
 import { PLAN, PLAN_SRC } from './data/gtplan.js';
 import { TOWERS } from './data/towers.js';
+import { TECHWOOD_PLAN, TECHWOOD_GRID } from './data/techwood.js';
+import { CLARK_HOWELL_PLAN } from './data/clarkhowell.js';
 
 const BY_ID = {
   // the "pencil building": the occupied shaft ends in a flat roof; landmarks.js adds the gilded
@@ -214,7 +216,8 @@ export function buildCatalog(osm, terrain, topo = null, more = {}) {
     // where lidar measured the building, its measured roofs are drawn rather than the parts
     // mapped by hand (often storeys only, or one height for a whole tower), unless a source
     // keeps the parts (a dome lidar cannot trace)
-    if (b.partsOf.length && LID[b.id] && !H?.h && !H?.parts) b.partsOf = [];
+    // (the same test as for `lid` below: a building whose height or roof the table gives keeps its parts)
+    if (b.partsOf.length && LID[b.id] && !H?.h && !H?.roof && !H?.parts) b.partsOf = [];
     if (b.partsOf.length) {
       // draw the parts, with the building's dates; the outline is hidden by them
       const rec = push(b, H, b.polys, { hidden: true });
@@ -276,7 +279,8 @@ export function buildCatalog(osm, terrain, topo = null, more = {}) {
       usedMap.add(M.id);
       L.at = centroid(ring);
     } else if (L.round) {
-      const m = out.find((r) => r.domePart);
+      // the dome it was rebuilt round, if the map has it (the nearest dome, not any dome)
+      const m = out.find((r) => r.domePart && Math.hypot(r.domePart.cx - L.at[0], r.domePart.cz - L.at[1]) < 150);
       const [cx, cz] = m ? [m.domePart.cx, m.domePart.cz] : L.at;
       ring = circleRing(cx, cz, L.round, 48);
       L.at = [cx, cz];
@@ -325,25 +329,58 @@ export function buildCatalog(osm, terrain, topo = null, more = {}) {
     });
   }
 
-  // Techwood Homes: rows of three-storey blocks (schematic layout)
+  // Techwood Homes, from the architects' site plan of 1934 (tools/gen_techwood.py):
+  // three-storey apartment blocks, two-storey row houses, the Georgia Tech
+  // dormitory, the store and the garages, stepped round their courts
   {
     const T = TECHWOOD;
-    let k = 0;
-    for (let z = T.z0 + 14; z < T.z1 - 8; z += 38) {
-      const stagger = (Math.round((z - T.z0) / 38) % 2) * 22;
-      for (let x = T.x0 + 18 + stagger; x < T.x1 - 24; x += 62) {
-        const w = 44 + ((k * 7) % 3) * 4, d = 11;
-        const ring = rectRing(x + w / 2 - 22, z, w, d, 0);
-        out.push({
-          id: 'techwood-' + k, name: 'Techwood Homes', fullName: 'Techwood Homes', num: '', campus: false, built: T.y, gone: T.g, approx: false,
-          polys: [[ring]], minH: 0, h: 3 * 3.1 + 1.2, levels: 3, storey: 3.1, look: 'brick', roof: k % 3 === 0 ? 'hip' : 'flat', from: 'techwood', techwood: true,
-          note: 'The first federally funded public housing in the United States, dedicated by President Franklin Roosevelt at Grant Field on 29 November 1935 and finished in 1936. For white residents only until 1968. Demolished in 1995–1996 for the Olympics; Centennial Place stands on its site. (The layout of the blocks here is schematic.)',
-          cx: x, cz: z, area: w * d, base: 0,
-        });
-        k++;
-      }
-    }
+    const KIND = {
+      apts: { levels: 3, storey: 2.75, look: 'brick30s', what: 'A three-storey apartment building' },
+      dorm: { levels: 3, storey: 2.75, look: 'brick30s', what: 'The Georgia Tech dormitory of Techwood Homes (159 rooms on the plan’s schedule), run by the housing authority for the Institute' },
+      rows: { levels: 2, storey: 2.75, look: 'brick30s', what: 'Two-storey row houses (the plan’s Type B, of five and six rooms)' },
+      store: { levels: 1, storey: 4.2, look: 'brickglass', what: 'The store and administration building: six shops and eight offices on the plan, with the office and clinic' },
+      garage: { levels: 1, storey: 2.7, look: 'brick30s', what: 'A row of garages (189 of the homes had one)' },
+    };
+    // the first blocks cleared, after the HABS survey of 1993, for the Olympic Village
+    const north = new Set([111, 101, 102]);
+    TECHWOOD_PLAN.forEach((b, k) => {
+      const K = KIND[b.kind];
+      let ring = b.ring.map(([x, z]) => [x, z]);
+      if (ringArea(ring) > 0) ring.reverse();
+      const [cx, cz] = centroid(ring);
+      const h = K.levels * K.storey + (b.kind === 'garage' ? 0.3 : 0.6);
+      const name = b.habs && b.kind !== 'garage' ? `Techwood Homes, ${b.habs}` : 'Techwood Homes';
+      const n = north.has(b.group);
+      out.push({
+        id: 'techwood-' + k, name, fullName: name, num: '', campus: false, built: T.y, gone: n ? T.gNorth : T.g, approx: false, yt: '1935–1936',
+        goneText: n ? 'after the survey of 1993 (HABS), for the Olympic Village' : 'in 1996, before the Olympics',
+        polys: [[ring]], minH: 0, h, levels: K.levels, storey: K.storey, look: K.look, roof: 'flat', from: 'techwood', techwood: true, period: true, habs: b.habs,
+        plant: b.stacks.map(([x, z]) => ({ x, z, w: 0.9, d: 0.6, a: TECHWOOD_GRID, top: h + 1.0, look: 'chimney' })),
+        src: 'Burge and Stevens, site plan of Techwood Homes, November 1934 (HABS GA-2257, Library of Congress)',
+        note: `${K.what}${b.addr ? ', at ' + b.addr : ''}, group ${b.group} of Techwood Homes, the first federally funded public housing in the United States: dedicated by President Franklin Roosevelt at Grant Field on 29 November 1935 and finished on 15 August 1936, for white families only until 1968. Drawn from the architects’ site plan of November 1934, recorded by the Historic American Buildings Survey (GA-2257) before demolition; the blocks as built may differ in detail. Centennial Place stands on the site.`,
+        cx, cz, area: Math.abs(ringArea(ring)), base: 0,
+      });
+    });
   }
+
+  // Clark Howell Homes (1941), west of Techwood across Lovejoy Street: long
+  // two-storey rows under gabled roofs, from the architects' site plan of 1939
+  // (tools/gen_clarkhowell.py)
+  CLARK_HOWELL_PLAN.forEach((q, k) => {
+    const ring = q.map(([x, z]) => [x, z]);
+    if (ringArea(ring) > 0) ring.reverse();
+    const [cx, cz] = centroid(ring);
+    out.push({
+      id: 'clarkhowell-' + k, name: 'Clark Howell Homes', fullName: 'Clark Howell Homes', num: '', campus: false, built: 1941, gone: 1996, approx: false, yt: '1940–1941',
+      goneText: 'for Centennial Place in the 1990s (the year is not recorded here)',
+      polys: [[ring]], minH: 0, h: 2 * 2.8 + 0.3, levels: 2, storey: 2.8, look: 'brick30s', roof: 'gable', rise: 2.3, from: 'clarkhowell', clarkhowell: true, period: true,
+      // light brick under clay-tile roofs (HABS photograph GA-2309-3)
+      wallC: hex('b08a70'), roofC: hex('93583f'),
+      src: 'Hentz, Adler and Shutze, site plan of Clark Howell Homes, May 1939 (HABS GA-2309, Library of Congress)',
+      note: 'A row of homes in Clark Howell Homes, public housing of 630 units beside Techwood Homes, in a less institutional style (architect A. Ten Eyck Brown): opened to the public about July 1940 (HABS photograph) and built in 1941 (Wikipedia); for white families only until 1968. Drawn from the architects’ site plan of May 1939, recorded by the Historic American Buildings Survey (GA-2309); the rows as built may differ in detail. Centennial Place stands on the site.',
+      cx, cz, area: Math.abs(ringArea(ring)), base: 0,
+    });
+  });
 
   // The neighbourhood west of Hemphill Avenue: homes, churches and schools between Tenth Street,
   // Hemphill, North Avenue and Marietta Street, cleared by Georgia Tech's urban renewal projects

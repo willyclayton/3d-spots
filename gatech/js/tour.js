@@ -4,6 +4,7 @@
 // only one), then the clock runs through them while the camera turns slowly,
 // so each building is seen going up, floor by floor.
 import * as THREE from 'three';
+import { REC } from './buildings.js';
 
 // the camera that frames a set of footprints (with the buildings' heights)
 export function frameRecords(app, recs, { az = null, elev = 0.62, minR = 28, pad = 14 } = {}) {
@@ -32,12 +33,96 @@ export function frameRecords(app, recs, { az = null, elev = 0.62, minR = 28, pad
 const builtIn = (app, from, to, test = (r) => r.campus) => app.records.filter((r) =>
   !r.partOf && !r.hidden && !r.schematic && !r.undated && r.built > from && r.built <= to && test(r));
 
+// A span's buildings as "places": the buildings of one year in one part of the campus (a year
+// that built in far-apart places, like the Olympic Village of 1996, makes several, up to four).
+const box = (c, r) => ({ x0: Math.min(c.x0, r.cx), x1: Math.max(c.x1, r.cx), z0: Math.min(c.z0, r.cz), z1: Math.max(c.z1, r.cz) });
+const diag = (b) => Math.hypot(b.x1 - b.x0, b.z1 - b.z0);
+function places(recs, maxD) {
+  const byYear = new Map();
+  for (const r of recs) { if (!byYear.has(r.built)) byYear.set(r.built, []); byYear.get(r.built).push(r); }
+  const out = [];
+  for (const [year, rs] of [...byYear].sort((p, q) => p[0] - q[0])) {
+    const cl = [];
+    for (const r of rs.sort((p, q) => q.area - p.area)) {
+      const c = cl.find((c) => diag(box(c, r)) <= maxD);
+      if (c) { Object.assign(c, box(c, r)); c.recs.push(r); } else cl.push({ recs: [r], x0: r.cx, x1: r.cx, z0: r.cz, z1: r.cz });
+    }
+    while (cl.length > 4) {      // the smallest joins the nearest
+      cl.sort((p, q) => p.recs.length - q.recs.length);
+      const c = cl.shift(), cx = (c.x0 + c.x1) / 2, cz = (c.z0 + c.z1) / 2;
+      const d = cl.reduce((b, o) => (Math.hypot((o.x0 + o.x1) / 2 - cx, (o.z0 + o.z1) / 2 - cz) < Math.hypot((b.x0 + b.x1) / 2 - cx, (b.z0 + b.z1) / 2 - cz) ? o : b));
+      for (const r of c.recs) { Object.assign(d, box(d, r)); d.recs.push(r); }
+    }
+    cl.sort((p, q) => q.recs.length - p.recs.length).forEach((c, k) => out.push({ ...c, year, k, n: cl.length }));
+  }
+  return out;
+}
+// The tour goes part by part: consecutive places that fit in one view (about 500 m across), as
+// few parts as that allows (up to seven; wider if not). Places of the same year go up one after
+// another within that year (shift: the fraction of the year), so that each is watched.
+export function chunks(recs) {
+  let parts = [];
+  for (let maxD = 500; maxD < 2400; maxD *= 1.25) {
+    parts = [];
+    let cur = null;
+    for (const u of places(recs, maxD)) {
+      u.shift = u.n > 1 ? (u.k * 0.8) / u.n : 0;
+      if (cur) {
+        const b = { x0: Math.min(cur.x0, u.x0), x1: Math.max(cur.x1, u.x1), z0: Math.min(cur.z0, u.z0), z1: Math.max(cur.z1, u.z1) };
+        if (diag(b) <= maxD) { Object.assign(cur, b); cur.recs.push(...u.recs); cur.units.push(u); cur.to = u.year + u.shift; continue; }
+      }
+      cur = { recs: [...u.recs], units: [u], x0: u.x0, x1: u.x1, z0: u.z0, z1: u.z1, to: u.year + u.shift };
+      parts.push(cur);
+    }
+    if (parts.length <= 7) break;
+  }
+  return parts;
+}
+
+// for the length of a stop: shift the buildings of staggered places within their year (in the
+// per-building texture the shader reads; the cards and the year shown are not touched), and
+// shorten the time a building takes to go up so the places do not overlap
+function stagger(app, parts) {
+  unstagger(app);
+  const { recData, recTex } = app.bmesh.userData;
+  const at = app._recAt || (app._recAt = new Map(app.records.map((r, i) => [r.id, i])));
+  const kids = app._recKids || (app._recKids = app.records.reduce((m, r) => { if (r.partOf) (m[r.partOf] = m[r.partOf] || []).push(r.id); return m; }, {}));
+  const saved = [];
+  let most = 1;
+  for (const P of parts) {
+    for (const u of P.units) {
+      if (!u.shift) continue;
+      most = Math.max(most, u.n);
+      for (const r of u.recs) {
+        for (const id of [r.id, ...(kids[r.id] || [])]) {
+          const i = at.get(id); if (i === undefined || recData[i * 16] < 0) continue;
+          saved.push([i, recData[i * 16]]); recData[i * 16] += u.shift;
+        }
+      }
+    }
+  }
+  if (!saved.length) return;
+  app._staggered = saved;
+  REC.uGrowT.value = Math.min(0.85, 0.8 / most);
+  recTex.needsUpdate = true;
+}
+export function unstagger(app) {
+  REC.uGrowT.value = 0.85;
+  if (!app._staggered) return;
+  const { recData, recTex } = app.bmesh.userData;
+  for (const [i, v] of app._staggered) recData[i * 16] = v;
+  app._staggered = null;
+  recTex.needsUpdate = true;
+}
+
 // a sentence naming what went up (the biggest first), from the data itself
 function named(recs, max = 5) {
   const seen = new Set(), out = [];
   for (const r of [...recs].sort((a, b) => b.area * (b.h || 1) - a.area * (a.h || 1))) {
-    if (!r.name || r.name === 'Building' || seen.has(r.name)) continue;
-    seen.add(r.name); out.push(`${r.name} (${r.yt || r.built})`);
+    // (a name a visitor can read: not a chapter's Greek letters alone)
+    if (!r.name || r.name === 'Building' || seen.has(r.name) || !/[A-Za-z]{3}/.test(r.name)) continue;
+    const y = String(r.yt || r.built);
+    seen.add(r.name); out.push(r.name.includes(y) ? r.name : `${r.name} (${y})`);
     if (out.length >= max) break;
   }
   return out.join(', ');
@@ -45,17 +130,60 @@ function named(recs, max = 5) {
 
 export function gtTour(app, { view }) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
-  // a span of years: frame what it added, then run the clock through it
-  const span = (from, to, { test, az, secs = 8, minR, area, orbit = 0.035 } = {}) => async () => {
+  // a span of years: frame what it added, then run the clock through it. Where the span built
+  // in more than one part of the campus, it goes part by part, in the order they went up: each
+  // part is framed before its years run, so nothing goes up out of sight
+  const span = (from, to, { test, az, secs = 8, minR, area, orbit = 0.035, lead = '' } = {}) => async () => {
     if (app.state.mode !== 'orbit') app.setMode('orbit');
     app.ui.hideInfo();
     app.tourOrbit = null;
+    unstagger(app);
     app.clock.pause(); app.clock.set(from);
-    const recs = area ? app.records.filter((r) => !r.partOf && !r.hidden && r.cx > area[0] && r.cx < area[1] && r.cz > area[2] && r.cz < area[3] && (r.built <= to)) : builtIn(app, from, to, test);
-    const f = frameRecords(app, recs.length ? recs : app.records.filter((r) => r.campus && !r.partOf && r.built <= to), { az, minR });
-    if (f) await app.flyTo(f.pos, f.target, 1800);
-    app.tourOrbit = { rate: orbit };
-    app.clock.animateTo(to, secs);
+    const T = app.tour, me = T.index, list = T.stops;
+    const gone = () => !T.active || T.index !== me || T.stops !== list;
+    const until = (f) => new Promise((res) => { const t = setInterval(() => { if (f() || gone()) { clearInterval(t); res(); } }, 80); });
+    const say = (t) => { const e = document.getElementById('tourText'); if (e && t) e.textContent = t; };
+    if (area) {
+      const recs = app.records.filter((r) => !r.partOf && !r.hidden && r.cx > area[0] && r.cx < area[1] && r.cz > area[2] && r.cz < area[3] && r.built <= to);
+      const f = frameRecords(app, recs, { az, minR });
+      if (f) await app.flyTo(f.pos, f.target, 1800);
+      if (gone()) return;
+      app.tourOrbit = { rate: orbit };
+      app.clock.animateTo(to, secs);
+      return;
+    }
+    unstagger(app);
+    const recs = builtIn(app, from, to, test);
+    const parts = recs.length ? chunks(recs) : [];
+    stagger(app, parts);
+    if (!parts.length) {
+      const f = frameRecords(app, app.records.filter((r) => r.campus && !r.partOf && r.built <= to), { az, minR });
+      if (f) await app.flyTo(f.pos, f.target, 1800);
+      if (!gone()) { app.tourOrbit = { rate: orbit }; app.clock.animateTo(to, secs); }
+      return;
+    }
+    for (let k = 0; k < parts.length; k++) {
+      const P = parts[k], last = k === parts.length - 1;
+      app.tourOrbit = null;
+      const f = frameRecords(app, P.recs, { az, minR });
+      if (f) await app.flyTo(f.pos, f.target, k ? 1500 : 1800);
+      if (gone()) return;
+      const n = named(P.recs, 4);
+      say((lead ? lead + ' ' : '') + (n ? (parts.length > 1 ? 'Here: ' : 'New: ') + n + '.' : ''));
+      app.tourOrbit = { rate: orbit };
+      // time for this part's share of the span: more buildings, a little longer
+      const t = Math.min(secs, Math.max(3, secs * Math.sqrt(P.recs.length / recs.length)));
+      app.clock.animateTo(last ? Math.max(to, P.to + 0.02) : P.to + 0.02, t);
+      if (app.tourFrames) {          // (for tests: is all of this part on screen?)
+        const v = new THREE.Vector3(); let on = 0; const off = [];
+        for (const r of P.recs) { v.set(r.cx, r.base + r.h / 2, r.cz).project(app.camera); if (v.z < 1 && Math.abs(v.x) < 0.98 && v.y > -0.5 && v.y < 0.92) on++; else off.push(r.name); }
+        app.tourFrames.push({ stop: list[me]?.title, part: k + 1, of: parts.length, n: P.recs.length, on, off: off.slice(0, 4) });
+      }
+      if (last) return;
+      await until(() => !app.clock.anim);
+      if (gone()) return;
+      await new Promise((r) => setTimeout(r, 900));
+    }
   };
   const g = app.terrain.field || { cx: 177, cz: 14 };
   const isTechwood = (r) => r.techwood;
@@ -73,27 +201,27 @@ export function gtTour(app, { view }) {
       text: 'October 1888: the Academic Building (Tech Tower) and the Shop, with twin towers.' },
     { title: 'The Shop burns, 1892', dur: 7, run: span(1891.5, 1892.5, { secs: 4, area: [-110, 40, -70, 40] }),
       text: 'Fire takes the Shop and its spire; it is rebuilt the same year.' },
-    { title: 'The Hill fills in, 1893–1912', dur: 13, run: span(1892.5, 1912, { secs: 10 }),
+    { title: 'The Hill fills in, 1893–1912', dur: 13, run: span(1892.5, 1912, { secs: 10, lead: 'Dormitories, the textile school and the Carnegie library round the Academic Building.' }),
       text: tx(1892.5, 1912, 'Dormitories, the textile school and the Carnegie library round the Academic Building.') },
     { title: 'Grant Field, 1913–1925', dur: 12, run: span(1912, 1925, { secs: 9, area: [g.cx - 110, g.cx + 110, g.cz - 130, g.cz + 130] }),
       text: 'Students build the first stands in 1913; the east stands follow in 1924 and the south stands in 1925, when it holds 30,000.' },
-    { title: 'Growing east, 1913–1939', dur: 13, run: span(1912, 1939, { secs: 10 }),
+    { title: 'Growing east, 1913–1939', dur: 13, run: span(1912, 1939, { secs: 10, lead: 'The campus spreads over the hill east and north.' }),
       text: tx(1912, 1939, 'The campus spreads over the hill east and north.') },
     { title: 'Techwood Homes, 1936', dur: 9, run: span(1935, 1936.5, { secs: 4, test: isTechwood }),
-      text: 'The first public housing in America opens beside the campus (dedicated by President Roosevelt at Grant Field in 1935). The blocks here are schematic.' },
-    { title: 'After the war, 1940–1955', dur: 13, run: span(1939, 1955, { secs: 10 }),
+      text: 'The first federally funded public housing in the United States opens beside the campus: dedicated by President Roosevelt at Grant Field in 1935, drawn here from its architects’ site plan.' },
+    { title: 'After the war, 1940–1955', dur: 13, run: span(1939, 1955, { secs: 10, lead: 'Veterans pour in; women are admitted in 1952.' }),
       text: tx(1939, 1955, 'Veterans pour in; women are admitted in 1952.') },
-    { title: 'The modern campus, 1956–1972', dur: 14, run: span(1955, 1972, { secs: 11 }),
+    { title: 'The modern campus, 1956–1972', dur: 14, run: span(1955, 1972, { secs: 11, lead: 'The Coliseum’s dome, the Student Center, and West Campus beyond.' }),
       text: tx(1955, 1972, 'The Coliseum’s dome, the Student Center, and West Campus beyond.') },
     { title: 'Research and the 1970s–80s, 1973–1990', dur: 13, run: span(1972, 1990, { secs: 10 }),
       text: tx(1972, 1990, '') || 'Research buildings and the residence halls of the 1970s and 80s.' },
-    { title: 'The Olympic Village, 1991–1996', dur: 13, run: span(1990, 1996.9, { secs: 9 }),
+    { title: 'The Olympic Village, 1991–1996', dur: 13, run: span(1990, 1996.9, { secs: 9, lead: 'The athletes’ village of the 1996 Games.' }),
       text: tx(1990, 1996.9, 'The athletes’ village of the 1996 Games.') },
-    { title: 'Tech Green and Tech Square, 1997–2005', dur: 13, run: span(1996.9, 2005, { secs: 9 }),
+    { title: 'Tech Green and Tech Square, 1997–2005', dur: 13, run: span(1996.9, 2005, { secs: 9, lead: 'Hightower comes down for Tech Green; Technology Square opens across the Connector.' }),
       text: tx(1996.9, 2005, 'Hightower comes down for Tech Green; Technology Square opens across the Connector.') },
     { title: 'The 2000s to today, 2006–2026', dur: 13, run: span(2005, 2026, { secs: 10 }),
       text: tx(2005, 2026, '') || 'The newest buildings.' },
-    { title: 'Today', dur: 8, run: async () => { app.tourOrbit = null; app.clock.animateTo(2026, 3); await view('default')(); },
+    { title: 'Today', dur: 8, run: async () => { app.tourOrbit = null; unstagger(app); app.clock.animateTo(2026, 3); await view('default')(); },
       text: 'The campus today: about 400 acres in the middle of Atlanta. Drag Buzz onto it to stand there.' },
     { title: 'Your turn', dur: 0, run: async () => { app.tourOrbit = null; app.clock.pause(); },
       text: 'Drag the year, type one, press play, click any building, or drag Buzz onto the campus.' },

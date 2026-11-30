@@ -96,16 +96,7 @@ export class Terrain {
     if (field) {
       const ring = field.p[0].map(([x, z]) => [x / S, z / S]);
       const O = obb(ring);
-      g1.strokeStyle = '#0000ff'; g1.lineWidth = Math.max(1, 0.25 * k);
-      const ax = O.ex, az = O.ez, bx = -O.ez, bz = O.ex;
-      const at = (u, v) => [(O.cx + ax * u + bx * v - LAND.x0) * k, (O.cz + az * u + bz * v - LAND.z0) * k];
-      const half = 24.4;
-      for (let yd = -50; yd <= 50; yd += 5) {
-        const u = yd * 0.9144;
-        g1.beginPath(); g1.moveTo(...at(u, -half)); g1.lineTo(...at(u, half)); g1.stroke();
-      }
-      for (const v of [-half, half]) { g1.beginPath(); g1.moveTo(...at(-54.86, v)); g1.lineTo(...at(54.86, v)); g1.stroke(); }
-      for (const u of [-54.86, -45.72, 45.72, 54.86]) { g1.beginPath(); g1.moveTo(...at(u, -half)); g1.lineTo(...at(u, half)); g1.stroke(); }
+      // (its lines are painted on the field itself, landmarks.js: this map is metres to the pixel)
       this.field = O;
     }
     // the streets themselves are geometry (roads.js); the map keeps a soft
@@ -164,7 +155,7 @@ export class Terrain {
         .replace('#include <map_fragment>', ALBEDO)
         .replace('#include <normal_fragment_maps>', NORMAL);
     };
-    m.customProgramCacheKey = () => 'gt-ground-2';
+    m.customProgramCacheKey = () => 'gt-ground-3';
     return m;
   }
 }

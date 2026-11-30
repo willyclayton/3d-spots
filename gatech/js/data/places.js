@@ -3,6 +3,8 @@
 // choosing it when its building is not standing sets the clock to a year
 // it was.
 import { TECHWOOD } from './history.js';
+import { HABS } from './habs.js';
+const ph = ([src, page, credit, licence, year, cap]) => ({ src, page, credit, licence, year, cap });
 
 export const GROUPS = [
   { id: 'hill', name: 'The Hill, 1888–1919' },
@@ -80,7 +82,7 @@ const STORIES = {
 };
 
 const groupFor = (r) => {
-  if (r.lost || r.techwood || r.schematic) return 'lost';
+  if (r.lost || r.techwood || r.clarkhowell || r.schematic) return 'lost';
   if (!r.campus) return 'around';
   const y = r.built;
   return y < 1920 ? 'hill' : y < 1946 ? 'growth' : y < 1980 ? 'postwar' : y < 2000 ? 'olympic' : 'now';
@@ -122,10 +124,10 @@ export function placeFor(r, terrain) {
   const desc = r.undated ? (r.note ? (r.note + ' ' + undated).trim() : undated)
     : r.note || (r.campus ? `A Georgia Tech building of ${yearText(r)}.` : `Built in ${yearText(r)}.`);
   return {
-    id: r.id, name: r.name || 'Building', group: groupFor(r), kind: r.lost || r.techwood ? 'tomb' : 'feature', prio: 3,
+    id: r.id, name: r.name || 'Building', group: groupFor(r), kind: r.lost || r.techwood || r.clarkhowell ? 'tomb' : 'feature', prio: 3,
     world: [r.cx, y, r.cz], view: { dist: Math.max(70, Math.sqrt(r.area) * 3 + r.h * 2.2), yaw: 160, pitch: 24 },
     desc, facts, year: r.built, gone: r.gone, rec: r.id,
-    photos: (r.photos || []).map(([src, page, credit, licence, year, cap]) => ({ src, page, credit, licence, year, cap })),
+    photos: (r.photos || []).map(ph),
   };
 }
 
@@ -133,7 +135,7 @@ export function makePlaces(records, terrain, extras) {
   const out = [], used = new Set();
   const byKey = (r) => STORIES['n:' + r.num] || STORIES[r.id] || STORIES[r.fullName] || null;
   for (const r of records) {
-    if (r.partOf || !r.name || r.techwood) continue;
+    if (r.partOf || !r.name || r.techwood || r.clarkhowell) continue;
     if (!r.campus && !byKey(r)) continue;
     const key = r.name + '|' + r.built + '|' + r.num;
     if (used.has(key)) continue;
@@ -152,11 +154,21 @@ export function makePlaces(records, terrain, extras) {
   // places that are not one footprint
   const story = (id) => STORIES[id];
   const { field, campanile, techgreen } = extras;
-  if (field) out.push({ id: 'stadium', name: story('stadium').name, group: 'hill', kind: 'pyramid', prio: 1, world: [field.cx, terrain.heightAt(field.cx, field.cz) + 20, field.cz], view: story('stadium').view, desc: story('stadium').desc, facts: [['Built', '1913'], ...story('stadium').facts], year: 1913 });
+  if (field) out.push({ id: 'stadium', name: story('stadium').name, group: 'hill', kind: 'pyramid', prio: 1, world: [field.cx, terrain.heightAt(field.cx, field.cz) + 20, field.cz], view: story('stadium').view, desc: story('stadium').desc, facts: [['Built', '1913'], ...story('stadium').facts], year: 1913, photos: [ph(HABS.aerial1940)] });
   const tw = records.find((r) => r.techwood);
   if (tw) {
     const cx = (TECHWOOD.x0 + TECHWOOD.x1) / 2, cz = (TECHWOOD.z0 + TECHWOOD.z1) / 2;
-    out.push({ id: 'techwood', name: 'Techwood Homes', group: 'lost', kind: 'tomb', prio: 1, world: [cx, terrain.heightAt(cx, cz) + 14, cz], view: story('techwood').view, desc: tw.note, facts: [['Built', '1935–1936'], ['Demolished', '1995–1996'], ['Replaced by', 'Centennial Place']], year: 1936, gone: 1995 });
+    out.push({ id: 'techwood', name: 'Techwood Homes', group: 'lost', kind: 'tomb', prio: 1, world: [cx, terrain.heightAt(cx, cz) + 14, cz], view: story('techwood').view,
+      desc: 'The first federally funded public housing in the United States: 604 homes for white families only (until 1968), built on land cleared of an integrated neighbourhood, Tanyard Bottom or Techwood Flats, between Georgia Tech and downtown. President Franklin Roosevelt dedicated it at Grant Field on 29 November 1935; it was finished on 15 August 1936, with a dormitory for 300 Georgia Tech students. Demolished for the 1996 Olympics; Centennial Place and the North Avenue Apartments stand on the site. The buildings are drawn from the architects’ site plan of 1934 (Burge and Stevens), recorded by the Historic American Buildings Survey.',
+      facts: [['Built', '1935–1936'], ['Homes', '604'], ['Architects', 'Burge and Stevens'], ['Demolished', 'for the 1996 Olympics'], ['Now', 'Centennial Place']], year: 1936, gone: 1996,
+      photos: [HABS.tw.store, HABS.tw.b19, HABS.tw.b16, HABS.tw.play, HABS.tw.pool, HABS.aerial1940, HABS.tw.aerial1981, HABS.tw.street1993, HABS.tw.plan].map(ph) });
+  }
+  if (records.some((r) => r.clarkhowell)) {
+    const cx = 15, cz = 470;
+    out.push({ id: 'clarkhowell', name: 'Clark Howell Homes', group: 'lost', kind: 'tomb', prio: 2, world: [cx, terrain.heightAt(cx, cz) + 12, cz], view: { dist: 380, yaw: 200, pitch: 30 },
+      desc: 'Public housing of 630 units, opened about July 1940 and built in 1941 beside Techwood Homes in a less institutional style, between North Avenue, Lovejoy, Mills and Luckie Streets; for white families only until 1968, with an all-Black counterpart at University Homes. It and Techwood were cleared for Centennial Place in the 1990s. The rows are drawn from the architects’ site plan of May 1939 (Hentz, Adler and Shutze), recorded by the Historic American Buildings Survey.',
+      facts: [['Built', '1940–1941'], ['Homes', '630'], ['Now', 'Centennial Place']], year: 1941, gone: 1996,
+      photos: [HABS.ch.street, HABS.ch.opening, HABS.ch.building, HABS.aerial1940, HABS.ch.plan].map(ph) });
   }
   if (records.some((r) => r.schematic)) {
     const cx = -900, cz = -430;
