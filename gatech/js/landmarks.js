@@ -7,7 +7,7 @@
 //   - the Holland plant's chimney.
 import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
-import { STADIUM } from './data/history.js';
+import { STADIUM, BALLPARKS } from './data/history.js';
 import { obb } from './buildings.js';
 
 const centroidOf = (r) => r.reduce((a, p) => [a[0] + p[0] / r.length, a[1] + p[1] / r.length], [0, 0]);
@@ -217,6 +217,85 @@ export function buildLandmarks({ terrain, osm, records, ground, lidar = null }) 
       bank.position.set(0, 42, 0); bank.lookAt(new THREE.Vector3(-u, 0, -v));
       t.add(pole, bank); t.position.set(v * 1.25, 0, u * 1.0);
       frame.add(t); add(t, 1965, 2003);    // not on the 2018 lidar survey
+    }
+  }
+
+  // ------------------------------------------------ the ballparks' diamonds and stands
+  const seatsBP = seatsMaterial();
+  for (const P of BALLPARKS) {
+    const bis = new THREE.Vector2(...P.cf).normalize();
+    const H = new THREE.Vector2(...P.home).addScaledVector(bis, P.plate);       // home plate
+    const gy = terrain.heightAt(H.x, H.y);
+    // the paint, on a canvas in the diamond's frame: u along the line to centre field, w across
+    const U0 = -16, U1 = P.fences[1] + 6, W = P.fences[0] * 0.76 + 6;            // metres
+    const px = 2048 / (U1 - U0), cw = 2048, ch = Math.round(2 * W * px);
+    const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+    const c = cv.getContext('2d');
+    const X = (u) => (u - U0) * px, Y = (w) => ch / 2 - w * px;
+    const pt = (r, deg) => [r * Math.cos(deg * Math.PI / 180), r * Math.sin(deg * Math.PI / 180)];
+    const fence = (deg) => {                       // the outfield wall: left line, centre, right line
+      const t = deg / 45, [l, m, r] = P.fences;
+      return t >= 0 ? m + (l - m) * t * t : m + (r - m) * t * t;
+    };
+    const dirt = '#a8744a', grass = 'rgba(70,128,52,0.0)', chalk = 'rgba(250,250,245,0.95)';
+    // the warning track, inside the wall
+    c.beginPath();
+    for (let d = -45; d <= 45; d += 1) { const [u, w] = pt(fence(d), d); d === -45 ? c.moveTo(X(u), Y(w)) : c.lineTo(X(u), Y(w)); }
+    for (let d = 45; d >= -45; d -= 1) { const [u, w] = pt(fence(d) - 4.5, d); c.lineTo(X(u), Y(w)); }
+    c.closePath(); c.fillStyle = dirt; c.fill();
+    // the infield skin: an arc round the pitcher's plate, between the lines, and the home circle
+    const M = P.mound;
+    c.beginPath(); c.moveTo(X(0), Y(0));
+    for (let d = -45; d <= 45; d += 1) {
+      // the point on the arc (radius skin round the mound) in this direction from home
+      const a = d * Math.PI / 180, cs = Math.cos(a);
+      const r = M * cs + Math.sqrt(Math.max(0, P.skin * P.skin - M * M * (1 - cs * cs)));
+      const [u, w] = pt(r, d); c.lineTo(X(u), Y(w));
+    }
+    c.closePath(); c.fillStyle = dirt; c.fill();
+    c.beginPath(); c.arc(X(0), Y(0), 4.0 * px, 0, Math.PI * 2); c.fill();
+    // the infield grass, a square inside the base paths, and the mound
+    const b = P.bases, h = b / Math.SQRT2, inset = b * 0.1;
+    c.globalCompositeOperation = 'destination-out';
+    c.beginPath(); c.moveTo(X(inset * 1.2), Y(0)); c.lineTo(X(h), Y(h - inset)); c.lineTo(X(2 * h - inset * 1.2), Y(0)); c.lineTo(X(h), Y(-(h - inset))); c.closePath(); c.fill();
+    c.globalCompositeOperation = 'source-over';
+    c.fillStyle = dirt; c.beginPath(); c.arc(X(M), Y(0), 2.7 * px, 0, Math.PI * 2); c.fill();
+    for (const [u, w] of [[h, -h], [2 * h, 0], [h, h]]) { c.beginPath(); c.arc(X(u), Y(w), 2.2 * px, 0, Math.PI * 2); c.fill(); }
+    // chalk: the foul lines to the wall, the batters' boxes, the bases, the plate, the rubber
+    c.strokeStyle = chalk; c.fillStyle = chalk; c.lineWidth = Math.max(2, 0.1 * px);
+    for (const d of [-45, 45]) { const [u, w] = pt(fence(d), d); c.beginPath(); c.moveTo(X(0), Y(0)); c.lineTo(X(u), Y(w)); c.stroke(); }
+    for (const sgn of [-1, 1]) c.strokeRect(X(-0.9), Y(sgn * 0.45 + (sgn > 0 ? 1.2 : 0)), 1.8 * px, 1.2 * px);
+    const bs = 0.38 * px;
+    for (const [u, w] of [[h, -h], [2 * h, 0], [h, h]]) c.fillRect(X(u) - bs / 2, Y(w) - bs / 2, bs, bs);
+    c.fillRect(X(0) - bs / 2, Y(0) - bs / 2, bs, bs);
+    c.fillRect(X(M) - 0.3 * px, Y(0) - 0.08 * px, 0.6 * px, 0.16 * px);
+    void grass;
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const L = U1 - U0, Wd = 2 * W;
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(L, Wd).rotateX(-Math.PI / 2),
+      new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.95, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+    // the plane's local x is u (toward centre field), its local -z is w (across, to the left)
+    const mid = H.clone().addScaledVector(bis, (U0 + U1) / 2);
+    plane.position.set(mid.x, gy + 0.32, mid.y);
+    plane.rotation.y = Math.atan2(-bis.y, bis.x);
+    plane.renderOrder = 2; plane.receiveShadow = true;
+    group.add(plane);
+    add(plane, P.from, 99999, 0.3); plane.castShadow = false;
+    // the stands along the walls, facing the field
+    const fc = H.clone().addScaledVector(bis, P.fences[1] * 0.4);
+    for (const S of P.stands) {
+      const a = new THREE.Vector2(...S.a), e = new THREE.Vector2(...S.b);
+      const along = e.clone().sub(a), len = along.length(); along.normalize();
+      const m2 = a.clone().add(e).multiplyScalar(0.5);
+      let n = new THREE.Vector2(-along.y, along.x);
+      if (n.dot(m2.clone().sub(fc)) < 0) n.negate();                        // outward, away from the field
+      const st = stand(len, S.rows, { out0: S.off, riser: S.riser ?? 0.45, tread: S.tread ?? 0.85, mitre: 0.6 });
+      const mesh = new THREE.Mesh(st.geo, seatsBP);
+      const g = new THREE.Group();
+      g.position.set(m2.x, terrain.heightAt(m2.x, m2.y) - 0.3, m2.y);
+      g.rotation.y = Math.atan2(n.x, n.y);
+      g.add(mesh); group.add(g);
+      add(g, S.y, S.g ?? 99999);
     }
   }
 

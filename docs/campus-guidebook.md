@@ -1031,6 +1031,42 @@ Georgia Tech: 34 Techwood buildings (residuals 0.4–3.1 m) and 61 Clark Howell 
 Before, Techwood was a schematic block of slabs, and in the wrong place: on Clark Howell's ground,
 west of Lovejoy Street.
 
+### 4.13 Building inventory: every campus building accounted for (`gen_inventory.py`)
+
+A visitor will notice a building that is missing, misnamed or not there, so check the model
+against the university's own list and against the lidar, and keep the check as a tool:
+
+    node tools/dump_catalog.mjs gatech --full > /tmp/cat.json     # the catalogue as the site builds it,
+    python3 tools/gen_inventory.py /tmp/cat.json                  # without the inventory applied
+
+- **The university's list and map.** Georgia Tech Facilities publishes a campus map (a PDF from
+  ArcGIS) whose second page lists every building number and name, and whose first page draws every
+  Georgia Tech building filled in a zone colour (grey ones are not Georgia Tech's). The list
+  parses with `pdftotext -bbox` by its columns (by position: addresses such as "505 Tenth St" are
+  names, not numbers). The map's numbers are drawn as shapes, not text, but the coloured fills
+  segment cleanly (HSV ranges, 300 dpi), and a similarity transform fitted on three unmistakable
+  buildings and refined by matching every shape to the nearest footprint put the map on the model
+  with a median miss of 2.2 m over 138 buildings.
+- **The lidar as ground truth.** Building returns minus the ground (the 2018 grid) mark every roof.
+  It settles disputes the aerial photograph cannot: around the baseball field the 2022
+  orthophoto is shifted by up to 80 m, while the footprints sit 94-99% on lidar roofs.
+- **What it found at Georgia Tech** (`tools/data/inventory_report.md`): 211 numbers on the list,
+  all in the model by number or name but for a few houses and ministries; of 180 Georgia Tech
+  buildings on the map, 169 plainly in the model, Bobby Dodd's stands drawn as stands, three
+  buildings under unnamed outlines (the Tenth Street Chiller Plant, 600 Means Street, an annex of
+  the baseball stadium: named now), and building 189, which the photographs show is an electrical
+  substation. 51 outlines traced by Microsoft's model (via Overture) had no building under them
+  in the lidar (real buildings: 60-100% roof under them; these 0-10%, or scattered low plant and
+  canopies): removed. One of them, beside the D. M. Smith Building, was what a visitor tapped and
+  got a card for "Building". 264 undated buildings first mapped after 2018 stand in the lidar:
+  they now appear from 2018 ("standing in the 2018 lidar survey"), among them NCR's headquarters.
+- **Ballparks and fields**: a stadium tagged as one building is drawn as an office block with
+  windows. Russ Chandler Stadium is now stands along the field's walls (as the lidar measured them
+  from 2002; schematic before) and a diamond painted on the field (`BALLPARKS` in `history.js`):
+  home plate at the field's cut corner, centre field at its farthest point (122 m, its 400 ft),
+  foul lines at 45 degrees, the skin arc round the mound, bases, the warning track. The softball
+  field the same at softball sizes.
+
 ## 5. Rendering realism
 
 ### 5.1 What made the biggest difference, in order
@@ -1743,6 +1779,11 @@ Geometry and data
   with a dome part, and moved 2.7 km downtown when another dome came first. Match by distance.
 - Fine paint (yard lines) does not belong in a map-wide texture: draw it on its own plane.
 - A heightfield of a stadium is a blob (5.11).
+- Machine-traced footprints (Overture's Microsoft outlines) include shadows, yards and plant:
+  check each against the lidar before drawing it. And an aerial photograph can be shifted by tens
+  of metres locally: never judge a footprint's position by the orthophoto alone.
+- A dump made with the inventory applied, fed back to the inventory, undoes it (the dropped are
+  gone, the re-dated no longer late): the inventory reads the raw catalogue.
 - A tour started from street view, a ride or a walked route stayed at eye level on the old route:
   every stop must first return to the map (`app.tourPrepare`, called by the tour engine before
   each stop), whatever stop it is and whatever the visitor did since.
@@ -1860,3 +1901,5 @@ Append newest last, one line per change, with the date.
   seats; phone notes below the views row.
 - **2026-11-30 (photos)**: 4.9b historical photographs (sources, rules, review, Wikimedia limits,
   copies on the site).
+- **2026-11-30 (inventory)**: 4.13 building inventory against Georgia Tech's 2025 list and map and
+  the 2018 lidar; ballparks; pitfalls (machine-traced outlines, shifted orthophotos, raw dumps).

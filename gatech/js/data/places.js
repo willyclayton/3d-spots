@@ -92,6 +92,7 @@ export function yearText(r) {
   if (r.nbhd === 'homepark') return 'not recorded (Home Park was built up from 1901; shown from 1925)';
   if (r.undated && r.mapBy) return r.mapAfter ? `not recorded; between ${r.mapAfter} and ${r.mapBy} (USGS maps)` : `not recorded; standing by ${r.mapBy} (USGS map)`;
   if (r.undated && r.seenHow === 'aerial') return `not recorded; standing by ${r.seenBy} (aerial photograph)`;
+  if (r.undated && r.seenHow === 'lidar') return 'not recorded; standing by 2018 (lidar survey)';
   if (r.undated) return r.seenBy ? `not recorded; standing by ${r.seenBy}` : 'not confirmed';
   return r.yt || String(r.built);
 }
@@ -114,6 +115,8 @@ export function placeFor(r, terrain) {
     ? `The year this building went up is not recorded. It is on the USGS topographic map of ${r.mapBy}${r.mapAfter ? ` but not on that of ${r.mapAfter}, so it went up between those years` : ' (it stood by then, and may be older)'}; it appears from ${r.mapBy}.`
     : r.seenHow === 'aerial'
     ? `The year this building went up is not recorded. It is on Fulton County’s aerial photograph of ${r.seenBy}${r.seenBy <= 2000 ? ', the earliest the county has' : ', the first on which it can be made out'} (it stood by then, and may be much older); it appears from ${r.seenBy}. (Where a site was rebuilt, the photographs cannot always tell the building from an earlier one in the same place.)`
+    : r.seenHow === 'lidar'
+    ? 'The year this building went up is not recorded. It is in the USGS lidar survey of 2018 (it stood by then, and may be much older); it appears from 2018.'
     : r.seenHow === 'record'
     ? `The year this building went up is not recorded; it appears from ${r.seenBy}, when it is known to have stood.`
     : r.seenHow === 'gt'
@@ -155,6 +158,14 @@ export function makePlaces(records, terrain, extras) {
   const story = (id) => STORIES[id];
   const { field, campanile, techgreen } = extras;
   if (field) out.push({ id: 'stadium', name: story('stadium').name, group: 'hill', kind: 'pyramid', prio: 1, world: [field.cx, terrain.heightAt(field.cx, field.cz) + 20, field.cz], view: story('stadium').view, desc: story('stadium').desc, facts: [['Built', '1913'], ...story('stadium').facts], year: 1913, photos: [ph(HABS.aerial1940)] });
+  // Russ Chandler Stadium: drawn as stands (landmarks.js), so its place carries the story
+  {
+    const rc = records.find((r) => r.id === 'r3156682');
+    if (rc) out.push({ id: 'russchandler', name: 'Russ Chandler Stadium', group: groupFor({ ...rc, built: 1930 }), kind: 'pyramid', prio: 2,
+      world: [20, terrain.heightAt(20, -565) + 14, -565], view: { dist: 230, yaw: 210, pitch: 32 },
+      desc: 'Georgia Tech’s baseball field since 1930, when it was built as Rose Bowl Field with the football team’s 1929 Rose Bowl money, behind a stone wall on Fifth and Fowler. Its grandstand came down in 1971 for the extension of Fifth Street (bleachers only until 1985); A. Russell Chandler III paid for an aluminium grandstand in 1985 (“the Rusty C”); rebuilt in brick in 2002; Champions Hall and new seating in 2020, when it was renamed Mac Nease Baseball Park at Russ Chandler Stadium. The stands from 2002 are as the 2018 lidar survey measured them; those before are drawn schematically.',
+      facts: [['Field', '1930 (Rose Bowl Field)'], ['Grandstands', '1930–1971, 1985, 2002'], ['Renovated', '2020'], ['Source', 'Russ Chandler Stadium, Wikipedia']], year: 1930 });
+  }
   const tw = records.find((r) => r.techwood);
   if (tw) {
     const cx = (TECHWOOD.x0 + TECHWOOD.x1) / 2, cz = (TECHWOOD.z0 + TECHWOOD.z1) / 2;

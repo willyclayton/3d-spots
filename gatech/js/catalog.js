@@ -21,7 +21,8 @@ const BY_ID = {
   w39449840: { y: 1992, h: 239, lv: 55, roof: 'flat', look: 'granite', crown: 'pencil', nm: 'Bank of America Plaza',
     note: 'Called the pencil building: 312 m to the tip of its spire, the tallest building in Georgia. Completed in 1992 as NationsBank Plaza in only 14 months, to designs by Kevin Roche John Dinkeloo and Associates: a dark tower set at 45 degrees to the street grid, its occupied floors ending in a flat roof under an open lattice pyramid of steel and a 27 m obelisk covered in gold leaf, lit orange at night.',
     src: 'Bank of America Plaza (Atlanta), Wikipedia' },
-  r3156682: { h: 11, look: 'concrete', nm: 'Russ Chandler Stadium', note: 'The baseball stadium.' },
+  // drawn as stands by landmarks.js (BALLPARKS): the outline is the grandstand of 2002
+  r3156682: { y: 2002, h: 11, look: 'concrete', nm: 'Russ Chandler Stadium', hide: true, note: 'Georgia Tech’s baseball stadium, on Rose Bowl Field (1930). Rebuilt in brick in 2002 (the aluminium grandstand of 1985 before it); renovated with Champions Hall in 2020 and renamed Mac Nease Baseball Park at Russ Chandler Stadium.', src: 'Russ Chandler Stadium, Wikipedia' },
   r4578450: { y: 1939, lv: 2, look: 'brick', nm: 'Hinman Research Building', note: 'Built in 1939, paid for in part by the Works Progress Administration; designed by Paul M. Heffernan; enlarged in 1951.', src: 'Living New Deal; GT Campus Historic Preservation Plan, 2009' },
   r4578449: { y: 1955, lv: 2, look: 'buff', nm: 'Rich Computer Center', note: 'The Rich Electronic Computer Center, dedicated in 1955 as a wing of the Hinman building; the first of its kind in the South.', src: 'Georgia Tech Archives; GTRI history' },
 };
@@ -101,7 +102,11 @@ export function buildCatalog(osm, terrain, topo = null, more = {}) {
   const out = [];
 
   // parts belong to the building whose outline holds their centre
-  const blds = osm.buildings.map((b) => ({ ...b, polys: conv(b.polys) }));
+  // the inventory (tools/gen_inventory.py): outlines with no building under them dropped,
+  // official names, and buildings the 2018 lidar shows standing
+  const INV = more.inventory || {};
+  const DROP = new Set(INV.drop || []), LIDAR18 = new Set(INV.lidar2018 || []), OFFICIAL = INV.names || {};
+  const blds = osm.buildings.filter((b) => !DROP.has(b.id)).map((b) => ({ ...b, polys: conv(b.polys) }));
   for (const b of blds) {
     const o = b.polys[0][0];
     b.area = b.polys.reduce((s, p) => s + Math.abs(ringArea(p[0])), 0);
@@ -175,6 +180,7 @@ export function buildCatalog(osm, terrain, topo = null, more = {}) {
     const ms = undated ? mapSeen[b.id] : null;      // [first edition showing it, last edition clearly without it]
     const mapBy = ms && (!seenBy || ms[0] < seenBy) ? ms[0] : null;
     if (mapBy) { seenBy = mapBy; seenHow = 'usgs'; }
+    if (undated && LIDAR18.has(b.id) && (!seenBy || seenBy > 2018)) { seenBy = 2018; seenHow = 'lidar'; }
     const built = undated ? (seenBy || TODAY) : year;
     const approx = false;
     const look = H?.look || guessLook(b, undated ? (mapBy ? mapBy - 10 : campus ? 1990 : 2000) : built, campus);
@@ -182,7 +188,7 @@ export function buildCatalog(osm, terrain, topo = null, more = {}) {
     const look2 = campus && look === 'brick' && !undated && built >= 1985 ? 'brickglass' : look;
     // b.hl: the top of the roof measured by USGS lidar, where OSM gives no height or levels
     const lv = H?.lv ?? b.levels ?? (b.h ? Math.max(1, Math.round(b.h / 3.5)) : b.hl ? Math.max(1, Math.round((b.hl - (look === 'house' ? 2.5 : 0.8)) / (STOREY[look] || 3.6))) : campus ? 3 : look === 'house' ? 2 : 2);
-    const storey = STOREY[look] || 3.6;
+    const storey = H?.storey ?? (STOREY[look] || 3.6);
     const roofTag = b.roof;
     let roof = H?.roof || (roofTag && /gabled|hipped|pyramidal|half-hipped|gambrel|mansard/.test(roofTag) ? (roofTag === 'gabled' ? 'gable' : 'hip') : null);
     if (!roof && look === 'house') roof = (b.cx * 7 + b.cz * 13) % 2 > 1 ? 'gable' : 'hip';
@@ -193,12 +199,12 @@ export function buildCatalog(osm, terrain, topo = null, more = {}) {
     let nbhd = '';
     if (!campus && undated && look === 'house' && inRect(HOME_PARK, b.cx, b.cz)) { nbhd = 'homepark'; }
     out.push({
-      id: b.id, name: H?.nm || b.short || b.name || SV?.[1] || '', fullName: b.name || SV?.[1] || '', address: SV?.[2] || '', num: b.num || '', campus,
+      id: b.id, name: H?.nm || b.short || b.name || SV?.[1] || OFFICIAL[b.id] || '', fullName: b.name || SV?.[1] || OFFICIAL[b.id] || '', address: SV?.[2] || '', num: b.num || '', campus,
       built: nbhd ? 1925 : built, gone: H?.g ?? FOREVER, approx, undated, seenBy: nbhd ? 1925 : seenBy, nbhd, yt: H?.yt || '',
       mapBy: nbhd ? null : mapBy, mapAfter: mapBy && !nbhd ? ms[1] : 0, seenHow: nbhd ? '' : seenHow,
       airAfter: seenHow === 'aerial' ? AY[1] : 0,
       src: (mapBy && !H?.y ? 'USGS topographic maps' : H?.src) || (H?.y && WIKI[b.id]?.[0] === H.y ? `Wikipedia: ${WIKI[b.id][1]}` : '')
-        || (H?.y && campus ? 'Georgia Tech’s histories (the National Register nomination of 1978, the preservation plans, the Archives, Georgia Tech News)' : '') || (WK ? `Wikipedia: ${WK[1]}` : SV ? 'City of Atlanta survey of historic buildings (2005–2006)' : b.year && !H?.y ? 'OpenStreetMap (start date)' : nbhd ? '' : seenHow === 'aerial' ? 'Fulton County aerial photographs' : seenHow === 'gt' ? 'Georgia Tech’s building data (in OpenStreetMap, 2009)' : seenBy ? 'first mapped in OpenStreetMap' : ''), polys, minH: b.minH ?? (b.minLevel ? b.minLevel * storey : 0), h,
+        || (H?.y && campus ? 'Georgia Tech’s histories (the National Register nomination of 1978, the preservation plans, the Archives, Georgia Tech News)' : '') || (WK ? `Wikipedia: ${WK[1]}` : SV ? 'City of Atlanta survey of historic buildings (2005–2006)' : b.year && !H?.y ? 'OpenStreetMap (start date)' : nbhd ? '' : seenHow === 'aerial' ? 'Fulton County aerial photographs' : seenHow === 'lidar' ? 'USGS lidar survey (2018)' : seenHow === 'gt' ? 'Georgia Tech’s building data (in OpenStreetMap, 2009)' : seenBy ? 'first mapped in OpenStreetMap' : ''), polys, minH: b.minH ?? (b.minLevel ? b.minLevel * storey : 0), h,
       levels: lv, storey, look: look2, roof: roof || 'flat', note: H?.note || '', arch: H?.arch || '', from: 'osm', type: b.type, crown: H?.crown || '',
       cx: b.cx, cz: b.cz, area: b.area, base: 0, ...extra,
       // measured by lidar, unless the history table gives this building's height or shape itself
@@ -235,7 +241,7 @@ export function buildCatalog(osm, terrain, topo = null, more = {}) {
       // parts that leave the outline mostly bare: draw the outline too
       const cover = b.partsOf.filter((p) => p.part !== 'dome').reduce((s, p) => s + p.area, 0);
       if (cover < b.area * 0.6) rec.hidden = false;
-    } else push(b, H, b.polys);
+    } else push(b, H, b.polys, H?.hide ? { hidden: true } : {});
   }
   for (const p of loose) {
     if (p.part === 'roof' || p.part === 'stairs') continue;
@@ -244,6 +250,7 @@ export function buildCatalog(osm, terrain, topo = null, more = {}) {
   // buildings OpenStreetMap lacks: outlines Microsoft's model traced from aerial imagery (via
   // Overture Maps) that stand plainly on Fulton County's photographs
   for (const e of traced) {
+    if (DROP.has(e.id)) continue;            // (the inventory: no building under it in the 2018 lidar)
     const ring = e.ring.map(([x, z]) => [x, z]);
     const [cx, cz] = centroid(ring);
     push({ id: e.id, type: 'yes', h: e.h && e.h > 2.5 ? e.h : undefined, cx, cz, area: Math.abs(ringArea(ring)) },

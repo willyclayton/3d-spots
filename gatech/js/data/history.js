@@ -109,7 +109,8 @@ export const BY_NUM = {
   '73': { y: 2012, h: 14, look: 'modern', nm: 'McCamish Pavilion', note: 'Alexander Memorial Coliseum (1956) rebuilt round its 32-rib steel dome and reopened in 2012.' },
   '73A': { lv: 3, look: 'brick' },
   '73B': { lv: 2, look: 'brick', nm: 'Zelnak Basketball Center' },
-  '200': { h: 26, look: 'shed', nm: 'Brock Indoor Practice Facility' },
+  // a practice hall: one tall space under its roof, a band of windows high up
+  '200': { h: 26, lv: 1, storey: 26, look: 'shed', nm: 'Brock Indoor Practice Facility' },
   '196': { lv: 2, look: 'brick', nm: 'Mewborn Field building' },
   '160': { y: 1996, lv: 4, look: 'concrete', nm: 'Campus Recreation Center', note: 'Home of the Aquatic Center built for the swimming and diving of the 1996 Olympics.' },
   '162': { lv: 5, look: 'deck', nm: 'CRC Parking Deck' },
@@ -322,3 +323,32 @@ export const STADIUM = {
   ],
 };
 
+// The ballparks: the diamond painted on the field, and the stands. Home plate is the field's
+// cut corner (the OpenStreetMap pitch) moved out to the plate; centre field is the farthest point
+// of the pitch from it (Russ Chandler: 122 m, its 400 ft); the stands are set along the field's
+// walls (the pitch's edges), facing in. From 2002 the stands are as the 2018 lidar survey measured
+// them (a grandstand behind home and down the third-base side, 6-9 m high; low bleachers down
+// the first-base side); before, drawn schematically after the history (the sizes not recorded).
+// Russ Chandler Stadium (Wikipedia): Rose Bowl Field from 1930, built with the football team's
+// 1929 Rose Bowl money, behind a stone wall on Fifth and Fowler; its permanent grandstand torn down
+// in 1971 for the extension of Fifth Street (bleachers only until 1985); A. Russell Chandler III's
+// aluminium grandstand of 1985; rebuilt in brick in 2002; Champions Hall and new seating in 2020.
+export const BALLPARKS = [
+  { id: 'russchandler', name: 'Russ Chandler Stadium', from: 1930, home: [-25.2, -523.3], plate: 12, cf: [0.807, -0.591],
+    bases: 27.43, mound: 18.44, skin: 29, fences: [100, 122, 102],
+    stands: [
+      { y: 1930, g: 1971, a: [-46, -545], b: [-4, -501], off: 4, rows: 12, note: 'grandstand' },
+      { y: 1971, g: 1985, a: [-31, -540], b: [-20, -568], off: 3, rows: 6 },
+      { y: 1971, g: 1985, a: [-12, -512], b: [18, -512], off: 3, rows: 6 },
+      { y: 1985, g: 2002, a: [-46, -545], b: [-4, -501], off: 3, rows: 14 },
+      { y: 1985, g: 2002, a: [-31, -540], b: [-15, -580], off: 3, rows: 12 },
+      { y: 1985, g: 2002, a: [-4, -512], b: [30, -512], off: 3, rows: 10 },
+      { y: 2002, a: [-46, -545], b: [-4, -501], off: 3, rows: 16, riser: 0.42 },
+      { y: 2002, a: [-27, -550], b: [-2, -614], off: 3, rows: 18, riser: 0.45 },
+      { y: 2002, a: [-15, -512], b: [35, -512], off: 2, rows: 6, riser: 0.4 },
+    ] },
+  // Mewborn Field, the softball field: shown with the softball team's building (2009); fences of
+  // 200-220 ft (softball standard); its seating is not drawn
+  { id: 'mewborn', name: 'Mewborn Field', from: 2009, home: [148, -732], plate: 6, cf: [0.498, 0.867],
+    bases: 18.29, mound: 13.11, skin: 18, fences: [61, 67, 61], stands: [] },
+];
