@@ -54,6 +54,8 @@ const CONFIG = {
   walkHint: { mouse: 'Drag to look round · click the ground to walk there · click a building for its story · W A S D to move · Esc for the map',
     touch: 'Drag to look · tap the ground to walk there · joystick to move · Buzz to go back' },
   reserved: ['yearBar', 'viewChips'],
+  // touch: drag the ground with one finger, pinch, twist and tilt with two (shared/engine/touchmap.js)
+  touchMap: true,
   welcome: false,
   toggles: { city: true },
 };
@@ -292,23 +294,44 @@ class GaTech extends SpotApp {
     const ray = new THREE.Raycaster();
     let down = null;
     dom.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
-    dom.addEventListener('pointerup', (e) => {
-      if (!down || this.state.mode !== 'orbit') return;
-      const d = down; down = null;
-      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || performance.now() - d.t > 450) return;
+    // a card opened on lifting the finger slides in under it, and the browser's click that
+    // follows the tap would land on the card (on a photograph, say): that click is dropped
+    let swallow = 0;
+    document.addEventListener('click', (e) => {
+      if (performance.now() - swallow < 600 && e.target !== dom) { e.stopPropagation(); e.preventDefault(); }
+      swallow = 0;
+    }, true);
+    const r0 = new THREE.Vector2();
+    const pickAt = (x, y) => {
       const r = dom.getBoundingClientRect();
-      ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), this.camera);
+      ray.setFromCamera(r0.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), this.camera);
       const hits = ray.intersectObject(this.bmesh, false);
       const gHit = ray.intersectObject(this.ground, false)[0];
-      const y = this.clock.year;
-      let rec = null;
+      const yr = this.clock.year;
       for (const h of hits) {
         if (gHit && h.distance > gHit.distance + 2) break;
         const c = this.records[this.triRec[h.faceIndex]];
-        if (c && standing(c, y) && (!this.cityHidden || c.campus)) { rec = c; break; }
+        if (c && standing(c, yr) && (!this.cityHidden || c.campus)) return c;
+      }
+      return null;
+    };
+    dom.addEventListener('pointerup', (e) => {
+      if (!down || this.state.mode !== 'orbit') return;
+      const d = down; down = null;
+      // a finger wobbles more than a mouse, and is wider: a looser tap, and a building just
+      // beside the point counts (the nearest of a ring of points round it)
+      const touch = e.pointerType === 'touch';
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > (touch ? 12 : 6) || performance.now() - d.t > (touch ? 600 : 450)) return;
+      let rec = pickAt(e.clientX, e.clientY);
+      if (!rec && touch) {
+        for (const R of [10, 20]) {
+          for (let k = 0; k < 8 && !rec; k++) rec = pickAt(e.clientX + Math.cos(k * Math.PI / 4) * R, e.clientY + Math.sin(k * Math.PI / 4) * R);
+          if (rec) break;
+        }
       }
       if (!rec) return;
       const host = rec.partOf ? this.records.find((q) => q.id === rec.partOf) : rec;
+      if (touch) swallow = performance.now();
       this.showRecord(host);
     });
   }

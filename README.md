@@ -239,7 +239,8 @@ The Georgia Tech campus in Atlanta in any year from the charter of 1885 to today
 - **Getting around**: the history tour (each stop frames the buildings its years added, part by
   part, before they go up), a scooter ride round the campus, Bobby Dodd Stadium stand by stand;
   walking directions between any two buildings or fields with turn-by-turn steps, to walk or ride;
-  drag Buzz onto the map for street view. Checks in `tests/`.
+  drag Buzz onto the map for street view. On a phone the map moves as in a maps app: one finger
+  drags it, two pinch, twist and tilt. Checks in `tests/`.
 - **The clock**: a dock with play, pause, three speeds, one year back or on, a year you can type, the
   milestones (charter, opening, the Shop fire, Grant Field, the TECH signs, the renaming of 1948,
   women in 1952, integration in 1961, the 1996 Olympic Village, Tech Square, Clough, Kendeda and

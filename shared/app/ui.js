@@ -360,10 +360,10 @@ export function createUI(app, act) {
     lb.querySelector('.lb-src').href = ph.page;
     lb.classList.add('on');
   }
-  function toast(msg) {
+  function toast(msg, ms = 2600) {
     const t = $('toast'); t.textContent = msg; t.classList.add('on');
     $('walkHint')?.classList.add('faded');   // the two sit in the same place
-    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600);
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms);
   }
 
   // -------------------------------------------------------- keyboard ---

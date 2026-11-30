@@ -38,6 +38,7 @@
 // give p.world = [x, y | null, z] (null: on the ground).
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TouchMap } from '../engine/touchmap.js';
 import { SkySystem } from '../engine/sky.js';
 import { LabelLayer } from '../engine/labels.js';
 import { WalkController } from '../engine/walk.js';
@@ -248,6 +249,8 @@ export class SpotApp {
     this.walk.onUserMove = () => this.tour.userInterrupt();
     this.flyer.onUserMove = () => this.tour.userInterrupt();
     this.setupMapNavigation();
+    // touch screens: map gestures (drag the ground, pinch, twist, tilt) where the spot asks for them
+    if (cfg.touchMap) this.touchMap = new TouchMap(this);
 
     // ---- initial view
     const views = { ...cfg.views };
@@ -825,6 +828,7 @@ export class SpotApp {
         this.ui.setWhere(`${Math.round(h)} m up`);
       } else {
         this.panByKeys(dt);
+        this.touchMap?.update(dt);
         if (!this.fly) this.clampTarget();
         controls.update();
         const minY = this.terrain.heightAt(camera.position.x, camera.position.z, false) + 1.2;

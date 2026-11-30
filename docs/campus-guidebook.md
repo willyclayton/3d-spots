@@ -1369,6 +1369,40 @@ that hold at Georgia Tech:
   (`?v=<hash>`): a changed file gets a new address and loads at once, an unchanged one stays
   cached. **Run it before every commit.**
 
+### 6.14 Touch: move the map as in a maps app
+
+OrbitControls on a phone turns the view with one finger and pans with two: nobody expects that,
+and it made the site feel hard to move about. `shared/engine/touchmap.js` (on with
+`cfg.touchMap: true`) takes touches in map mode and does what map apps do:
+
+- **one finger drags the ground**: the point of the ground under the finger (a level plane at the
+  height of what is looked at) is found when the finger goes down and kept under it as it moves;
+  a flick glides on and slows (at most about 0.4 of the view's distance);
+- **two fingers** pinch to zoom toward the spot between them, twist to turn round it, and carry
+  the map with them; moved up or down together (side by side, the spread and angle steady, at
+  least 8 px) they tilt it;
+- a **double tap** zooms in there (the shell), a **two-finger tap** zooms out;
+- taps are left alone, so picking a building or a label still works; a tap on a building counts
+  within a finger's width (a ring of points round it is tried when the point itself misses).
+
+How it takes the touches: a capturing `pointerdown` listener on the canvas's parent runs before
+OrbitControls' own and switches the controls off for touch in map mode (a mouse switches them
+back on). The mouse keeps OrbitControls.
+
+Three things that broke it on the way, worth knowing for any gesture code:
+- **The camera's matrix is stale between frames.** Phones send several moves per frame; ray casts
+  from a moved camera use the matrix of the last drawn frame unless `updateMatrixWorld()` is
+  called, and the drag overshot by hundreds of metres. Re-aim (`lookAt`) before casting, too.
+- **Deciding the gesture from a tiny movement.** "Mostly vertical" is true of a 1.5 px movement;
+  the twist was taken for a tilt. Decide after a real movement, and keep (do not discard) what
+  moved before the decision.
+- **The click after a tap.** A card opened when the finger lifts slides in under it, and the
+  browser's click that follows lands on the card: tapping a building opened a photograph. Drop a
+  click that comes within 0.6 s of a tap that opened something (`bindPicking`).
+
+`tests/touch_test.js` drives real multi-touch (DevTools `Input.dispatchTouchEvent`) and checks each
+gesture by what stays under the fingers; also that the mouse still turns the view.
+
 ## 7. Testing
 
 The scripts are in `tests/` (see its README): run them from a scratch folder.
@@ -1744,3 +1778,5 @@ Append newest last, one line per change, with the date.
 - **2026-11-30 (later)**: 6.13 phones (the dock measured, the header, less text, the card as a
   sheet, `phone_ui.js`, `tools/stamp.py` against phones keeping old files); 5.8 trunks off the
   streets and trees dated by setting; 5.13 the track and pools by era; pitfalls.
+- **2026-11-30 (touch)**: 6.14 map gestures on touch screens (`touchmap.js`, `touch_test.js`),
+  with the stale-matrix, gesture-decision and ghost-click pitfalls.

@@ -17,9 +17,9 @@
   "three": "../vendor/three/three.module.js",
   "three/addons/": "../vendor/three/addons/",
   "polygon-clipping": "../vendor/polygon-clipping.js",
-  "../shared/app/shell.js": "../shared/app/shell.js?v=4bcaf5496c",
+  "../shared/app/shell.js": "../shared/app/shell.js?v=bed678d902",
   "../shared/app/tour.js": "../shared/app/tour.js?v=3e12d8fc6a",
-  "../shared/app/ui.js": "../shared/app/ui.js?v=381ba31edf",
+  "../shared/app/ui.js": "../shared/app/ui.js?v=1b3c38bf6d",
   "../shared/engine/atmosphere.js": "../shared/engine/atmosphere.js?v=955a8194ac",
   "../shared/engine/fly.js": "../shared/engine/fly.js?v=082fa00b7d",
   "../shared/engine/geo.js": "../shared/engine/geo.js?v=94c399b798",
@@ -27,6 +27,7 @@
   "../shared/engine/labels.js": "../shared/engine/labels.js?v=0be7528755",
   "../shared/engine/materials.js": "../shared/engine/materials.js?v=494ecad074",
   "../shared/engine/sky.js": "../shared/engine/sky.js?v=a54534b265",
+  "../shared/engine/touchmap.js": "../shared/engine/touchmap.js?v=ae2e38b996",
   "../shared/engine/util.js": "../shared/engine/util.js?v=e5937b8603",
   "../shared/engine/walk.js": "../shared/engine/walk.js?v=a911910df2",
   "../shared/engine/walkworld.js": "../shared/engine/walkworld.js?v=2d364d3306",
@@ -50,7 +51,7 @@
   "./js/ground.js": "./js/ground.js?v=568d5d4bd8",
   "./js/landmarks.js": "./js/landmarks.js?v=4f13826712",
   "./js/layout.js": "./js/layout.js?v=369cba0236",
-  "./js/main.js": "./js/main.js?v=8115d5263d",
+  "./js/main.js": "./js/main.js?v=6ed0ed4a97",
   "./js/roads.js": "./js/roads.js?v=c5568dfdb8",
   "./js/scooter.js": "./js/scooter.js?v=038451eea4",
   "./js/streetview.js": "./js/streetview.js?v=ac10188e49",
@@ -282,11 +283,11 @@
       <section>
         <h4>Explore</h4>
         <ul>
-          <li><b>Drag</b> to turn · <b>right-drag</b> or <b>two fingers</b> to pan</li>
-          <li><b>Scroll</b> or <b>pinch</b> to zoom · <b>W A S D</b> to pan</li>
-          <li><b>Double-click</b> or <b>double-tap</b> to fly to a spot</li>
+          <li>Touch: <b>one finger</b> moves the map · <b>pinch</b> to zoom · <b>twist</b> to turn · <b>two fingers up or down</b> to tilt</li>
+          <li>Touch: <b>double-tap</b> to zoom in there · <b>two-finger tap</b> to zoom out</li>
+          <li>Mouse: <b>drag</b> to turn · <b>right-drag</b> to pan · <b>scroll</b> to zoom · <b>W A S D</b> to pan · <b>double-click</b> to fly to a spot</li>
           <li>One tap on a <b>view</b> along the top, or open <b>Places</b></li>
-          <li><b>Click a building</b> to see when it was built (and torn down)</li>
+          <li><b>Tap or click a building</b> to see when it was built (and torn down)</li>
           <li>Drag the <b>year</b>, click the year to <b>type one</b>, or tap a milestone dot</li>
         </ul>
       </section>
@@ -336,6 +337,6 @@
     var m = document.getElementById('loadMsg'); if (m && msg) m.textContent = msg;
   };
 </script>
-<script type="module" src="js/main.js?v=8115d5263d"></script>
+<script type="module" src="js/main.js?v=6ed0ed4a97"></script>
 </body>
 </html>
