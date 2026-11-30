@@ -31,7 +31,7 @@ SPOT = os.path.join(HERE, '..', 'gatech')
 DATA = os.path.join(SPOT, 'data', 'histphotos.json')
 OUT = os.path.join(SPOT, 'img', 'hist')
 UA = {'User-Agent': '3d-spots-history-tool/1.0 (static map research; generic client)'}
-PAUSE = 3.0
+PAUSE = 5.0
 
 
 def standard(url):

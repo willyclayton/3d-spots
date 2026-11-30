@@ -82,6 +82,14 @@ SEARCHES = {
         '"President\'s House" Georgia Tech', '"Coon Building"', '"D. M. Smith" building', '"Savant Building"', '"Chapin Building"',
         '"power plant" "Georgia School of Technology"', 'and the other buildings by name (see tools/data/histphotos_report.md)',
     ],
+    'commons title search (namespace 6, all hits)': [
+        'intitle:"School of Technology"', 'intitle:"Georgia Tech" intitle:circa', 'intitle:"Georgia Institute of Technology" intitle:circa',
+        'intitle:"Georgia Tech" intitle:19*', 'intitle:"Grant Field"', 'intitle:"Alexander Memorial Coliseum"', 'intitle:Coliseum Georgia Tech',
+    ],
+    'repository.gatech.edu (DSpace API /server/api/discover/search/objects)': [
+        'Blue print yearbook 1912', 'Academic Building photograph', 'campus photograph 1900', 'Tech Tower photograph',
+        'Carnegie Library Georgia Tech',
+    ],
     'en.wikipedia.org (former names, and the files the articles use)': [
         'Main campus of the Georgia Institute of Technology', 'Georgia Institute of Technology Historic District',
         'History of the Georgia Institute of Technology', 'Tech Tower', 'Bobby Dodd Stadium', 'McCamish Pavilion',

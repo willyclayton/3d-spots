@@ -36,8 +36,8 @@ Architecture East = the Architecture Building (1952); Hinman = Engineering Resea
 - **upload.wikimedia.org answered HTTP 429 (Retry-After 600)** to this address for long stretches;
   see the URL check at the end for what could be verified.
 - Wikimedia now serves only standard thumbnail widths (non-standard widths such as 400px give
-  HTTP 400, "Use thumbnail sizes listed on https://w.wiki/GHai"), so `thumb` is whatever standard
-  width the API picks for a request of 400 px.
+  HTTP 400, "Use thumbnail sizes listed on https://w.wiki/GHai"), so `thumb` is the standard 500 px
+  thumbnail and `src` the standard 1280 px one (or the original when narrower).
 
 ## Batch 1: Commons categories "Georgia Institute of Technology buildings" and "History of Georgia Tech"
 
@@ -48,7 +48,7 @@ in obviously modern event categories; 427 dated before 2001 or undated were read
 Kept (see MANUAL): Tech Tower 5 (1899-1934), Carnegie Building 5 (1910-1921), Lyman Hall 5
 (1910-1921), A. French Building 4 (1910-1921), Savant Building 5 (about 1900-1921), Swann
 Building 5 (about 1900-1913), Chapin Building 2 (1913, 1921), Alumni and Faculty House 4
-(1911-1917), Coon Building 2 (1913), Knowles Dormitory 1 (1913), the Shop of 1892 1 (about 1899),
+(1911-1917), Coon Building 2 (1913; one later removed, see "Review changes"), Knowles Dormitory 1 (1913), the Shop of 1892 1 (about 1899),
 Brittain Dining Hall 2 (1934, 1945), Harris Hall 1 (1926), Hinman Research Building 1 (about
 1951), Architecture East 1 (1952), Van Leer 1 (1967), Skiles 1 (1967), O'Keefe Building 1
 (1967), Student Center 1 (1972), Alexander Memorial Coliseum / McCamish Pavilion 1 each (1980),
@@ -90,7 +90,7 @@ Rejected in batch 1:
   `File:Kingston Trio, circa 1967.png`, `File:Nick Reynolds and John Stewart, circa 1967.png`,
   `File:Four Tops, 1967.png`, `File:The Temptations, 1967.png` (concerts in Alexander Memorial
   Coliseum), `File:Defense.gov News Photo 960730-G-4021I-001.jpg` (a guard at the Aquatic Center),
-  `File:Neely ...`-era portraits: photographs of people, not of the building.
+  and the GTRI staff portraits: photographs of people, not of the building.
 - `File:Georgia Tech Aquatic Center (1996) (cropped).JPEG`: a crop of the photograph used.
 - `File:Alexander Memorial Coliseum SE view.jpg`, `... SW view.jpg`, `File:Cherry Street2.jpg`,
   `File:GST CarnegieBldg.jpg`, `File:UncleHenieWay.jpg` and the panoramio uploads: undated
@@ -189,3 +189,225 @@ generator now prints a note for every such case. Applied to batch 1:
   categories name the Savant (Electrical) Building; one year before `built`, so within the rule.
   If the photograph shows the Electrical Building it was taken in 1901 or later.
 - All other entries are dated in or after their building's `built` year.
+
+## Batch 3: Commons searches
+
+99 full-text searches (first 100 hits each) and 7 title searches (all hits), listed in SEARCHES;
+2,211 files not already seen. Their metadata was read through the Commons API, and some through
+en.wikipedia.org's API, which answers for Commons files too. **Nothing new kept.** The hits were
+portraits (1934/1967 Blue Print, Georgia Tech Alumnus 1945-1953), football and basketball games,
+Internet Archive theses and books, NARA's 1917-18 School of Military Aeronautics photographs (no
+building named), the 1935 "Address at Grant Field" transcript pages, HABS photographs of Techwood
+Homes (not one of the 116), the Commons copy of the 1909 LOC panorama
+(`File:Atlanta School of Technology, Atlanta, Ga LCCN2007662065.tif`, categories "1909 in
+Atlanta; Georgia Institute of Technology", no building named), and modern photographs (2004 and
+later) of the Academy of Medicine, Crum & Forster, Chi Phi, the Coda building, McCamish Pavilion,
+the library and the residence halls.
+
+Rejected from the searches, with reasons:
+- `File:Dave Clark and Bill Bunting 1967.jpeg` (basketball at Alexander Memorial Coliseum, 1967,
+  public domain): players, not the building.
+- `File:HD.11C.056 (12460227784).jpg` (wind generator installation at Georgia Tech, about 1978):
+  not one of the 116 buildings.
+- `File:Colleges and Universities - Miscellaneous - Squad in bench wood working ... Georgia School
+  of Technology ... NARA - 26431048.jpg` and the other NARA 1917-18 views: workshops and classes,
+  no building named.
+- `File:Alexander Memorial Coliseum SE view.jpg` / `SW view.jpg` (Scott Ehardt, public domain):
+  undated, so not shown as historical.
+
+## URL check
+
+At the coordinator's request, **image files on upload.wikimedia.org were not downloaded or
+HEAD-checked**; Wikimedia was answering this machine with HTTP 429 ("Too many requests ... use
+thumbnail images in sizes listed on https://w.wiki/GHai"). Only one image request was made
+before that instruction (`Tech_Tower_and_Shop_1899.jpg`: 200 image/jpeg). Instead, every URL was
+checked against the Commons API metadata:
+- every `src` is the standard 1280 px thumbnail (`/thumb/.../1280px-...`, or `page1-1280px-` for
+  the two Blue Print PDFs), or the original file when the API says the original is narrower than
+  1280 px;
+- every `thumb` is the standard 500 px thumbnail, or the original when it is narrower than 500 px
+  (the 340 px Architecture Building of 1952);
+- all are on upload.wikimedia.org, without query strings (the API gives thumb.wikimedia.org, which
+  this environment's proxy refuses; the paths are the same).
+JSON validated with `json.load`; every key is an id in `tools/data/gt_buildings.json`; at most 5
+entries a building, oldest first, no file twice for one building; no HTML in credits or captions.
+
+## Summary
+
+**52 photographs for 23 buildings, 1899-1996** (one, the Neely reactor, dated only "1960s", year
+null). Licences as the sources state them: Public domain 47, CC BY-SA 4.0 3 (Harris Hall 1926 as
+uploaded; the Coliseum 1980 interior x2), CC BY 3.0 2 (Hinman, Neely; GTRI photographs). All
+from Wikimedia Commons; most are scans of the school's own publications (the *Bulletin* of July
+1911-1921 via the Internet Archive, the *Blue Print* of 1908-1972, the *Technique* of 1926, the
+*Georgia Tech Alumnus* of 1945-1952). The Library of Congress has no item that names a campus
+building; repository.gatech.edu has many archive photographs but no rights statement.
+
+Photographs listed under more than one building (the caption names each):
+- `Academic Building and Carnegie Library ... .jpg` (1910): Tech Tower and Carnegie Building.
+- `Tech Tower and Shop 1899.jpg` (about 1899): Tech Tower and the Shop (1892).
+- `Georgia Tech 1900.jpg` (about 1900): Savant and Swann (its categories also name Tech Tower).
+- `Swann Dormitory and Electrical Building ... .jpg` (1913): Savant and Swann.
+- `Lyman Hall and A. French Building, Georgia Tech.jpg` (1917): Lyman Hall and A. French.
+- `Alexander Coliseum interior 1980 GA1.jpg` (1980): Alexander Memorial Coliseum (lost) and
+  McCamish Pavilion.
+- `Grant Field, circa 1945.png` is under Brittain Dining Hall only; the stadium is its subject and
+  the dining hall is in the background, as its caption says.
+
+Years taken from a description rather than a date field: `Tech Tower and Shop 1899.jpg` (1899,
+"circa 1899 ... published around 1899"), `Lyman Hall Laboratory of Chemistry 1913.gif` (1913,
+"circa 1913"), `JO Atlanta 1996 - Piscine.jpg` (1996, "Creation Date: (1996)"). Uploader
+estimates: `Georgia Tech Hinman Building.jpg` ("Presumably near 1951"). Captions say "about".
+
+### Per building
+
+| Building (id) | built | historical photos | years | notes |
+|---|---|---|---|---|
+| Tech Tower (`w42706709`) | 1888 | 5 | 1899, 1905, 1910, 1913, 1934 | Commons: Blue Print, Bulletin, Georgia Tech Library, 1905 news photograph |
+| The Shop (1888) (`lost-shop1`) | 1888-1892 | 0 |  | none: only the 1888-89 catalogue engraving and the c.1892 Koch lithograph (not photographs); SMARTech 1853/04 "Tech's first two buildings (Tech Tower and the Shop), pre-1892" has no rights statement |
+| The Shop (1892) (`lost-shop2`) | 1892-1968 | 1 | 1899 | Commons: Georgia Tech Library (published about 1899) |
+| Knowles Dormitory (`lost-knowles`) | 1897-1992 | 1 | 1913 | Commons: Bulletin |
+| A. French Building (`w42706702`) | 1898 | 4 | 1910, 1911, 1917, 1921 | Commons: Blue Print, Bulletin |
+| Swann Building (`w42830610`) | 1900 | 5 | 1900, 1908, 1910, 1913 | Commons: Georgia Tech Archives, Blue Print, Bulletin |
+| Savant Building (`w42830543`) | 1901 | 5 | 1900, 1910, 1911, 1913, 1921 | Commons: Georgia Tech Archives, Blue Print, Bulletin |
+| Carnegie Building (`w42706710`) | 1906 | 5 | 1910, 1913, 1916, 1921 | Commons: Blue Print, Bulletin |
+| Emerson Building (`w177021936`) | 1906 | 0 |  | Commons category has modern photographs only |
+| Lyman Hall (`w42706703`) | 1906 | 5 | 1910, 1911, 1913, 1917, 1921 | Commons: Blue Print, Bulletin, Georgia Tech Library |
+| Chapin Building (`w42830641`) | 1910 | 2 | 1913, 1921 | Commons: Bulletin |
+| Alumni and Faculty House (`w42706716`) | 1911 | 4 | 1911, 1917 | Commons: Bulletin |
+| Holland Building (`w42706690`) | 1914 | 0 |  | none kept: `New Power Station and Engineering Laboratory ... 1917` is probably this building but not named as it |
+| Coon Building (`w42831047`) | 1920 | 1 | 1913 | Commons: Bulletin; the 1913 shop wings, kept on a cited source; the 1913 "Mechanical Engineering Building" left out (see review changes) |
+| D. M. Smith Building (`w42830677`) | 1923 | 0 |  | Commons category has modern photographs only |
+| Hall Building (`w42706679`) | 1924 | 0 |  | Commons category has modern photographs only |
+| O’Keefe Building (`w42726100`) | 1924 | 1 | 1967 | Commons: Blue Print |
+| Brown Hall (`w42706740`) | 1925 | 0 |  | none found |
+| Harris Hall (`w42706743`) | 1926 | 1 | 1926 | Commons: Technique |
+| ΒΘΠ (`w42706636`) | 1926 | 0 |  | none found |
+| Brittain Dining Hall (`w42706747`) | 1928 | 2 | 1934, 1945 | Commons: Georgia Tech Alumnus, Blue Print |
+| Crum & Forster Building (rear) (`lost-crum`) | 1928-2013 | 0 |  | none older than 2017 on Commons |
+| ΧΦ (`w42706669`) | 1929 | 0 |  | Commons has a 2016 photograph only; the 1982 National Register nomination photographs are not on Commons |
+| Guggenheim Building (`w42831083`) | 1930 | 0 |  | Commons category has modern photographs only |
+| Cloudman Hall (`w42706752`) | 1931 | 0 |  | none found |
+| Couch Building (`w42825797`) | 1935 | 0 |  | none found (Commons: modern) |
+| Naval Armory (`lost-armory`) | 1935-1980 | 0 |  | none found on Commons or at the Library of Congress |
+| Heisman Gymnasium (`lost-heisman`) | 1937-1995 | 0 |  | none found on Commons or at the Library of Congress |
+| ESM Building (`w42831050`) | 1938 | 0 |  | none found |
+| Harrison Hall (`w42706759`) | 1939 | 0 |  | none found |
+| Hinman Research Building (`r4578450`) | 1939 | 1 | 1951 | Commons: Georgia Tech Research Institute |
+| Howell Hall (`w42706750`) | 1939 | 0 |  | none found |
+| Old Civil Engineering Building (`w42706678`) | 1939 | 0 |  | Commons category has modern photographs only |
+| O’Keefe Gymnasium (`w42726177`) | 1939 | 0 |  | none found |
+| Academy of Medicine (`w42725820`) | 1941 | 0 |  | Commons photographs are 2008 and later |
+| Daniel Laboratory (`w179212361`) | 1942 | 0 |  | none found |
+| ΦΔΘ (`w42706665`) | 1945 | 0 |  | none found |
+| Heffernan House (`w42725962`) | 1946 | 0 |  | none found |
+| Glenn Hall (`w42706760`) | 1947 | 0 |  | none found |
+| Smith Hall (`w42706741`) | 1947 | 0 |  | none found |
+| Towers Hall (`w42706762`) | 1947 | 0 |  | none found |
+| Hightower Textile Building (`lost-hightower`) | 1949-2002 | 0 |  | none found (one Commons search hit, modern) |
+| President’s House (`w42796721`) | 1949 | 0 |  | none found |
+| Bradley Building (`w42706705`) | 1951 | 0 |  | none found |
+| Architecture East (`w42829998`) | 1952 | 1 | 1952 | Commons: Georgia Tech Alumnus |
+| Price Gilbert Library (`r3178630`) | 1953 | 0 |  | Commons photographs are 2007 and later (the 238 "UTC Library" images are of 2007) |
+| Rich Computer Center (`r4578449`) | 1955 | 0 |  | none found |
+| Alexander Memorial Coliseum (`lost-coliseum`) | 1956-2011 | 1 | 1980 | Commons: Acroterion (own slide, 1980) |
+| ΑΕΠ (`w42706799`) | 1956 | 0 |  | none found |
+| Cherry Emerson Building (`w42706121`) | 1959 | 0 |  | none found |
+| Skiles Building (`r302115`) | 1959 | 1 | 1967 | Commons: Blue Print |
+| Field Hall (`w42706769`) | 1961 | 0 |  | none found |
+| Hanson Hall (`w42706772`) | 1961 | 0 |  | none found |
+| Hopkins Hall (`w42706770`) | 1961 | 0 |  | none found |
+| Matheson Hall (`r3249306`) | 1961 | 0 |  | none found |
+| Perry Hall (`r3249307`) | 1961 | 0 |  | none found |
+| Van Leer Building (`w42706132`) | 1961 | 1 | 1967 | Commons: Blue Print |
+| ΦΓΔ (`w42726143`) | 1962 | 0 |  | none found |
+| Neely Nuclear Research Center (`lost-neely`) | 1963-2000 | 1 | 1960s (year null) | Commons: Georgia Tech Research Institute |
+| Bunger-Henry Building (`w43332735`) | 1964 | 0 |  | none found |
+| Howey Physics Building (`r3178624`) | 1967 | 0 |  | none found |
+| Weber SST I (`r3178627`) | 1967 | 0 |  | none found |
+| Weber SST III (`r3178625`) | 1967 | 0 |  | none found |
+| Crosland Tower (`r3178620`) | 1968 | 0 |  | none found |
+| Knight Building (`w42831079`) | 1968 | 0 |  | none found |
+| Armstrong Hall (`w178658173`) | 1969 | 0 |  | none found |
+| Baker Building (`w43331465`) | 1969 | 0 |  | none found |
+| Caldwell Hall (`w42825580`) | 1969 | 0 |  | none found |
+| Commander Building (`w178658172`) | 1969 | 0 |  | none found |
+| Folk Hall (`w42825621`) | 1969 | 0 |  | none found |
+| Fulmer Hall (`w42872573`) | 1969 | 0 |  | none found |
+| Hefner Hall (`w178658174`) | 1969 | 0 |  | none found |
+| Mason Building (`w179223077`) | 1969 | 0 |  | none found |
+| Boggs Building (`w88636657`) | 1970 | 0 |  | none found |
+| Student Center (`r3178621`) | 1970 | 1 | 1972 | Commons: Blue Print |
+| Fitten Hall (`w42872575`) | 1972 | 0 |  | none found |
+| Freeman Hall (`w42872604`) | 1972 | 0 |  | none found |
+| Montag Hall (`w42872589`) | 1972 | 0 |  | none found |
+| ΦΚΣ (`w42706781`) | 1972 | 0 |  | none found |
+| Architecture West (`w179220688`) | 1980 | 0 |  | none found |
+| Woodruff Dining Hall (`w178717767`) | 1984 | 0 |  | none found |
+| Woodruff Hall (`w178717765`) | 1984 | 0 |  | none found |
+| Pettit Microelectronics Building (`w42706129`) | 1988 | 0 |  | none found |
+| Manufacturing Research Center (`w42872682`) | 1990 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| Ferst Center for the Arts (`w43332730`) | 1992 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| Graduate Living Center (`w42795626`) | 1992 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| MRDC (`w42872689`) | 1995 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| ΑΔΠ (`w42706808`) | 1995 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| Bill Moore Student Success Center (`w42706711`) | 1996 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| Campus Recreation Center (`w179224195`) | 1996 | 2 | 1996 | Commons: U.S. Air Force aerial, CDC Public Health Image Library |
+| Center St. Apts. (`w43330545`) | 1996 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| Crecine Hall (`w43330499`) | 1996 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| Eighth Street Apartments (`w42822023`) | 1996 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| Maulding Hall (`w42872533`) | 1996 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| Nelson-Shell Hall (`w42872564`) | 1996 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| North Ave. S. Parking (`w43891100`) | 1996 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| North Avenue Apartments (`w43890894`) | 1996 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| North Avenue Dining Hall (`r4041026`) | 1996 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| Zbar Hall (`w42825900`) | 1996 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| Petit Biotechnology Building (`w42796745`) | 1999 | 0 |  | none found |
+| Love Manufacturing Building (`w42872649`) | 2000 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| Barnes & Noble at Georgia Tech (`w179047236`) | 2003 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| Economic Development Building (`w42706863`) | 2003 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| Ford ES&T Building (`w42796800`) | 2003 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| Georgia Tech Hotel (`r3321072`) | 2003 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| Global Learning Center (`r3321073`) | 2003 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| Scheller College of Business (`w42706834`) | 2003 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| TSRB (`w42706824`) | 2003 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| Technology Square Parking Deck (`r3321074`) | 2003 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| ΘΧ (`w42726049`) | 2003 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| Delta Chi house (2005) (`lost-deltachi2005`) | 2005-2017 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| Klaus Advanced Computing Building (`w42706123`) | 2006 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| Marcus Nanotechnology Building (`w42796835`) | 2009 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| Clough Commons (`r3178622`) | 2011 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+| McCamish Pavilion (`w42726641`) | 2012 | 1 | 1980 | Commons: Acroterion (own slide, 1980); the Coliseum photograph (before the rebuilding) |
+| ΔΧ (`w42725945`) | 2018 | 0 |  | none found (built after 1990, or only modern photographs on Commons) |
+
+### Where the gaps could be filled (not reachable here, or rights not stated)
+
+- **Georgia Tech Archives** (Library, Archives and Special Collections; finding-aids.library.gatech.edu,
+  and the images on repository.gatech.edu): the richest source by far, including the Shop and
+  Academic Building of 1888, the 1939-1943 light-tower views and the Alumni Association slide
+  collection (VAC027). Their items carry no rights statement, or "All photograph copyright
+  restrictions ..." for the slides; asking the Archives for permission or a rights statement
+  would open most of the gaps (the 1920s-1960s buildings especially).
+- **Blue Print page scans already on Commons** (1910, 1911, 1913; categories "1911 Georgia Tech
+  Blueprint", "1913 Georgia Tech Blueprint"), and the full Blue Print volumes to 1928 and the
+  *Bulletin* volumes to 1928 at the Internet Archive (archive.org) and HathiTrust: public domain,
+  with captioned photographs of the Shop, Knowles, the Coon Building shops, the D. M. Smith
+  Building (1923), Brown and Harris Halls (1925-26), the Emerson addition (1925) and Grant
+  Field. Needs reading the captions on the page images (archive.org and hathitrust.org were not
+  in the allowed hosts; upload.wikimedia.org was rate-limiting this machine).
+- **National Archives** catalog (catalog.archives.gov; not reachable): Public Works
+  Administration and WPA photographs (RG 69, RG 135) may cover the New Deal buildings: the
+  Heisman Gymnasium (begun 1935), the Naval Armory, the Couch School (1935), Howell and Harrison
+  Halls and the Hinman and Old Civil Engineering buildings (1939). Federal, so public domain.
+- **NPS NPGallery** (npgallery.nps.gov; not reachable): the National Register nomination photographs
+  of the Georgia Tech Historic District (1978) and of the Chi Phi house (1982).
+- **Digital Library of Georgia** (dlg.usg.edu; not reachable): "Vanishing Georgia" (Georgia
+  Archives) and postcard collections; rights vary by item.
+- **Georgia State University Library digital collections** (Atlanta Journal-Constitution
+  photographic archive, Lane Brothers and Tracy O'Neal collections; not reachable): many
+  mid-century campus photographs, usually rights-restricted.
+- **Atlanta History Center** (Kenan Research Center; not reachable): postcards and photographs;
+  rights restricted.
+- **Boston Public Library, Tichnor Brothers postcards** (Digital Commonwealth / Flickr; not
+  reachable): mid-century linen postcards titled "Georgia School of Technology" or "Georgia
+  Tech", typically "No known copyright restrictions". None are on Commons yet (Tichnor searches
+  returned nothing).

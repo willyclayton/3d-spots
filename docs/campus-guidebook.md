@@ -915,6 +915,38 @@ python3 tools/gen_photos.py <site>        # writes <site>/data/photos.json (run 
 - The card shows each photograph with its year, author and licence, linking to the file page.
   Georgia Tech: 127 buildings, 315 photographs.
 
+### 4.9b Historical photographs for every building (`gen_histphotos.py`, `fetch_histphotos.py`)
+
+The cards put historical photographs first, oldest first, ahead of today's. How they were found
+at Georgia Tech (52 photographs of 23 buildings, 1899-1996; `tools/data/histphotos_report.md`):
+
+- **Where they were**: almost all on Wikimedia Commons, as scans of the school's own publications
+  that are in the public domain: the Bulletin (1911-1921), the Blue Print yearbook (1908-1972), the
+  Technique, the Alumnus. Search Commons categories for the school and its buildings, and the
+  publications' own categories. The Library of Congress had only campus-wide views (no building
+  named). The university's repository had many archive photographs but no rights statement:
+  none used.
+- **Rules**: public domain or a free licence, stated by the source; a photograph is kept for a
+  building only if its own title, description or caption names the building or a documented
+  former name (look up former names first: the Electrical Building is the Savant Building, the
+  Rockefeller YMCA the Alumni and Faculty House); the year is the source's date (an estimate is
+  captioned "about"; a decade alone, e.g. "1960s", is no year). A photograph dated more than a
+  year before the building's recorded year most likely shows an earlier building: the site leaves
+  it off (`main.js`), unless its caption says it is the construction or the building before a
+  rebuilding.
+- **Review what an agent brings back** before it goes on the site: hosts (only the sources asked
+  for), no markup or instructions in captions, ids that exist, dates against the buildings'.
+- **Wikimedia limits**: ask slowly (one request every 3 s, API calls batched 50 titles at a time),
+  and only for its standard thumbnail widths (500, 1280); other widths and fast clients get 429.
+  `thumb.wikimedia.org` may be refused by a proxy: the same paths work on `upload.wikimedia.org`.
+- **Keep copies**: `tools/fetch_histphotos.py` fetches each image once at 1280 px, makes the 500 px
+  thumbnail locally and points the data at `img/hist/` (the credit and licence stay on the card):
+  hotlinked images fail when the host throttles.
+- **To fill the gaps**: the Blue Print and Bulletin scans up to 1928 on the Internet Archive and
+  HathiTrust, National Archives photographs of New Deal construction, National Register
+  nomination photographs (NPS), postcard collections (Boston Public Library's Tichnor
+  collection), and the university archives if they give a rights statement.
+
 ### 4.10 Towers and landmarks the sources describe (`towers.js`)
 
 The skyline's towers are what people recognise. For each, take the material and the crown from
@@ -1826,3 +1858,5 @@ Append newest last, one line per change, with the date.
   `gallery_test.js`.
 - **2026-11-30 (overview)**: the Overview follows the years (6.2b); the stadium tour's seat on the
   seats; phone notes below the views row.
+- **2026-11-30 (photos)**: 4.9b historical photographs (sources, rules, review, Wikimedia limits,
+  copies on the site).
