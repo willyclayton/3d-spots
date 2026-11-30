@@ -1,0 +1,433 @@
+#!/usr/bin/env python3
+"""Historical photographs for the building cards: what each building looked like before.
+
+The cards already show modern photographs (data/photos.json, tools/gen_photos.py). This adds
+photographs taken or published before about 2000 (older is better): views from the school's
+catalogues, bulletins and yearbooks, postcards, aerial views, construction views.
+
+How the list was made (November 2026; the open-ended searches are recorded in SEARCHES below
+and are not re-run): every file in the Wikimedia Commons categories about the campus, its
+buildings and its history, and the files found by the Commons searches, were listed with their
+date, licence, description and categories; the Library of Congress was searched the same way.
+A photograph is kept for a building only when
+
+  * its own title, description, caption or categories name that building, or a documented
+    former name of it (the Academic Building / Administration Building for Tech Tower, the
+    Carnegie Library, the Lyman Hall Laboratory of Chemistry, the Electrical Building for the
+    Savant Building, the Swann Dormitory, the Joseph Brown Whitehead Memorial Hospital for the
+    Chapin Building, the Rockefeller YMCA Building for the Alumni and Faculty House, the
+    Mechanical Engineering Building / New Shop for the Coon Building, the A. French Textile
+    School, O'Keefe High School, the Georgia Tech Aquatic Center for the Campus Recreation
+    Center, Alexander Memorial Coliseum for McCamish Pavilion ...). A general campus view is
+    attached to a building only if its caption or categories name that building as shown;
+  * it is a photograph (not an engraving, lithograph, map or drawing), of the building rather
+    than of people in it;
+  * it was taken or published before about 2000, and not more than a year before the building's
+    recorded `built` year (tools/data/gt_buildings.json), unless its caption says it shows the
+    construction or the building before a rebuilding, or a cited source says the earlier building
+    is the same one (see the notes in MANUAL);
+  * its licence, as the source states it, is public domain or free (CC0, CC BY, CC BY-SA,
+    "No known restrictions on publication").
+
+Those chosen are listed in MANUAL (building id -> photographs, oldest first, at most 5). This
+script re-fetches each one's metadata (licence, date, author, image URLs) and writes
+
+    <site>/data/histphotos.json: { building id: [[src, page, credit, licence, year, caption, thumb], ...] }
+
+src is the 1280 px thumbnail (or the original when it is narrower than 1280 px), thumb the 500 px
+one (or the original when narrower): both standard Wikimedia thumbnail widths, the only ones it
+serves (https://w.wiki/GHai). The image files themselves are not downloaded or checked here
+(Wikimedia asks automated clients not to); only the API is used, 50 titles a request, one request
+every 3 seconds.
+Commons answers with thumbnail URLs on thumb.wikimedia.org; they are written as the same path on
+upload.wikimedia.org, the long-standing host for Commons files and their thumbnails.
+
+The year is the one in the source's date field (the earliest, when it gives a range or
+"circa"); where that field is empty and the file's own description gives the date, MANUAL
+says so ('year' with 'year_note'). Never a guessed year.
+
+Standard library only; slowly (Commons limits how fast one address may ask).
+Usage:  python3 tools/gen_histphotos.py [gatech]
+"""
+import html, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+UA = '3d-spots-history-tool/1.0 (static map research; generic client)'
+COMMONS = 'https://commons.wikimedia.org/w/api.php'
+GAP = {'commons.wikimedia.org': 3.0, 'www.loc.gov': 1.5}
+MAX = 5
+
+# ---------------------------------------------------------------- the searches that were run
+SEARCHES = {
+    'commons categories (all files, subcategories to depth 4)': [
+        'Category:Georgia Institute of Technology buildings', 'Category:History of Georgia Tech',
+        'Category:Georgia Tech Blueprint', 'Category:School of Military Aeronautics (Georgia Institute of Technology)',
+        'Category:ROTC, Georgia Institute of Technology', 'Category:Georgia Tech Research Institute',
+        'Category:Events at the Georgia Institute of Technology', 'Category:Georgia Institute of Technology (files only)',
+    ],
+    'commons search (namespace 6, first 100 hits each)': [
+        '"Georgia School of Technology"', '"School of Technology" Atlanta', '"Georgia Institute of Technology" 1950',
+        '"Georgia Institute of Technology" 1960', '"Georgia Institute of Technology" 1970', '"Georgia Tech" 1940s',
+        '"Georgia Tech" campus 1980', '"Georgia Tech" postcard', 'Tichnor Georgia Tech', '"Knowles Dormitory"',
+        '"Swann Dormitory"', '"Lyman Hall" chemistry Atlanta', '"A. French" textile Atlanta', '"Carnegie Library" "Georgia School"',
+        '"Academic Building" Atlanta Tech', '"Administration Building" "Georgia Tech"', '"Grant Field" Atlanta',
+        '"Heisman Gymnasium"', '"Naval Armory" Georgia Tech', '"Alexander Memorial Coliseum"', '"Neely" nuclear Georgia Tech',
+        '"Georgia Tech" research reactor', '"Hightower" textile Georgia Tech', '"Brittain Dining Hall"', '"Price Gilbert"',
+        '"Hinman" Georgia Tech', '"Rich Electronic Computer Center"', '"Couch School" Atlanta', '"O\'Keefe" school Atlanta',
+        '"Academy of Medicine" Atlanta', '"Crum & Forster" Atlanta', '"Chi Phi" Atlanta Georgia Tech', '"Omega Chapter" Chi Phi',
+        '"Georgia Tech" YMCA', '"Whitehead Memorial Hospital"', '"Electrical Building" Georgia', '"Georgia Tech" shop 1892',
+        '"Georgia Tech" aerial', '"Georgia Tech" Olympic village 1996', '"Georgia Tech" dormitory 19', 'each residence hall by name',
+        '"Guggenheim School of Aeronautics"', '"Mechanical Engineering Building" Georgia', '"Civil Engineering Building" Georgia Tech',
+        '"Naval ROTC" Georgia Tech', '"Van Leer" Georgia Tech', '"Skiles" Georgia Tech', '"Architecture Building" Georgia Tech',
+        '"President\'s House" Georgia Tech', '"Coon Building"', '"D. M. Smith" building', '"Savant Building"', '"Chapin Building"',
+        '"power plant" "Georgia School of Technology"', 'and the other buildings by name (see tools/data/histphotos_report.md)',
+    ],
+    'en.wikipedia.org (former names, and the files the articles use)': [
+        'Main campus of the Georgia Institute of Technology', 'Georgia Institute of Technology Historic District',
+        'History of the Georgia Institute of Technology', 'Tech Tower', 'Bobby Dodd Stadium', 'McCamish Pavilion',
+        'Georgia Tech Library', 'Neely Nuclear Research Center', 'Academy of Medicine (Atlanta)', 'Crum & Forster Building',
+        'Omega Chapter of the Chi Phi Fraternity', 'Georgia Tech Research Institute', 'Georgia Tech Campus Recreation Center',
+    ],
+    'www.loc.gov/photos (?fo=json)': [
+        'georgia school of technology', 'georgia tech', 'georgia institute of technology', 'technological school atlanta',
+        'school of technology atlanta', 'tech atlanta ga', 'Grant Field atlanta', 'tech tower atlanta', 'carnegie library atlanta',
+        'atlanta academy of medicine', 'crum forster atlanta', 'alexander memorial coliseum', 'chi phi atlanta',
+        'atlanta school technology', 'georgia tech campus', 'georgia tech stadium', 'georgia school technology',
+        'textile school atlanta', 'atlanta ga college', 'atlanta ga aerial', 'Detroit Publishing atlanta',
+        'olympic village atlanta', 'atlanta aquatic center', 'heisman gymnasium', 'atlanta coliseum',
+    ],
+}
+
+# ------------------------------------------------- the photographs chosen, by building (verified)
+# each: file (Commons 'File:...') or loc (Library of Congress item id); caption (one sentence, after
+# the source's own description); optional year + year_note (only when the source's date field is
+# empty and its description dates it); optional credit (when the source's author/source fields
+# need tidying, e.g. a bare URL).
+MANUAL = {
+    # Tech Tower: built as the Academic Building (1888), renamed the Administration Building (1959)
+    'w42706709': [
+        {'file': 'File:Tech Tower and Shop 1899.jpg', 'year': 1899, 'year_note': 'description: "circa 1899 ... published around 1899"',
+         'caption': 'The Academic Building (Tech Tower, right) and the new Shop building (left), seen from Cherry Street near North Avenue, about 1899.',
+         'credit': 'Unknown photographer (published by the Georgia School of Technology about 1899), Georgia Tech Library, Wikimedia Commons'},
+        {'file': 'File:TheodoreRooseveltGeorgiaTech.jpg',
+         'caption': 'President Theodore Roosevelt speaking in front of the Academic Building (Tech Tower) on 20 October 1905.',
+         'credit': 'Unknown photographer, Wikimedia Commons'},
+        {'file': 'File:Academic Building and Carnegie Library, Georgia School of Technology.jpg',
+         'caption': 'The Academic Building (Tech Tower) with the Carnegie Library on the right, from the 1910 Blue Print yearbook.'},
+        {'file': 'File:Academic Building, Georgia School of Technology.jpg',
+         'caption': 'The Academic Building (Tech Tower), from the school\'s Bulletin of July 1913.'},
+        {'file': 'File:Tech Tower, circa 1934.pdf',
+         'caption': 'Tech Tower on the campus of the Georgia School of Technology, from the 1934 Blue Print yearbook (about 1934).'},
+    ],
+    # Carnegie Building: the Carnegie Library (1907), the library until 1953
+    'w42706710': [
+        {'file': 'File:Academic Building and Carnegie Library, Georgia School of Technology.jpg',
+         'caption': 'The Carnegie Library (right) beside the Academic Building (Tech Tower), from the 1910 Blue Print yearbook.'},
+        {'file': 'File:Carnegie Library and Lyman Hall, Georgia School of Technology.jpg',
+         'caption': 'The Carnegie Library, with Lyman Hall in the background, from the 1910 Blue Print yearbook.'},
+        {'file': 'File:Carnegie Library Building, Georgia School of Technology.jpg',
+         'caption': 'The Carnegie Library Building, from the school\'s Bulletin of July 1913.'},
+        {'file': 'File:Carnegie Library, Georgia School of Technology, 1916.jpg',
+         'caption': 'The Carnegie Library, from the school\'s Bulletin of July 1916.'},
+        {'file': 'File:Carnegie Library, Georgia School of Technology.jpg',
+         'caption': 'The Carnegie Library, from the school\'s Bulletin of July 1921.'},
+    ],
+    # Lyman Hall: the Lyman Hall Laboratory of Chemistry (1906)
+    'w42706703': [
+        {'file': 'File:Lyman Hall, Georgia School of Technology.jpg',
+         'caption': 'Lyman Hall, from the 1910 Blue Print yearbook.'},
+        {'file': 'File:Lyman Hall Laboratory of Chemistry.jpg',
+         'caption': 'The Lyman Hall Laboratory of Chemistry, from the school\'s Bulletin of July 1911.'},
+        {'file': 'File:Lyman Hall Laboratory of Chemistry 1913.gif', 'year': 1913, 'year_note': 'description: "circa 1913"',
+         'caption': 'The Lyman Hall Laboratory of Chemistry, about 1913.',
+         'credit': 'Georgia Tech Library (Griffin photograph collection), Wikimedia Commons'},
+        {'file': 'File:Lyman Hall and A. French Building, Georgia Tech.jpg',
+         'caption': 'Lyman Hall, with the A. French Building in the background, from the school\'s Bulletin of July 1917.'},
+        {'file': 'File:Lyman Hall, Georgia Tech.jpg',
+         'caption': 'Lyman Hall, from the school\'s Bulletin of July 1921.'},
+    ],
+    # A. French Building: the A. French Textile School (1898)
+    'w42706702': [
+        {'file': 'File:A. French Building, Georgia School of Technology.jpg',
+         'caption': 'The A. French Building, from the 1910 Blue Print yearbook.'},
+        {'file': 'File:A. French Textile Building, Georgia School of Technology, 1911.jpg',
+         'caption': 'The A. French Textile Building, from the school\'s Bulletin of July 1911.'},
+        {'file': 'File:Lyman Hall and A. French Building, Georgia Tech.jpg',
+         'caption': 'The A. French Building in the background behind Lyman Hall, from the school\'s Bulletin of July 1917.'},
+        {'file': 'File:A. French Textile School.jpg',
+         'caption': 'The A. French Textile Building, from the school\'s Bulletin of July 1921.'},
+    ],
+    # Savant Building: the Electrical (Engineering) Building (1901)
+    'w42830543': [
+        {'file': 'File:Georgia Tech 1900.jpg',
+         'caption': 'A view of the Georgia School of Technology campus about 1900, with the Electrical Building, the Swann Dormitory and the Academic Building.',
+         'credit': 'Georgia Tech Archives (Georgia Tech Library), Wikimedia Commons'},
+        {'file': 'File:Electrical Building, Georgia Tech.jpg',
+         'caption': 'The Electrical Building (now the Savant Building), from the 1910 Blue Print yearbook.'},
+        {'file': 'File:Electrical Building, Georgia School of Technology, 1911.jpg',
+         'caption': 'The Electrical Building (now the Savant Building), from the school\'s Bulletin of July 1911.'},
+        {'file': 'File:Swann Dormitory and Electrical Building, Georgia School of Technology.jpg',
+         'caption': 'The Swann Dormitory (left) and the Electrical Building (right), from the school\'s Bulletin of July 1913.'},
+        {'file': 'File:Electrical Building, Georgia School of Technology.jpg',
+         'caption': 'The Electrical Building (now the Savant Building), from the school\'s Bulletin of July 1921.'},
+    ],
+    # Swann Building: the Janie Austell Swann Dormitory (1901)
+    'w42830610': [
+        {'file': 'File:Georgia Tech 1900.jpg',
+         'caption': 'A view of the Georgia School of Technology campus about 1900, with the Swann Dormitory, the Electrical Building and the Academic Building.',
+         'credit': 'Georgia Tech Archives (Georgia Tech Library), Wikimedia Commons'},
+        {'file': 'File:Campus of the Georgia School of Technology, 1908.jpg',
+         'caption': 'The campus of the Georgia School of Technology in 1908 from the 1908 Blue Print yearbook, with the Swann Dormitory, the Electrical Building and the Academic Building.'},
+        {'file': 'File:Swann Dormitory, Georgia Tech.jpg',
+         'caption': 'The Swann Dormitory, from the 1910 Blue Print yearbook.'},
+        {'file': 'File:Swann Dormitory, Georgia School of Technology.jpg',
+         'caption': 'The Swann Dormitory, from the school\'s Bulletin of July 1913.'},
+        {'file': 'File:Swann Dormitory and Electrical Building, Georgia School of Technology.jpg',
+         'caption': 'The Swann Dormitory (left) and the Electrical Building (right), from the school\'s Bulletin of July 1913.'},
+    ],
+    # Chapin Building: the Joseph Brown Whitehead Memorial Hospital (1911), renamed in 1987
+    'w42830641': [
+        {'file': 'File:Joseph Brown Whitehead Memorial Hospital, Georgia School of Technology.jpg',
+         'caption': 'The Joseph Brown Whitehead Memorial Hospital (now the Chapin Building), from the school\'s Bulletin of July 1913.'},
+        {'file': 'File:Whitehead Memorial Hospital.jpg',
+         'caption': 'The Whitehead Memorial Hospital (now the Chapin Building), from the school\'s Bulletin of July 1921.'},
+    ],
+    # Alumni and Faculty House: the Rockefeller YMCA Building (1911)
+    'w42706716': [
+        {'file': 'File:Rockefeller YMCA Building, Georgia School of Technology.jpg',
+         'caption': 'The Rockefeller YMCA Building (now the Alumni and Faculty House), from the school\'s Bulletin of July 1911.'},
+        {'file': 'File:Georgia Tech YMCA.jpg',
+         'caption': 'The YMCA building (now the Alumni and Faculty House), from the school\'s Bulletin of July 1917.'},
+        {'file': 'File:Lobby and Reading Room, Georgia Tech YMCA, 1917.jpg',
+         'caption': 'The lobby and reading room inside the YMCA building, from the school\'s Bulletin of July 1917.'},
+        {'file': 'File:Lunch Room, Georgia Tech YMCA, 1917.jpg',
+         'caption': 'The lunch room inside the YMCA building, from the school\'s Bulletin of July 1917.'},
+    ],
+    # Coon Building (recorded here as 1920). Kept only the 1913 view of the shop wings, because a source
+    # says they are the Coon Building's first units: Wikipedia, "Main campus of the Georgia Institute of
+    # Technology" (Coon Building: "constructed in 1912 ... Originally called the New Shop Building") and
+    # "Georgia Institute of Technology Historic District" ("John Saylor Coon Building (five units completed
+    # between 1911-1938)"). The Bulletin's 1913 "Mechanical Engineering Building" is left out: nothing says
+    # it is the present building (it may be the old Shop).
+    'w42831047': [
+        {'file': 'File:New Engineering Shop Buildings, Georgia School of Technology.jpg',
+         'caption': 'The New Engineering Shop Buildings, the first units of what became the Coon Building (first called the New Shop Building), from the school\'s Bulletin of July 1913.'},
+    ],
+    # Knowles Dormitory (1897-1992)
+    'lost-knowles': [
+        {'file': 'File:Knowles Dormitory, Georgia School of Technology.jpg',
+         'caption': 'The Knowles Dormitory, from the school\'s Bulletin of July 1913.'},
+    ],
+    # the Shop as rebuilt in 1892 (demolished 1968)
+    'lost-shop2': [
+        {'file': 'File:Tech Tower and Shop 1899.jpg', 'year': 1899, 'year_note': 'description: "circa 1899 ... published around 1899"',
+         'caption': 'The new Shop building (left) beside the Academic Building (Tech Tower), seen from Cherry Street near North Avenue, about 1899.',
+         'credit': 'Unknown photographer (published by the Georgia School of Technology about 1899), Georgia Tech Library, Wikimedia Commons'},
+    ],
+    # Brittain Dining Hall (1928)
+    'w42706747': [
+        {'file': 'File:Brittain Dining Hall, circa 1934.pdf',
+         'caption': 'Brittain Dining Hall, from the 1934 Blue Print yearbook (about 1934).'},
+        {'file': 'File:Grant Field, circa 1945.png',
+         'caption': 'Grant Field looking east about 1945, with Brittain Dining Hall and several dormitories in the background (cover of the Georgia Tech Alumnus).'},
+    ],
+    # Harris Hall (1926)
+    'w42706743': [
+        {'file': 'File:Harris Hall, Georgia School of Technology.jpg',
+         'caption': 'Harris Hall, from the Technique of 17 September 1926.'},
+    ],
+    # Hinman Research Building (the Engineering Research Building)
+    'r4578450': [
+        {'file': 'File:Georgia Tech Hinman Building.jpg', 'credit': 'Georgia Tech Research Institute (GTRI 75th anniversary media), Wikimedia Commons',
+         'caption': 'The Hinman Research Building (the Engineering Research Building), home of the Georgia Tech Research Institute, about 1951 after its renovation.'},
+    ],
+    # Architecture East: the Architecture Building of 1952
+    'w42829998': [
+        {'file': 'File:Georgia Tech Architecture Building, 1952.png',
+         'caption': 'The Architecture Building (now Architecture East), on the cover of the Georgia Tech Alumnus, autumn 1952.'},
+    ],
+    # Van Leer Building (1961)
+    'w42706132': [
+        {'file': 'File:Blake R. Van Leer Building, circa 1967.png',
+         'caption': 'The Blake R. Van Leer Building, from the 1967 Blue Print yearbook (about 1967).'},
+    ],
+    # Skiles Building (1959)
+    'r302115': [
+        {'file': 'File:William Vernon Skiles Classroom Building, circa 1967.png',
+         'caption': 'The William Vernon Skiles Classroom Building, from the 1967 Blue Print yearbook (about 1967).'},
+    ],
+    # O'Keefe Building: O'Keefe High School
+    'w42726100': [
+        {'file': "File:O'Keefe High School, Georgia Tech, circa 1967.png",
+         'caption': "O'Keefe High School (now the O'Keefe Building), from the 1967 Blue Print yearbook (about 1967)."},
+    ],
+    # Student Center (1970)
+    'r3178621': [
+        {'file': 'File:Georgia Tech Student Center, circa 1972.png',
+         'caption': 'The Student Center, from the 1972 Blue Print yearbook (about 1972).'},
+    ],
+    # Alexander Memorial Coliseum (1956-2011) and McCamish Pavilion, built inside its dome
+    'lost-coliseum': [
+        {'file': 'File:Alexander Coliseum interior 1980 GA1.jpg',
+         'caption': 'The interior of Alexander Memorial Coliseum in 1980 (scanned Ektachrome slide).'},
+    ],
+    'w42726641': [
+        {'file': 'File:Alexander Coliseum interior 1980 GA1.jpg',
+         'caption': 'The interior of Alexander Memorial Coliseum, before it was rebuilt as McCamish Pavilion, in 1980 (scanned Ektachrome slide).'},
+    ],
+    # Neely Nuclear Research Center (1963-2000)
+    'lost-neely': [
+        # dated only "1960s"; its first year, 1960, would put it before the reactor was finished (1963)
+        {'file': 'File:Neely Nuclear Reactor.jpg', 'credit': 'Georgia Tech Research Institute (GTRI 75th anniversary media), Wikimedia Commons',
+         'year_fixed': None, 'year_note': 'date field "1960s"; the building was completed in 1963',
+         'caption': 'The research reactor inside the Neely Nuclear Research Center, in the 1960s.'},
+    ],
+    # Campus Recreation Center: the Georgia Tech Aquatic Center of the 1996 Olympics
+    'w179224195': [
+        {'file': 'File:Georgia Tech Aquatic Center (1996).JPEG',
+         'caption': 'Aerial view of the Georgia Tech Aquatic Center, an open-air venue of the 1996 Summer Olympics, on 31 July 1996.',
+         'credit': 'MSGT Joseph Pittelli, U.S. Air Force (Defense Visual Information, VIRIN 960731-F-2723P-018), Wikimedia Commons'},
+        {'file': 'File:JO Atlanta 1996 - Piscine.jpg', 'year': 1996, 'year_note': 'description: "Creation Date: (1996)"',
+         'caption': 'The swimming venue of the 1996 Atlanta Olympics (the Georgia Tech Aquatic Center) with its crowd, 1996.',
+         'credit': 'Dr. Edwin P. Ewing, Jr., CDC Public Health Image Library (PHIL 1490), Wikimedia Commons'},
+    ],
+}
+
+
+# ------------------------------------------------------------------------------- fetching
+_last = {}
+
+
+def fetch(url, params=None):
+    if params: url += ('&' if '?' in url else '?') + urllib.parse.urlencode(params)
+    host = urllib.parse.urlsplit(url).hostname
+    for attempt in range(8):
+        dt = time.time() - _last.get(host, 0)
+        if dt < GAP.get(host, 1.5): time.sleep(GAP.get(host, 1.5) - dt)
+        _last[host] = time.time()
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': 'application/json'})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 500, 502, 503, 504): raise
+            ra = e.headers.get('Retry-After')
+            wait = min(int(ra) if ra and ra.isdigit() else 15 * (attempt + 1), 120)
+            print(f'  {e.code}, waiting {wait}s', flush=True); time.sleep(wait)
+        except (urllib.error.URLError, TimeoutError) as e:
+            print('  retry', e, flush=True); time.sleep(10 * (attempt + 1))
+    raise RuntimeError('gave up on ' + url)
+
+
+def plain(s):
+    s = re.sub(r'<[^>]+>', ' ', str(s) if s is not None else '')
+    return re.sub(r'\s+', ' ', html.unescape(s)).strip()
+
+
+def upload_url(u):
+    """Commons thumbnail URL on upload.wikimedia.org, without the tracking query."""
+    u = u.split('?')[0]
+    return u.replace('https://thumb.wikimedia.org/', 'https://upload.wikimedia.org/')
+
+
+def first_year(s):
+    ys = [int(y) for y in re.findall(r'(?<!\d)(1[89]\d\d|20[0-2]\d)(?!\d)', s or '')]
+    return min(ys) if ys else None
+
+
+def commons_info(titles):
+    """title -> metadata, with the ~1280 px and ~400 px image URLs."""
+    out = {}
+    titles = sorted(set(titles))
+    for k in range(0, len(titles), 50):
+        chunk = '|'.join(titles[k:k + 50])
+        big = fetch(COMMONS, {'action': 'query', 'titles': chunk, 'prop': 'imageinfo', 'iiprop': 'url|extmetadata|size|mime',
+                              'iiurlwidth': 1280, 'format': 'json', 'formatversion': 2})
+        small = fetch(COMMONS, {'action': 'query', 'titles': chunk, 'prop': 'imageinfo', 'iiprop': 'url',
+                                'iiurlwidth': 500, 'format': 'json', 'formatversion': 2})
+        thumbs = {p['title']: (p.get('imageinfo') or [{}])[0] for p in small.get('query', {}).get('pages', [])}  # 500 px
+        norm = {n['to']: n['from'] for n in big.get('query', {}).get('normalized', [])}
+        for p in big.get('query', {}).get('pages', []):
+            ii = (p.get('imageinfo') or [None])[0]
+            if not ii:
+                print('  missing on Commons:', p['title']); continue
+            m = {k2: plain(v.get('value')) for k2, v in ii.get('extmetadata', {}).items()}
+            t400 = thumbs.get(p['title'], {})
+            out[norm.get(p['title'], p['title'])] = {
+                'src': upload_url(ii.get('thumburl') or ii['url']),
+                'thumb': upload_url(t400.get('thumburl') or t400.get('url') or ii.get('thumburl') or ii['url']),
+                'page': ii.get('descriptionurl', ''),
+                'licence': m.get('LicenseShortName', ''),
+                'date': m.get('DateTimeOriginal', ''),
+                'artist': m.get('Artist', ''),
+                'credit': m.get('Credit', ''),
+            }
+    return out
+
+
+def loc_info(item):
+    d = fetch(f'https://www.loc.gov/item/{item}/', {'fo': 'json'})
+    it = d['item']
+    files = [f for r in d.get('resources', []) for fs in r.get('files', []) for f in fs if f.get('mimetype') == 'image/jpeg']
+    def near(w): return min(files, key=lambda f: abs((f.get('width') or 0) - w))['url']
+    names = [plain(n) for n in it.get('contributor_names', []) or []]
+    return {'src': near(1024), 'thumb': near(400), 'page': f'https://www.loc.gov/item/{item}/',
+            'licence': plain(it.get('rights_advisory') or ''), 'date': plain(str(it.get('date') or '')),
+            'artist': '; '.join(names), 'credit': 'Library of Congress'}
+
+
+def tidy_credit(meta):
+    """'author, source, Wikimedia Commons' from the file's author and source fields."""
+    a = meta['artist']
+    a = re.sub(r'^(Unknown author\s*)+$', 'Unknown author', a)
+    if a.lower() in ('', 'unknown', 'unknown author'): a = ''
+    c = re.sub(r'https?://\S+(\s+(on|from|as seen on|at)(?=\s|$))?', '', meta['credit'])
+    c = re.sub(r'\s+,', ',', re.sub(r'\s+', ' ', c)).strip(' ;,.')
+    if re.match(r'(own work|transferred from)', c, re.I): c = ''
+    a, c = (re.sub(r'\b[a-z]{1,3}:(?=[A-Z])', '', x) for x in (a, c))  # wiki-link prefixes such as en:
+    parts = [x for x in (a, c) if x]
+    return ', '.join(parts + ['Wikimedia Commons']) if parts else 'Unknown photographer, Wikimedia Commons'
+
+
+def main():
+    site = sys.argv[1] if len(sys.argv) > 1 else 'gatech'
+    blds = json.load(open(os.path.join(ROOT, 'tools', 'data', 'gt_buildings.json')))
+    ids = {b['id'] for b in blds}
+    built = {b['id']: b.get('built') for b in blds}
+    bad = set(MANUAL) - ids
+    if bad: sys.exit(f'unknown building ids: {sorted(bad)}')
+    files = [p['file'] for ps in MANUAL.values() for p in ps if 'file' in p]
+    info = commons_info(files)
+    for ps in MANUAL.values():
+        for p in ps:
+            if 'loc' in p and p['loc'] not in info: info[p['loc']] = loc_info(p['loc'])
+    out = {}
+    for rid, ps in MANUAL.items():
+        rows = []
+        for p in ps:
+            key = p.get('file') or p.get('loc')
+            meta = info.get(key)
+            if not meta:
+                print('  skipped (no metadata):', key); continue
+            year = p['year_fixed'] if 'year_fixed' in p else (first_year(meta['date']) or p.get('year'))
+            credit = p.get('credit') or (tidy_credit(meta) if 'file' in p else f"{meta['artist']}, Library of Congress".lstrip(', '))
+            if not meta['licence']:
+                print('  skipped (no licence stated):', key); continue
+            if year and built.get(rid) and year < built[rid] - 1:
+                print(f'  note: {key} ({year}) is dated before {rid} was built ({built[rid]}); kept by the exception noted in MANUAL')
+            rows.append([meta['src'], meta['page'], credit, meta['licence'], year, p['caption'], meta['thumb']])
+        seen = set()
+        rows = [r for r in rows if not (r[1] in seen or seen.add(r[1]))]
+        rows.sort(key=lambda r: r[4] or 9999)
+        if rows: out[rid] = rows[:MAX]
+    fn = os.path.join(ROOT, site, 'data', 'histphotos.json')
+    with open(fn, 'w', encoding='utf-8') as f:
+        json.dump(out, f, ensure_ascii=False, indent=1)
+        f.write('\n')
+    years = [r[4] for v in out.values() for r in v if r[4]]
+    print(f'wrote {fn}: {sum(len(v) for v in out.values())} photographs for {len(out)} buildings'
+          + (f', {min(years)}-{max(years)}' if years else ''))
+
+
+if __name__ == '__main__':
+    main()

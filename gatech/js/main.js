@@ -98,8 +98,11 @@ class GaTech extends SpotApp {
     for (const r of records) if (photos?.[r.id]) r.photos = photos[r.id];
     // historical photographs (tools/gen_histphotos.py) first, oldest first, then today's
     for (const r of records) {
-      const h = hist?.[r.id];
-      if (!h?.length) continue;
+      // (a photograph dated well before the building's recorded year shows something else, an
+      // earlier building most likely: left off, unless its caption says it is the construction or
+      // the building before a rebuilding)
+      const h = (hist?.[r.id] || []).filter((p) => p[4] == null || r.undated || p[4] >= r.built - 1 || /construction|before it was rebuilt/i.test(p[5] || ''));
+      if (!h.length) continue;
       const seen = new Set(h.map((p) => p[1]));
       r.photos = [...h, ...(r.photos || []).filter((p) => !seen.has(p[1]))];
     }
