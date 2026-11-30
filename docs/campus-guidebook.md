@@ -1229,6 +1229,14 @@ Field, Tech Square, West Campus, Aerial, Toward Midtown and Toward Downtown (fro
 Tower, looking at the skylines: "move the year to watch the skyline change"), Blueprint. Tall
 phone screens get the `portrait` view as their overview.
 
+### 6.2b The Overview follows the years
+
+A fixed overview made for today shows the 1890s as kilometres of empty fields with the campus a
+speck in one corner. The Overview (the chip, Home, the page's first view) is instead the campus of
+the year shown, framed (`campusFrame` in `main.js`: the standing campus buildings, a few far-flung
+ones left out, fitted to the screen from the configured overview's direction). While the clock
+plays, the camera eases out (or in) to keep the campus of the year in view as it grows.
+
 ### 6.3 The tours
 
 The Tour button opens a menu of three (`scooter.js` `buildMenu`): the history tour, a scooter
@@ -1816,3 +1824,5 @@ Append newest last, one line per change, with the date.
 - **2026-11-30 (ride, photos, cars)**: the ride bar and the walk engine's pace fix (6.11); the
   full-screen gallery (6.12); today's car modelled from a side profile; `ride_test.js`,
   `gallery_test.js`.
+- **2026-11-30 (overview)**: the Overview follows the years (6.2b); the stadium tour's seat on the
+  seats; phone notes below the views row.

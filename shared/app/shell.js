@@ -259,6 +259,8 @@ export class SpotApp {
     const [cp, ct] = views[params.get('view')] || views.default;
     camera.position.set(...cp); controls.target.set(...ct); controls.update();
     this.home = { pos: new THREE.Vector3(...views.default[0]), target: new THREE.Vector3(...views.default[1]) };
+    // (a spot may open on a view of its own making, e.g. what stood in the year shown)
+    if (!params.get('view')) this.startView?.(params);
     this.setTime(params.has('t') ? parseFloat(params.get('t')) : (cfg.hour ?? 15.5));
     if (params.get('era') === 'built') this.setEra('built');
     if (params.get('xray')) this.setXray(true);

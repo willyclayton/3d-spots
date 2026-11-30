@@ -421,3 +421,5 @@ body.touring .buzz-btn { display: none; }
 /* riding: Buzz steps aside (End leaves the ride), and the names going by sit just above the ride bar */
 body.riding .buzz-btn { display: none; }
 .ride-cap { top: auto !important; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 70px); }
+/* on a phone, notes appear below the views row, not over it */
+@media (max-width: 860px) { #toast { top: calc(env(safe-area-inset-top) + 112px); } }

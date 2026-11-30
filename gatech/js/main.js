@@ -24,7 +24,7 @@ import { buildCars, buildLamps } from './cars.js';
 import { buildLandmarks } from './landmarks.js';
 import { buildTrees } from './trees.js';
 import { YearClock } from './clock.js';
-import { gtTour, stadiumTour, unstagger } from './tour.js';
+import { gtTour, stadiumTour, unstagger, frameRecords } from './tour.js';
 
 const CONFIG = {
   id: 'gatech', name: 'Atlanta',
@@ -448,7 +448,40 @@ class GaTech extends SpotApp {
     document.querySelector('#viewChips .bp-chip')?.classList.toggle('on', on);
     if (on) this.ui.toast?.('Blueprint: drag to move, scroll or pinch to zoom, click a building');
   }
-  flyHome() { this.follow = true; this.markView('default'); return super.flyHome(); }
+  // the Overview is the campus of the year shown, framed (the Hill in the 1880s, the whole
+  // campus today), seen from the direction of the configured overview
+  campusFrame() {
+    const y = this.clock.year;
+    let recs = this.records.filter((r) => r.campus && !r.partOf && !r.hidden && !r.techwood && !r.clarkhowell && !r.schematic && standing(r, y));
+    if (!recs.length) recs = this.records.filter((r) => r.num === '35');
+    // the campus's core: a few far-flung buildings (a house across town) are left out of the frame
+    if (recs.length > 8) {
+      const xs = recs.map((r) => r.cx).sort((a, b) => a - b), zs = recs.map((r) => r.cz).sort((a, b) => a - b);
+      const mx = xs[xs.length >> 1], mz = zs[zs.length >> 1];
+      const ds = recs.map((r) => Math.hypot(r.cx - mx, r.cz - mz)).sort((a, b) => a - b);
+      const lim = Math.max(300, ds[Math.floor(ds.length * 0.85)] * 1.3);
+      recs = recs.filter((r) => Math.hypot(r.cx - mx, r.cz - mz) <= lim);
+    }
+    const [p, t] = this.cfg.views.default;
+    return frameRecords(this, recs, { az: Math.atan2(p[0] - t[0], p[2] - t[2]), elev: 0.52, minR: 130, pad: 45 });
+  }
+  // the page opens on the campus of its year (unless a view, place, tour or walk was asked for)
+  startView(params) {
+    if (['place', 'tour', 'walk'].some((k) => params.has(k))) return;
+    const f = this.campusFrame();
+    if (!f) return;
+    this.camera.position.copy(f.pos); this.controls.target.copy(f.target); this.controls.update();
+  }
+  flyToView(name) {
+    if (name === 'default') { const f = this.campusFrame(); if (f) return this.flyTo(f.pos, f.target); }
+    return super.flyToView(name);
+  }
+  flyHome() {
+    this.follow = true; this.markView('default');
+    if (this.state.mode !== 'orbit') this.setMode('orbit');
+    this.ui.hideInfo();
+    return this.flyToView('default');
+  }
   pickables() { return [this.ground]; }
 
   applyToggle(name, on) {
@@ -501,10 +534,19 @@ class GaTech extends SpotApp {
       const off = cam.clone().sub(t).applyAxisAngle(new THREE.Vector3(0, 1, 0), dt * this.tourOrbit.rate);
       cam.copy(t).add(off);
     }
-    // while the clock plays, the camera turns slowly round the campus
+    // while the clock plays, the camera turns slowly round the campus, and eases out (or in) to
+    // keep the campus of the year in view as it grows
     if (this.follow && this.clock.playing && this.state.mode === 'orbit' && !this.fly && !this.tour.active) {
       const t = this.controls.target, cam = this.camera.position;
+      this._frameT = (this._frameT || 0) - dt;
+      if (this._frameT <= 0) { this._frameT = 1; this._frame = this.campusFrame(); }
       const off = cam.clone().sub(t).applyAxisAngle(new THREE.Vector3(0, 1, 0), dt * 0.035);
+      const f = this._frame;
+      if (f) {
+        const k = 1 - Math.exp(-dt * 0.5);
+        t.lerp(f.target, k);
+        off.setLength(THREE.MathUtils.lerp(off.length(), f.pos.distanceTo(f.target), k));
+      }
       cam.copy(t).add(off);
     }
   }
