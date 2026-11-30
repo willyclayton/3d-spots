@@ -25,6 +25,7 @@ export function createTour(app, stops) {
     if (n < 0 || n >= stops.length) return;
     const my = ++token;
     app.walk.cancelAuto(false);
+    app.tourPrepare?.();          // (the spot's own: leave a walk, a ride, a route...)
     i = n; timer = 0; waiting = true;
     playing = true;
     render();

@@ -1682,6 +1682,14 @@ Geometry and data
   with a dome part, and moved 2.7 km downtown when another dome came first. Match by distance.
 - Fine paint (yard lines) does not belong in a map-wide texture: draw it on its own plane.
 - A heightfield of a stadium is a blob (5.11).
+- A tour started from street view, a ride or a walked route stayed at eye level on the old route:
+  every stop must first return to the map (`app.tourPrepare`, called by the tour engine before
+  each stop), whatever stop it is and whatever the visitor did since.
+- Big text is a narrow screen. A phone with its text at 115-120% lays out like a 320-340 px screen;
+  flex items do not shrink below their text unless `min-width: 0`, so a row of buttons pushed the
+  tour card off both sides. Test at 320 px (`tests/tour_phone.js 320`).
+- The design pass's button padding again overrode the phone rule (as with the chips), and the
+  toolbar's last button fell off: phone rules go after the general ones.
 - A later CSS block resets what an earlier media query set: the design pass's `.view-chips
   { top: 12px }` put the views on top of the title on every phone. Put narrow-screen rules after
   the general ones, or repeat them.
@@ -1780,3 +1788,5 @@ Append newest last, one line per change, with the date.
   streets and trees dated by setting; 5.13 the track and pools by era; pitfalls.
 - **2026-11-30 (touch)**: 6.14 map gestures on touch screens (`touchmap.js`, `touch_test.js`),
   with the stale-matrix, gesture-decision and ghost-click pitfalls.
+- **2026-11-30 (tour fix)**: tours return to the map from street view, rides and routes; the tour
+  card, toolbar and year bar fit at 320 px; `tests/tour_phone.js`; pitfalls.

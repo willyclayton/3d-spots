@@ -201,7 +201,7 @@ export class Directions {
     // in the toolbar, next to the tour
     const b = document.createElement('button');
     b.className = 'tool dir-btn'; b.id = 'dirBtn'; b.type = 'button'; b.title = 'Walking directions between buildings';
-    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.7 11.3 12.7 2.3a1 1 0 0 0-1.4 0l-9 9a1 1 0 0 0 0 1.4l9 9a1 1 0 0 0 1.4 0l9-9a1 1 0 0 0 0-1.4zM14 14.5V12h-4v3H8v-4a1 1 0 0 1 1-1h5V7.5l3.5 3.5-3.5 3.5z"/></svg><span>Directions</span>';
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.7 11.3 12.7 2.3a1 1 0 0 0-1.4 0l-9 9a1 1 0 0 0 0 1.4l9 9a1 1 0 0 0 1.4 0l9-9a1 1 0 0 0 0-1.4zM14 14.5V12h-4v3H8v-4a1 1 0 0 1 1-1h5V7.5l3.5 3.5-3.5 3.5z"/></svg><span><i class="lbl-lg">Directions</i><i class="lbl-sm">Route</i></span>';
     const tb = document.getElementById('tourBtn');
     if (tb) tb.after(b); else document.body.appendChild(b);
     const p = document.createElement('div');
@@ -292,7 +292,7 @@ export class Directions {
         void main() {
           vec3 p = position;
           float d = distance((modelMatrix * vec4(p, 1.0)).xyz, cameraPosition);
-          vW = clamp(d * 0.006, 0.3, 9.0);
+          vW = clamp(d * 0.006, 0.16, 9.0);     // (small underfoot, readable from the air)
           p.xz += aSide * vW;
           p.y += min(d * 0.002, 2.0);
           vUv = uv;
@@ -350,7 +350,7 @@ export class Directions {
     // face the way the route goes
     const [nx, nz] = r.pts[Math.min(2, r.pts.length - 1)];
     app.walk.yaw = Math.atan2(-(nx - x), -(nz - z)); app.walk.apply();
-    app.walk.autoWalk(pts, { speed: 8 }).then((done) => { if (done) app.ui.toast?.('You have arrived'); });
+    app.walk.autoWalk(pts, { speed: 8 }).then((done) => { if (done) { app.ui.toast?.('You have arrived'); this.clear(); } });
     app.ui.toast?.('Walking the route · drag to look round · any key or the joystick takes over');
   }
   update(dt) { if (this.U) this.U.uTime.value += dt; }

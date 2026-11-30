@@ -383,3 +383,18 @@ body.riding .ride-end { display: block; }
   /* the views scroll sideways: fade the edge so it shows there is more */
   .view-chips { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right: 22px; }
 }
+/* the toolbar on a phone: the full width, its buttons sharing it evenly (after the design pass's
+   padding above, which would otherwise make them too wide and push the last one off) */
+@media (max-width: 860px) {
+  #toolbar { width: calc(100vw - 12px); max-width: 520px; justify-content: space-between; gap: 2px; padding: 4px; }
+  #toolbar > .tool:not(.hidden), #toolbar > .seg { flex: 1 1 0; min-width: 0; }
+  #toolbar > .seg { flex: 3 1 0; display: flex; }
+  #toolbar .seg button { flex: 1 1 0; min-width: 0; }
+  .tool, .seg button { padding: 6px 2px; min-width: 0; }
+  .tool span, .seg button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+/* during a tour Buzz stays out of the way (the tour card is where he sits) */
+body.touring .buzz-btn { display: none; }
+.dir-btn i { font-style: normal; }
+.dir-btn .lbl-sm { display: none; }
+@media (max-width: 360px) { .dir-btn .lbl-lg { display: none; } .dir-btn .lbl-sm { display: inline; } }

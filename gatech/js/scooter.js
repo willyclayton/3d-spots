@@ -135,7 +135,7 @@ export class Scooter {
     this.active = true; this.mesh.visible = true; this.seen = new Set();
     document.body.classList.add('riding');
     const pts = P.slice(1).map(([px, pz]) => new THREE.Vector3(px, app.terrain.heightAt(px, pz), pz));
-    W.autoWalk(pts, { speed: SPEED }).then((done) => { this.stop(); if (done) app.ui.toast?.('End of the ride'); });
+    W.autoWalk(pts, { speed: SPEED }).then((done) => { this.stop(); if (done) { app.ui.toast?.('End of the ride'); app.directions?.clear(); } });
     app.ui.toast?.(hint);
   }
 

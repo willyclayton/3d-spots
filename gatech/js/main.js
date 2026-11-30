@@ -150,6 +150,15 @@ class GaTech extends SpotApp {
     // the stadium's card: its own tour, stand by stand
     const st = places.find((p) => p.id === 'stadium');
     this.tourCleanup = () => unstagger(this);
+    // a tour starts from the map: out of street view, a ride or a walk, the route put away
+    this.tourPrepare = () => {
+      this.scooter?.stop();
+      if (document.body.classList.contains('street-view')) this.streetView?.exit();
+      if (this.state.mode !== 'orbit') this.setMode('orbit');
+      this.directions?.clear();
+      document.getElementById('dirPanel')?.classList.add('hidden');
+      if (this.blueprint?.active) this.toggleBlueprint?.(false);
+    };
     trackDock();
     this.startStadiumTour = () => { this.ui.hideInfo(); this.tour.start(0, stadiumTour(this)); };
     if (st) st.actions = [{ label: 'Its history, stand by stand', run: () => this.startStadiumTour() }];
