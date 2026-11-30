@@ -4,7 +4,7 @@
 // it was.
 import { TECHWOOD } from './history.js';
 import { HABS } from './habs.js';
-const ph = ([src, page, credit, licence, year, cap]) => ({ src, page, credit, licence, year, cap });
+const ph = ([src, page, credit, licence, year, cap, thumb]) => ({ src, page, credit, licence, year, cap, thumb });
 
 export const GROUPS = [
   { id: 'hill', name: 'The Hill, 1888–1919' },

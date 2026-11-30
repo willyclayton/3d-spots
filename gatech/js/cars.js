@@ -21,7 +21,7 @@ function partsGeometry(parts) {
   return BufferGeometryUtils.mergeGeometries(out);
 }
 const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
-const wheel = (r, w, x, z) => new THREE.CylinderGeometry(r, r, w, 8).rotateX(Math.PI / 2).translate(x, r, z);
+const wheel = (r, w, x, z) => new THREE.CylinderGeometry(r, r, w, 14).rotateX(Math.PI / 2).translate(x, r, z);
 
 // a horse and buggy (horse at the front, +x): before the motor car took the streets
 function buggy() {
@@ -57,11 +57,28 @@ const MODELS = {
     [box(0.12, 0.2, 2.0, 2.68, 0.45, 0), 0.55], [box(0.12, 0.2, 2.0, -2.68, 0.45, 0), 0.55],
     [box(0.75, 0.5, 2.02, 1.7, 0.33, 0), 0.04], [box(0.75, 0.5, 2.02, -1.75, 0.33, 0), 0.04],
   ]),
-  // today's car
+  // today's car: a side profile extruded and rounded (bonnet, windscreen, roof, boot), the cabin's
+  // glass under a painted roof and pillars, wheels with hubs, lamps front and back
   now: () => {
-    const cab = new THREE.CylinderGeometry(0.88, 1.18, 0.58, 4, 1, true).rotateY(Math.PI / 4).scale(1.45, 1, 0.98).translate(-0.25, 1.27, 0);
-    const glass = new THREE.CylinderGeometry(0.9, 1.2, 0.42, 4, 1, true).rotateY(Math.PI / 4).scale(1.47, 1, 1.0).translate(-0.25, 1.25, 0);
-    return partsGeometry([[box(4.5, 0.72, 1.8, 0, 0.62, 0), 1], [cab, 1], [glass, 0.08], [box(0.66, 0.6, 1.86, 1.4, 0.3, 0), 0.04], [box(0.66, 0.6, 1.86, -1.45, 0.3, 0), 0.04]]);
+    const ext = (pts, depth, bevel = 0) => {
+      const sh = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
+      return new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2, curveSegments: 1 }).translate(0, 0, -depth / 2);
+    };
+    const body = ext([[-2.22, 0.34], [2.22, 0.34], [2.3, 0.6], [2.12, 0.8], [0.95, 0.94], [-1.62, 0.99], [-2.2, 0.93], [-2.3, 0.62]], 1.62, 0.07);
+    const cabin = ext([[0.92, 0.95], [0.26, 1.38], [-0.98, 1.4], [-1.62, 0.99]], 1.48);
+    const roof = ext([[0.3, 1.36], [0.24, 1.42], [-0.98, 1.44], [-1.05, 1.38]], 1.52, 0.03);
+    const pillar = (x0, x1, y1) => ext([[x0, 0.96], [x1, y1], [x1 - 0.07, y1], [x0 - 0.07, 0.96]], 1.51);
+    const tyre = (x, z) => new THREE.CylinderGeometry(0.33, 0.33, 0.22, 16).rotateX(Math.PI / 2).translate(x, 0.33, z);
+    const hub = (x, z) => new THREE.CylinderGeometry(0.19, 0.19, 0.02, 12).rotateX(Math.PI / 2).translate(x, 0.33, z);
+    return partsGeometry([
+      [body, 1], [cabin, 0.08], [roof, 1],
+      [pillar(-0.3, -0.3, 1.41), 1], [pillar(-1.5, -1.0, 1.39), 1],                       // B and C pillars
+      [tyre(1.42, 0.8), 0.04], [tyre(1.42, -0.8), 0.04], [tyre(-1.42, 0.8), 0.04], [tyre(-1.42, -0.8), 0.04],
+      [hub(1.42, 0.915), 0.55], [hub(1.42, -0.915), 0.55], [hub(-1.42, 0.915), 0.55], [hub(-1.42, -0.915), 0.55],
+      [box(0.06, 0.12, 0.34, 2.3, 0.7, 0.58), 0.95], [box(0.06, 0.12, 0.34, 2.3, 0.7, -0.58), 0.95],   // headlamps
+      [box(0.06, 0.1, 0.36, -2.33, 0.78, 0.58), 0.3], [box(0.06, 0.1, 0.36, -2.33, 0.78, -0.58), 0.3], // tail lamps
+      [box(0.08, 0.16, 1.5, 2.33, 0.42, 0), 0.04], [box(0.08, 0.16, 1.5, -2.35, 0.42, 0), 0.04],      // bumpers' black strips
+    ]);
   },
 };
 const ERAS = [

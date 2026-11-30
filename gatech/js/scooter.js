@@ -67,9 +67,30 @@ export class Scooter {
     this.heading = 0; this.active = false;
     this.cap = document.createElement('div'); this.cap.className = 'ride-cap'; this.cap.setAttribute('aria-live', 'polite');
     document.body.appendChild(this.cap);
-    this.endBtn = document.createElement('button'); this.endBtn.className = 'ride-end'; this.endBtn.type = 'button'; this.endBtn.textContent = 'End ride';
-    this.endBtn.addEventListener('click', () => { this.stop(); app.streetView?.exit(); });
-    document.body.appendChild(this.endBtn);
+    // the ride's controls: pause, how fast (remembered), the time left, and the way out. No
+    // steering: the scooter follows the route; the view is free (drag to look round)
+    try { this.k = +(localStorage.getItem('ride-speed') || 1) || 1; } catch (e) { this.k = 1; }
+    const bar = this.bar = document.createElement('div');
+    bar.className = 'ride-bar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Ride');
+    bar.innerHTML = `<button class="rb-pause" type="button" aria-label="Pause the ride">❚❚</button>
+      <div class="rb-speed" role="radiogroup" aria-label="Speed">${[1, 2, 4].map((k) => `<button type="button" role="radio" data-k="${k}">${k}×</button>`).join('')}</div>
+      <span class="rb-left" aria-live="off"></span>
+      <button class="rb-end" type="button">End</button>`;
+    document.body.appendChild(bar);
+    const sync = () => bar.querySelectorAll('.rb-speed button').forEach((b) => { const on = +b.dataset.k === this.k; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+    sync();
+    bar.querySelector('.rb-speed').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      this.k = +b.dataset.k; sync();
+      try { localStorage.setItem('ride-speed', String(this.k)); } catch (err) { /* private mode */ }
+      if (app.walk.auto) app.walk.auto.speed = SPEED * this.k;
+    });
+    bar.querySelector('.rb-pause').addEventListener('click', (e) => {
+      const W = app.walk; W.paused = !W.paused;
+      e.currentTarget.textContent = W.paused ? '▶' : '❚❚';
+      e.currentTarget.setAttribute('aria-label', W.paused ? 'Go on' : 'Pause the ride');
+    });
+    bar.querySelector('.rb-end').addEventListener('click', () => { this.stop(); app.streetView?.exit(); });
     this.buildMenu();
   }
 
@@ -116,11 +137,11 @@ export class Scooter {
       if (r) pts = pts.concat(pts.length ? r.pts.slice(1) : r.pts);
     }
     if (pts.length < 2) { this.app.ui.toast?.('No route for the ride this year'); return; }
-    this.ride({ pts }, 'Riding round campus · drag to look round · any key takes over · Esc to stop');
+    this.ride({ pts }, 'Riding round campus · drag to look round · choose the speed below');
   }
 
   // ride a route ({ pts: [[x, z], ...] })
-  ride(route, hint = 'Riding · drag to look round · any key takes over · Esc to stop') {
+  ride(route, hint = 'Riding · drag to look round · choose the speed below') {
     const app = this.app, W = app.walk;
     if (!W || !app.streetView) return;
     const P = smooth(route.pts);
@@ -135,7 +156,13 @@ export class Scooter {
     this.active = true; this.mesh.visible = true; this.seen = new Set();
     document.body.classList.add('riding');
     const pts = P.slice(1).map(([px, pz]) => new THREE.Vector3(px, app.terrain.heightAt(px, pz), pz));
-    W.autoWalk(pts, { speed: SPEED }).then((done) => { this.stop(); if (done) { app.ui.toast?.('End of the ride'); app.directions?.clear(); } });
+    // the distance left from each point to the end (for the time left)
+    this.rest = new Float32Array(pts.length + 1);
+    for (let i = pts.length - 2; i >= 0; i--) this.rest[i] = this.rest[i + 1] + Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].z - pts[i].z);
+    this.pts = pts;
+    W.paused = false;
+    const pb = this.bar.querySelector('.rb-pause'); pb.textContent = '❚❚'; pb.setAttribute('aria-label', 'Pause the ride');
+    W.autoWalk(pts, { speed: SPEED * this.k }).then((done) => { this.stop(); if (done) { app.ui.toast?.('End of the ride'); app.directions?.clear(); } });
     app.ui.toast?.(hint);
   }
 
@@ -143,7 +170,7 @@ export class Scooter {
     if (!this.active) return;
     const W = this.app.walk;
     this.active = false; this.mesh.visible = false;
-    W.eye = 1.62; W.ride = false; W.ridePitch = 0;
+    W.eye = 1.62; W.ride = false; W.ridePitch = 0; W.paused = false;
     if (this.fov) { this.app.camera.fov = this.fov; this.app.camera.updateProjectionMatrix(); this.fov = 0; }
     if (W.auto) W.cancelAuto(false);
     this.cap.classList.remove('on');
@@ -162,6 +189,14 @@ export class Scooter {
       this.heading += d * Math.min(1, dt * 6);
     }
     this.last.copy(f);
+    // the time left, at this speed
+    if (W.auto && this.pts) {
+      const i = Math.min(W.auto.i, this.pts.length - 1), p = this.pts[i];
+      const left = (Math.hypot(p.x - f.x, p.z - f.z) + this.rest[i]) / (SPEED * this.k);
+      const t = Math.max(0, Math.round(left));
+      const txt = W.paused ? 'Paused' : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} left`;
+      if (txt !== this.leftTxt) { this.leftTxt = txt; this.bar.querySelector('.rb-left').textContent = txt; }
+    }
     this.mesh.position.set(f.x, (W.viewY ?? f.y), f.z);
     this.mesh.rotation.y = this.heading;
     // the buildings going by: name, year, and which side

@@ -46,7 +46,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applic
   await page.evaluate(async () => { await window.__app.selectPlace('techwood', { instant: true }); });
   await page.waitForTimeout(1500); await frame();
   await page.screenshot({ path: 'ph_3_card.png', timeout: 180000 });
-  await page.tap('#infoPhotos figure a');
+  await page.tap('#infoPhotos figure .ph-open');
   await page.waitForTimeout(800);
   await page.screenshot({ path: 'ph_4_photo.png', timeout: 180000 });
   await page.tap('.lb-close');

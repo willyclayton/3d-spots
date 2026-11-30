@@ -91,11 +91,12 @@ export function createUI(app, act) {
     if (!strip) { strip = document.createElement('div'); strip.id = 'infoPhotos'; strip.className = 'photos'; $('infoDesc').after(strip); }
     strip.innerHTML = '';
     strip.hidden = !(p.photos && p.photos.length);
-    for (const ph of p.photos || []) {
+    // (each opens the photographs full screen, here: never another site)
+    (p.photos || []).forEach((ph, i) => {
       const fig = document.createElement('figure');
-      const a = document.createElement('a'); a.href = ph.page; a.target = '_blank'; a.rel = 'noopener';
-      a.addEventListener('click', (e) => { e.preventDefault(); openPhoto(ph, p.name); });
-      const img = document.createElement('img'); img.loading = 'lazy'; img.decoding = 'async'; img.src = ph.src; img.alt = ph.cap || p.name;
+      const a = document.createElement('button'); a.type = 'button'; a.className = 'ph-open'; a.setAttribute('aria-label', 'Open photograph ' + (i + 1) + ' full screen');
+      a.addEventListener('click', (e) => { e.preventDefault(); openGallery(p.photos, i, p.name); });
+      const img = document.createElement('img'); img.loading = 'lazy'; img.decoding = 'async'; img.src = ph.thumb || ph.src; img.alt = ph.cap || p.name;
       img.addEventListener('error', () => fig.remove());
       a.appendChild(img);
       const cap = document.createElement('figcaption');
@@ -103,7 +104,7 @@ export function createUI(app, act) {
       cap.title = ph.cap || '';
       fig.append(a, cap);
       strip.appendChild(fig);
-    }
+    });
     const acts = $('infoActions');
     acts.innerHTML = '';
     const btn = (label, fn, cls = '') => {
@@ -343,22 +344,49 @@ export function createUI(app, act) {
 
   function showHelp(on) { $('help').classList.toggle('hidden', !on); if (on) $('helpClose').focus(); }
 
-  // a photograph full size, with its caption, credit and a link to its source
-  function openPhoto(ph, title) {
+  // the photographs full screen: swipe (or scroll, or the arrows, or the arrow keys) from one to
+  // the next; each with its caption, year, credit and licence. Nothing here leaves the page.
+  function openGallery(list, at = 0, title = '') {
     let lb = $('lightbox');
     if (!lb) {
-      lb = document.createElement('div'); lb.id = 'lightbox'; lb.className = 'lightbox'; lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-modal', 'true');
-      lb.innerHTML = '<figure><img alt=""><figcaption><span class="lb-cap"></span><span class="lb-meta"></span><a class="lb-src" target="_blank" rel="noopener">Source ↗</a></figcaption></figure><button class="lb-close" aria-label="Close">×</button>';
+      lb = document.createElement('div'); lb.id = 'lightbox'; lb.className = 'lightbox'; lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-modal', 'true'); lb.setAttribute('aria-label', 'Photographs');
+      lb.innerHTML = '<div class="lb-track"></div><div class="lb-top"><span class="lb-count"></span><button class="lb-close" type="button" aria-label="Close">×</button></div>'
+        + '<button class="lb-nav lb-prev" type="button" aria-label="Previous photograph">‹</button><button class="lb-nav lb-next" type="button" aria-label="Next photograph">›</button>';
       document.body.appendChild(lb);
-      const close = () => lb.classList.remove('on');
-      lb.addEventListener('click', (e) => { if (e.target === lb || e.target.classList.contains('lb-close')) close(); });
-      addEventListener('keydown', (e) => { if (e.key === 'Escape' && lb.classList.contains('on')) { e.stopPropagation(); close(); } }, true);
+      const track = lb.querySelector('.lb-track');
+      const close = () => { lb.classList.remove('on'); document.body.classList.remove('lb-open'); };
+      const go = (d) => { const w = track.clientWidth; track.scrollTo({ left: Math.round(track.scrollLeft / w + d) * w, behavior: 'smooth' }); };
+      lb.querySelector('.lb-close').addEventListener('click', close);
+      lb.querySelector('.lb-prev').addEventListener('click', () => go(-1));
+      lb.querySelector('.lb-next').addEventListener('click', () => go(1));
+      // a tap on the dark around a photograph closes; a tap on the photograph does nothing
+      track.addEventListener('click', (e) => { if (e.target.classList.contains('lb-slide')) close(); });
+      addEventListener('keydown', (e) => {
+        if (!lb.classList.contains('on')) return;
+        if (e.key === 'Escape') { e.stopPropagation(); close(); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); go(1); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); go(-1); }
+      }, true);
+      const count = () => { const n = track.children.length, i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+        lb.querySelector('.lb-count').textContent = n > 1 ? `${i + 1} / ${n}` : '';
+        lb.querySelector('.lb-prev').disabled = i <= 0; lb.querySelector('.lb-next').disabled = i >= n - 1; };
+      track.addEventListener('scroll', () => requestAnimationFrame(count), { passive: true });
+      lb._count = count;
     }
-    lb.querySelector('img').src = ph.src; lb.querySelector('img').alt = ph.cap || title || '';
-    lb.querySelector('.lb-cap').textContent = ph.cap || title || '';
-    lb.querySelector('.lb-meta').textContent = [ph.year, ph.credit, ph.licence].filter(Boolean).join(' · ');
-    lb.querySelector('.lb-src').href = ph.page;
-    lb.classList.add('on');
+    const track = lb.querySelector('.lb-track');
+    track.innerHTML = '';
+    for (const ph of list) {
+      const s = document.createElement('figure'); s.className = 'lb-slide';
+      const img = document.createElement('img'); img.decoding = 'async'; img.src = ph.src; img.alt = ph.cap || title;
+      const cap = document.createElement('figcaption');
+      const c = document.createElement('span'); c.className = 'lb-cap'; c.textContent = ph.cap || title;
+      const m = document.createElement('span'); m.className = 'lb-meta'; m.textContent = [ph.year, ph.credit, ph.licence].filter(Boolean).join(' · ');
+      cap.append(c, m); s.append(img, cap); track.appendChild(s);
+    }
+    lb.classList.toggle('single', list.length < 2);
+    lb.classList.add('on'); document.body.classList.add('lb-open');
+    track.scrollLeft = at * track.clientWidth;
+    requestAnimationFrame(() => { track.scrollLeft = at * track.clientWidth; lb._count(); });
   }
   function toast(msg, ms = 2600) {
     const t = $('toast'); t.textContent = msg; t.classList.add('on');

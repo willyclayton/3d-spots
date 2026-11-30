@@ -13,7 +13,8 @@ writes its screenshots to the current folder, so run them from a scratch folder:
 | `review.js <seed> <prefix>` | Random campus buildings in seven eras, from the air and at eye level |
 | `tour_test.js main\|stadium <prefix>` | Every tour stop: are the buildings it adds on screen, does the clock only go forward; a screenshot per stop |
 | `dir_test.js [from] [to]` | Walking directions: the steps, the route, the walk in street view |
-| `ride_test.js` | The tour menu and the scooter ride: position, captions, the view |
+| `ride_test.js` | The scooter ride: the ride bar, 1x/2x/4x pace, pause, keys ignored, End |
+| `gallery_test.js` | A card's photographs full screen: tap, swipe, no links out, close |
 | `touch_test.js` | Map gestures with real multi-touch: drag, flick, pinch, twist, tilt, taps |
 | `tour_phone.js [width]` | Start the tour while walking a route: back to the map, route put away, everything on screen |
 | `stamp_test.js` | An old copy of the page reloads itself once; a current one does not |

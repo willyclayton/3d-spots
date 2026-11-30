@@ -134,22 +134,30 @@ export class WalkController {
     const run = k.has('ShiftLeft') || k.has('ShiftRight') || (this.joy.active && Math.hypot(this.joy.x, this.joy.y) > 0.95);
     const len = Math.hypot(f, s);
     let dx, dz;
-    if (this.auto && len > 0.05) { this.cancelAuto(false); this.onUserMove?.(); }
+    // (keys or the joystick take over a walk; a ride has no steering: they are ignored)
+    if (this.auto && len > 0.05 && !this.ride) { this.cancelAuto(false); this.onUserMove?.(); }
     if (this.auto && this.paused) { dx = 0; dz = 0; }
     else if (this.auto) {
       const a = this.auto;
-      const t = a.pts[a.i];
-      const ex = t.x - this.feet.x, ez = t.z - this.feet.z, d = Math.hypot(ex, ez);
-      if (d < 0.3) {
-        a.i++; a.best = Infinity; a.stall = 0;
-        if (a.i >= a.pts.length) { this.cancelAuto(true); dx = dz = 0; }
-        else { dx = dz = 0; }
-      } else {
-        const step = Math.min(d, a.speed * dt);
-        dx = (ex / d) * step; dz = (ez / d) * step;
+      // this frame's distance, carried on past each waypoint it reaches (at speed several are
+      // passed in one frame: stopping at each would cap the pace)
+      let rem = a.speed * dt, px = this.feet.x, pz = this.feet.z, done = false;
+      for (let guard = 0; rem > 1e-5 && guard < 64; guard++) {
+        const t = a.pts[a.i], ex = t.x - px, ez = t.z - pz, d = Math.hypot(ex, ez);
+        if (d <= rem || d < 0.3) {
+          px = t.x; pz = t.z; rem -= d; a.i++; a.best = Infinity; a.stall = 0;
+          if (a.i >= a.pts.length) { done = true; break; }
+          continue;
+        }
+        px += (ex / d) * rem; pz += (ez / d) * rem; rem = 0;
+      }
+      dx = px - this.feet.x; dz = pz - this.feet.z;
+      if (done) this.cancelAuto(true);
+      else {
+        const t = a.pts[a.i], ex = t.x - px, ez = t.z - pz, d = Math.hypot(ex, ez);
         // look where we are going, unless the user is looking around
         a.lookHold -= dt;
-        if (a.lookHold <= 0) {
+        if (a.lookHold <= 0 && d > 1e-3) {
           const want = Math.atan2(-ex, -ez);
           let dy = want - this.yaw;
           dy = Math.atan2(Math.sin(dy), Math.cos(dy));
@@ -163,7 +171,7 @@ export class WalkController {
           this.lastStuck = [this.feet.x, this.feet.y, this.feet.z];
           const r = this.world.resolve({ x: t.x, y: this.feet.y, z: t.z }, 0, 0);
           this.feet.x = t.x; this.feet.z = t.z; if (r) this.feet.y = r.floor;
-          a.stall = 0;
+          dx = dz = 0; a.stall = 0;
         }
       }
     } else {

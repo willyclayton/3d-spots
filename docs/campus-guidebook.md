@@ -1340,12 +1340,23 @@ The route is smoothed (two passes of Chaikin, then 1.5 m steps) and followed by 
 during the ride: at 50° a handlebar in real proportion is below the frame. The scooter is a
 small mesh under the rider that turns with the direction of travel, not with the view, so you can
 drag to look round while it carries on. Captions name the campus buildings going by, with the
-side and year. The year bar and toolbar hide; an End ride button stays.
+side and year. The year bar and toolbar hide; a ride bar takes their place: pause, the speed (1x,
+2x or 4x, about 25, 50 and 100 km/h, remembered in the browser), the time left at that speed, and
+End. There is no steering: the joystick is hidden and keys are ignored while riding (the first
+version let a key or the joystick take over, which only confused the ride).
+
+Speed needed a fix in the walk engine: the route is a chain of points 1.5 m apart, and the engine
+spent a whole frame standing at each point it reached, so at 4x it went only 2.6 times as far. It
+now carries the rest of the frame's distance on past each point (`walk.js`, auto walk).
 
 ### 6.12 Photographs on the cards
 
-The card's strip opens a full-size viewer (`openPhoto` in `shared/app/ui.js`) with the caption,
-year, credit, licence and a link to the source, rather than leaving the page.
+The card's strip shows small copies (`thumb`, about 400 px); a tap opens all of the building's
+photographs full screen (`openGallery` in `shared/app/ui.js`) at that one: a track of slides that
+scrolls sideways with scroll snapping, so a finger swipes from one to the next, arrows and arrow
+keys on a computer, a count, each with its caption, year, credit and licence. Nothing in it leaves
+the page: no links out (a tap on a photograph does nothing; on the dark around it, closes).
+`tests/gallery_test.js` swipes with a real touch.
 
 ### 6.13 Phones: nothing on top of anything
 
@@ -1802,3 +1813,6 @@ Append newest last, one line per change, with the date.
   card, toolbar and year bar fit at 320 px; `tests/tour_phone.js`; pitfalls.
 - **2026-11-30 (tour time)**: tours never run the clock back (6.3, point 6); the page's own
   version check (6.13); `tests/stamp_test.js`.
+- **2026-11-30 (ride, photos, cars)**: the ride bar and the walk engine's pace fix (6.11); the
+  full-screen gallery (6.12); today's car modelled from a side profile; `ride_test.js`,
+  `gallery_test.js`.

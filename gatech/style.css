@@ -317,16 +317,26 @@ input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; background: #
   .dir-btn span { display: none; }
 }
 
-/* a photograph full size */
-.lightbox { position: fixed; inset: 0; z-index: 80; display: none; align-items: center; justify-content: center; padding: 24px; background: rgba(8,10,14,.86); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-.lightbox.on { display: flex; animation: lbIn .22s var(--ease, ease-out); }
-.lightbox figure { margin: 0; max-width: min(1100px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 10px; }
-.lightbox img { max-width: 100%; max-height: calc(100vh - 140px); object-fit: contain; border-radius: 8px; box-shadow: 0 20px 60px rgba(0,0,0,.5); background: #111; }
-.lightbox figcaption { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; color: #e9e6df; font-size: 13.5px; line-height: 1.45; }
-.lightbox .lb-cap { flex: 1 1 100%; font-size: 14.5px; }
-.lightbox .lb-meta { color: #a9a59c; font-size: 12px; }
-.lightbox .lb-src { color: #d9c48a; font-size: 12px; text-decoration: none; margin-left: auto; }
-.lightbox .lb-close { position: absolute; top: 14px; right: 16px; width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.08); color: #fff; font-size: 22px; cursor: pointer; }
+/* the photographs full screen: a track of slides that scrolls sideways, one photograph each */
+.lightbox { position: fixed; inset: 0; z-index: 80; display: none; background: rgba(6,8,11,.94); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.lightbox.on { display: block; animation: lbIn .22s var(--ease, ease-out); }
+.lb-track { position: absolute; inset: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-x pinch-zoom; }
+.lb-track::-webkit-scrollbar { display: none; }
+.lb-slide { flex: 0 0 100%; height: 100%; margin: 0; scroll-snap-align: center; scroll-snap-stop: always; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 56px) 16px calc(env(safe-area-inset-bottom) + 18px); box-sizing: border-box; }
+.lb-slide img { max-width: min(1200px, 100%); max-height: calc(100% - 96px); object-fit: contain; border-radius: 8px; box-shadow: 0 20px 60px rgba(0,0,0,.5); background: #111; }
+.lb-slide figcaption { max-width: min(760px, 100%); display: flex; flex-direction: column; gap: 4px; color: #ece9e2; text-align: center; }
+.lb-slide .lb-cap { font-size: 14.5px; line-height: 1.45; }
+.lb-slide .lb-meta { color: #a9a59c; font-size: 12px; }
+.lb-top { position: absolute; top: calc(env(safe-area-inset-top) + 12px); left: 16px; right: 16px; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
+.lb-count { color: #d7d3ca; font: 600 13px var(--sans, system-ui); font-variant-numeric: tabular-nums; }
+.lb-close { pointer-events: auto; width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.08); color: #fff; font-size: 22px; cursor: pointer; }
+.lb-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 64px; border-radius: 10px; border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.07); color: #fff; font-size: 28px; cursor: pointer; }
+.lb-prev { left: 12px; } .lb-next { right: 12px; }
+.lb-nav:disabled { opacity: 0; pointer-events: none; }
+.lightbox.single .lb-nav { display: none; }
+@media (pointer: coarse) { .lb-nav { display: none; } }    /* (a finger swipes) */
+.photos .ph-open { display: block; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 8px; }
 @keyframes lbIn { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: none; } }
 
 /* the tour menu over the Tour button */
@@ -345,10 +355,20 @@ input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; background: #
 body.riding #walkHint { opacity: 0; }
 @media (max-width: 700px) { .ride-cap { top: 150px; font-size: 14px; } }
 body.riding .yearbar, body.riding #toolbar, body.riding .view-chips { opacity: 0; pointer-events: none; transform: translateY(12px); transition: opacity .3s, transform .3s; }
-.ride-end { position: fixed; left: 50%; top: calc(max(14px, env(safe-area-inset-top)) + 2px); transform: translateX(-50%); z-index: 31; display: none; padding: 10px 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(14,17,22,.8); color: #fff; font: 600 14px var(--sans, system-ui); box-shadow: 0 8px 24px rgba(0,0,0,.35); cursor: pointer; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-.ride-end:active { transform: translateX(-50%) scale(.96); }
-body.riding .ride-end { display: block; }
-@media (max-width: 860px) { .ride-end { top: calc(max(14px, env(safe-area-inset-top)) + 50px); } }
+/* the ride's controls, at the foot of the screen (the dock is hidden while riding) */
+.ride-bar { position: fixed; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 6px); transform: translateX(-50%); z-index: 31; display: none; align-items: center; gap: 6px;
+  padding: 6px; border-radius: 14px; border: 1px solid rgba(255,255,255,.12); background: rgba(14,17,22,.82); box-shadow: 0 8px 24px rgba(0,0,0,.35);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #fff; font: 600 14px var(--sans, system-ui); max-width: calc(100vw - 16px); box-sizing: border-box; }
+body.riding .ride-bar { display: flex; }
+.ride-bar button { border: 0; border-radius: 9px; background: rgba(255,255,255,.08); color: #fff; font: inherit; height: 38px; min-width: 42px; padding: 0 12px; cursor: pointer; }
+.ride-bar button:active { transform: scale(.96); }
+.ride-bar .rb-speed { display: flex; gap: 2px; padding: 2px; border-radius: 11px; background: rgba(0,0,0,.25); }
+.ride-bar .rb-speed button { background: transparent; min-width: 44px; }
+.ride-bar .rb-speed button.on { background: var(--accent, #b3a369); color: var(--accent-ink, #1b1b1b); }
+.ride-bar .rb-left { min-width: 70px; text-align: center; color: #d9d5cc; font-weight: 560; font-variant-numeric: tabular-nums; font-size: 13px; }
+.ride-bar .rb-end { background: rgba(255,255,255,.14); }
+body.riding .joystick, body.riding #walkHud .climb { display: none !important; }
+@media (max-width: 380px) { .ride-bar .rb-left { min-width: 56px; font-size: 12px; } .ride-bar button { padding: 0 9px; min-width: 36px; } .ride-bar .rb-speed button { min-width: 38px; } }
 
 /* ======================================================================
    Phones and narrow windows: nothing on top of anything. The dock (year bar
@@ -398,3 +418,6 @@ body.touring .buzz-btn { display: none; }
 .dir-btn i { font-style: normal; }
 .dir-btn .lbl-sm { display: none; }
 @media (max-width: 360px) { .dir-btn .lbl-lg { display: none; } .dir-btn .lbl-sm { display: inline; } }
+/* riding: Buzz steps aside (End leaves the ride), and the names going by sit just above the ride bar */
+body.riding .buzz-btn { display: none; }
+.ride-cap { top: auto !important; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 70px); }
