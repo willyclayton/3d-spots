@@ -11,9 +11,12 @@ no wider than 1280 px (JPEG, quality 80) and makes a 500 px thumbnail from it lo
 The source `page`, `credit`, `licence`, `year` and `caption` are kept as they are:
 the card shows the credit and licence (the licences allow copies with attribution).
 
-Already-fetched files are skipped, so it can be re-run after the list grows.
+Already-fetched files are skipped and the JSON is saved after every photograph, so it can be
+stopped at any time and re-run (when the list grows, or to finish: Wikimedia throttles a client
+that asks often, and a run can take hours). Until a photograph is copied, its card keeps the
+link to the source's image.
 
-    python3 tools/fetch_histphotos.py            # fetch what is missing, rewrite the JSON
+    python3 tools/fetch_histphotos.py [minutes]   # fetch what is missing for up to so long (default 100)
 """
 import hashlib
 import io
@@ -57,7 +60,15 @@ def get(url):
     raise RuntimeError('gave up: ' + url)
 
 
+def save(d):
+    tmp = DATA + '.tmp'
+    json.dump(d, open(tmp, 'w'), ensure_ascii=False, indent=1)
+    os.replace(tmp, DATA)
+
+
 def main():
+    minutes = float(sys.argv[1]) if len(sys.argv) > 1 else 100
+    stop_at = time.time() + minutes * 60
     os.makedirs(OUT, exist_ok=True)
     d = json.load(open(DATA))
     done = failed = 0
@@ -69,6 +80,8 @@ def main():
             key = hashlib.sha1(page.encode()).hexdigest()[:12]
             big, small = f'img/hist/{key}.jpg', f'img/hist/{key}_s.jpg'
             fb, fs = os.path.join(SPOT, big), os.path.join(SPOT, small)
+            if not os.path.exists(fb) and time.time() > stop_at:
+                continue
             if not os.path.exists(fb):
                 url = standard(src)
                 try:
@@ -95,8 +108,10 @@ def main():
                 print('fetched', bid, os.path.basename(page)[:60])
                 time.sleep(PAUSE)
             e[0], e[6] = big, small
-    json.dump(d, open(DATA, 'w'), ensure_ascii=False, indent=1)
-    print(f'{done} fetched, {failed} failed; {DATA} rewritten')
+            save(d)
+    save(d)
+    left = sum(1 for a in d.values() for e in a if not e[0].startswith('img/'))
+    print(f'{done} fetched, {failed} failed, {left} still linked to the source; {DATA} saved', flush=True)
 
 
 if __name__ == '__main__':
