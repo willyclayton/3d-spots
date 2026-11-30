@@ -1258,6 +1258,12 @@ seen going up. So:
    the texture at the next stop and when the tour ends (`app.tourCleanup`).
 5. A stop checks after each await whether the visitor has moved on (`gone()`), so pressing Next
    mid-stop does not leave two stops fighting over the camera.
+6. **The clock never runs back.** Each stop's span starts where the one before ended, and a stop
+   only sets the clock back if the visitor did (Back, or a later year). The first version had a
+   Grant Field stop to 1925 followed by "Growing east" from 1912: every building of 1913-1925
+   vanished and went up again, which reads as the tour erasing the campus. Things that are not
+   buildings (the stadium's stands) join a span as stand-ins, so the stop frames them too.
+   `tests/tour_test.js` flags any stop that goes back.
 
 `tests/tour_test.js` drives the tour's own flow and checks that every building each part adds is
 on screen (Georgia Tech: 160 of 160). Before this, stops flew to fixed viewpoints and buildings
@@ -1368,6 +1374,10 @@ that hold at Georgia Tech:
   `tools/stamp.py <spot>` writes a hash of every module and stylesheet into the page's import map
   (`?v=<hash>`): a changed file gets a new address and loads at once, an unchanged one stays
   cached. **Run it before every commit.**
+- **The page itself can be an old copy**, and with it the old list of files: a phone restoring a
+  tab ran the tour of two versions before. `stamp.py` also writes `version.txt` and a few lines in
+  the page that fetch it uncached when the page opens or is restored, and reload once if the
+  page is older (`tests/stamp_test.js`).
 
 ### 6.14 Touch: move the map as in a maps app
 
@@ -1790,3 +1800,5 @@ Append newest last, one line per change, with the date.
   with the stale-matrix, gesture-decision and ghost-click pitfalls.
 - **2026-11-30 (tour fix)**: tours return to the map from street view, rides and routes; the tour
   card, toolbar and year bar fit at 320 px; `tests/tour_phone.js`; pitfalls.
+- **2026-11-30 (tour time)**: tours never run the clock back (6.3, point 6); the page's own
+  version check (6.13); `tests/stamp_test.js`.

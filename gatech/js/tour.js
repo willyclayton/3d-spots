@@ -133,12 +133,15 @@ export function gtTour(app, { view }) {
   // a span of years: frame what it added, then run the clock through it. Where the span built
   // in more than one part of the campus, it goes part by part, in the order they went up: each
   // part is framed before its years run, so nothing goes up out of sight
-  const span = (from, to, { test, az, secs = 8, minR, area, orbit = 0.035, lead = '' } = {}) => async () => {
+  const span = (from, to, { test, az, secs = 8, minR, area, orbit = 0.035, lead = '', extra = [] } = {}) => async () => {
     if (app.state.mode !== 'orbit') app.setMode('orbit');
     app.ui.hideInfo();
     app.tourOrbit = null;
     unstagger(app);
-    app.clock.pause(); app.clock.set(from);
+    // the clock only goes back if the visitor went back (Back, or a later year): a stop starts
+    // where the one before it ended, so nothing built in the last stop disappears
+    app.clock.pause();
+    if (app.clock.year > to + 0.01 || app.clock.year < from) app.clock.set(from);
     const T = app.tour, me = T.index, list = T.stops;
     const gone = () => !T.active || T.index !== me || T.stops !== list;
     const until = (f) => new Promise((res) => { const t = setInterval(() => { if (f() || gone()) { clearInterval(t); res(); } }, 80); });
@@ -153,7 +156,7 @@ export function gtTour(app, { view }) {
       return;
     }
     unstagger(app);
-    const recs = builtIn(app, from, to, test);
+    const recs = [...builtIn(app, from, to, test), ...extra.filter((r) => r.built > from && r.built <= to)];
     const parts = recs.length ? chunks(recs) : [];
     stagger(app, parts);
     if (!parts.length) {
@@ -186,41 +189,43 @@ export function gtTour(app, { view }) {
     }
   };
   const g = app.terrain.field || { cx: 177, cz: 14 };
-  const isTechwood = (r) => r.techwood;
-  const tx = (from, to, lead, test) => {
-    const r = builtIn(app, from, to, test);
-    const n = named(r);
-    return (lead ? lead + ' ' : '') + (n ? `New: ${n}.` : '');
-  };
+  // Grant Field's stands are not buildings in the catalog: stand-ins, so the stop frames them
+  const ring = [[g.cx - 70, g.cz - 95], [g.cx + 70, g.cz - 95], [g.cx + 70, g.cz + 95], [g.cx - 70, g.cz + 95]];
+  const stands = [[1913, 'Grant Field, the west stands'], [1924, 'Grant Field, the east stands'], [1925, 'Grant Field, the south stands']]
+    .map(([y, name]) => ({ id: 'stands-' + y, name, built: y, yt: String(y), cx: g.cx, cz: g.cz, area: 140 * 190, h: 12, base: app.terrain.heightAt(g.cx, g.cz), polys: [[ring]] }));
+  const campusOrTechwood = (r) => r.campus || r.techwood;
 
+  // each stop starts where the one before it ended: the clock never runs back
   return [
     { title: 'North Avenue, 1885', dur: 7,
       run: async () => { app.tourOrbit = null; app.clock.pause(); app.clock.set(1885); await app.flyTo(V(230, 140, 300), V(-10, 0, -20)); },
       text: '13 October 1885: Georgia charters a technical school on the edge of Atlanta, on land at the end of North Avenue.' },
     { title: 'The school opens, 1888', dur: 9, run: span(1885, 1888.9, { secs: 6, minR: 40 }),
       text: 'October 1888: the Academic Building (Tech Tower) and the Shop, with twin towers.' },
-    { title: 'The Shop burns, 1892', dur: 7, run: span(1891.5, 1892.5, { secs: 4, area: [-110, 40, -70, 40] }),
+    { title: 'The Shop burns, 1892', dur: 7, run: span(1888.9, 1892.5, { secs: 4, area: [-110, 40, -70, 40] }),
       text: 'Fire takes the Shop and its spire; it is rebuilt the same year.' },
-    { title: 'The Hill fills in, 1893–1912', dur: 13, run: span(1892.5, 1912, { secs: 10, lead: 'Dormitories, the textile school and the Carnegie library round the Academic Building.' }),
-      text: tx(1892.5, 1912, 'Dormitories, the textile school and the Carnegie library round the Academic Building.') },
-    { title: 'Grant Field, 1913–1925', dur: 12, run: span(1912, 1925, { secs: 9, area: [g.cx - 110, g.cx + 110, g.cz - 130, g.cz + 130] }),
-      text: 'Students build the first stands in 1913; the east stands follow in 1924 and the south stands in 1925, when it holds 30,000.' },
-    { title: 'Growing east, 1913–1939', dur: 13, run: span(1912, 1939, { secs: 10, lead: 'The campus spreads over the hill east and north.' }),
-      text: tx(1912, 1939, 'The campus spreads over the hill east and north.') },
-    { title: 'Techwood Homes, 1936', dur: 9, run: span(1935, 1936.5, { secs: 4, test: isTechwood }),
-      text: 'The first federally funded public housing in the United States opens beside the campus: dedicated by President Roosevelt at Grant Field in 1935, drawn here from its architects’ site plan.' },
-    { title: 'After the war, 1940–1955', dur: 13, run: span(1939, 1955, { secs: 10, lead: 'Veterans pour in; women are admitted in 1952.' }),
-      text: tx(1939, 1955, 'Veterans pour in; women are admitted in 1952.') },
-    { title: 'The modern campus, 1956–1972', dur: 14, run: span(1955, 1972, { secs: 11, lead: 'The Coliseum’s dome, the Student Center, and West Campus beyond.' }),
-      text: tx(1955, 1972, 'The Coliseum’s dome, the Student Center, and West Campus beyond.') },
-    { title: 'Research and the 1970s–80s, 1973–1990', dur: 13, run: span(1972, 1990, { secs: 10 }),
-      text: tx(1972, 1990, '') || 'Research buildings and the residence halls of the 1970s and 80s.' },
-    { title: 'The Olympic Village, 1991–1996', dur: 13, run: span(1990, 1996.9, { secs: 9, lead: 'The athletes’ village of the 1996 Games.' }),
-      text: tx(1990, 1996.9, 'The athletes’ village of the 1996 Games.') },
-    { title: 'Tech Green and Tech Square, 1997–2005', dur: 13, run: span(1996.9, 2005, { secs: 9, lead: 'Hightower comes down for Tech Green; Technology Square opens across the Connector.' }),
-      text: tx(1996.9, 2005, 'Hightower comes down for Tech Green; Technology Square opens across the Connector.') },
-    { title: 'The 2000s to today, 2006–2026', dur: 13, run: span(2005, 2026, { secs: 10 }),
-      text: tx(2005, 2026, '') || 'The newest buildings.' },
+    { title: 'The Hill fills in, 1893–1912', dur: 9, run: span(1892.5, 1912, { secs: 10, lead: 'Dormitories, the textile school and the Carnegie library round the Academic Building.' }),
+      text: 'Dormitories, the textile school and the Carnegie library round the Academic Building.' },
+    { title: 'Grant Field and the east, 1913–1925', dur: 9,
+      run: span(1912, 1925, { secs: 9, extra: stands, lead: 'Students build Grant Field’s first stands in 1913; the east stands follow in 1924 and the south stands in 1925, when it holds 30,000.' }),
+      text: 'Students build Grant Field’s first stands in 1913; the east stands follow in 1924 and the south stands in 1925, when it holds 30,000.' },
+    { title: 'Between the wars, 1926–1935', dur: 9, run: span(1925, 1935.5, { secs: 9, lead: 'The campus spreads over the hill east and north.' }),
+      text: 'The campus spreads over the hill east and north.' },
+    { title: 'Techwood Homes and the New Deal, 1936–1939', dur: 9,
+      run: span(1935.5, 1939, { secs: 8, test: campusOrTechwood, lead: 'Techwood Homes, the first federally funded public housing in the United States, opens beside the campus (dedicated by President Roosevelt at Grant Field in 1935); New Deal money builds on the campus.' }),
+      text: 'Techwood Homes, the first federally funded public housing in the United States, opens beside the campus (dedicated by President Roosevelt at Grant Field in 1935); New Deal money builds on the campus.' },
+    { title: 'After the war, 1940–1955', dur: 9, run: span(1939, 1955, { secs: 10, lead: 'Veterans pour in; women are admitted in 1952.' }),
+      text: 'Veterans pour in; women are admitted in 1952.' },
+    { title: 'The modern campus, 1956–1972', dur: 9, run: span(1955, 1972, { secs: 11, lead: 'The Coliseum’s dome, the Student Center, and West Campus beyond.' }),
+      text: 'The Coliseum’s dome, the Student Center, and West Campus beyond.' },
+    { title: 'Research and the 1970s–80s, 1973–1990', dur: 9, run: span(1972, 1990, { secs: 10 }),
+      text: 'Research buildings of the 1970s and 80s.' },
+    { title: 'The Olympic Village, 1991–1996', dur: 9, run: span(1990, 1996.9, { secs: 9, lead: 'The athletes’ village of the 1996 Games.' }),
+      text: 'The athletes’ village of the 1996 Games.' },
+    { title: 'Tech Green and Tech Square, 1997–2005', dur: 9, run: span(1996.9, 2005, { secs: 9, lead: 'Hightower comes down for Tech Green; Technology Square opens across the Connector.' }),
+      text: 'Hightower comes down for Tech Green; Technology Square opens across the Connector.' },
+    { title: 'The 2000s to today, 2006–2026', dur: 9, run: span(2005, 2026, { secs: 10 }),
+      text: 'The newest buildings.' },
     { title: 'Today', dur: 8, run: async () => { app.tourOrbit = null; unstagger(app); app.clock.animateTo(2026, 3); await view('default')(); },
       text: 'The campus today: about 400 acres in the middle of Atlanta. Drag Buzz onto it to stand there.' },
     { title: 'Your turn', dur: 0, run: async () => { app.tourOrbit = null; app.clock.pause(); },

@@ -25,15 +25,18 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applic
     const r = await page.evaluate(async ({ i, which }) => {
       const a = window.__app, T = a.tour;
       a.tourFrames = [];
+      const y0 = a.clock.year;           // where the last stop ended
       if (i === 0 || !T.active) T.start(i, which === 'stadium' ? T.stops : null); else T.next();
+      let lo = a.clock.year;
       const t0 = performance.now();
       await new Promise((res) => setTimeout(res, 50));
+      lo = Math.min(lo, a.clock.year);
       while ((T.waiting || a.clock.anim) && performance.now() - t0 < 120000) {
-        a.clock.update(0.1); a.onFrame(0.016);
+        a.clock.update(0.1); a.onFrame(0.016); lo = Math.min(lo, a.clock.year);
         await new Promise((res) => setTimeout(res, 15));
       }
       a.onFrame(0.016); a.step();
-      return { title: T.stops[T.index].title, card: document.getElementById('tourTitle').textContent, text: document.getElementById('tourText').textContent.slice(0, 120), year: Math.round(a.clock.year * 10) / 10, parts: a.tourFrames };
+      return { back: i > 0 && lo < y0 - 0.01 ? `WENT BACK from ${y0.toFixed(1)} to ${lo.toFixed(1)}` : '', title: T.stops[T.index].title, card: document.getElementById('tourTitle').textContent, text: document.getElementById('tourText').textContent.slice(0, 120), year: Math.round(a.clock.year * 10) / 10, parts: a.tourFrames };
     }, { i, which });
     console.log(JSON.stringify(r));
     await page.screenshot({ path: `${out}_${String(i).padStart(2, '0')}.png`, timeout: 180000 });

@@ -11,11 +11,12 @@ writes its screenshots to the current folder, so run them from a scratch folder:
 | `probe.js <path> <out.png> "<js>"` | Load a page, run a snippet with `app`, render, screenshot (the general tool) |
 | `eye.sh <out.png> <x> <z> <yawDeg> [year] [pitch]` | A view at eye level in walk mode (0 = north, 90 = west) |
 | `review.js <seed> <prefix>` | Random campus buildings in seven eras, from the air and at eye level |
-| `tour_test.js main\|stadium <prefix>` | Every tour stop: are the buildings it adds on screen; a screenshot per stop |
+| `tour_test.js main\|stadium <prefix>` | Every tour stop: are the buildings it adds on screen, does the clock only go forward; a screenshot per stop |
 | `dir_test.js [from] [to]` | Walking directions: the steps, the route, the walk in street view |
 | `ride_test.js` | The tour menu and the scooter ride: position, captions, the view |
 | `touch_test.js` | Map gestures with real multi-touch: drag, flick, pinch, twist, tilt, taps |
 | `tour_phone.js [width]` | Start the tour while walking a route: back to the map, route put away, everything on screen |
+| `stamp_test.js` | An old copy of the page reloads itself once; a current one does not |
 | `phone_ui.js` | The controls at phone size: every view chip takes a tap, no sideways scroll, screenshots |
 | `buzz_test.js` | Dragging Buzz onto the map: street view, walking, the mini map |
 | `perf_gc.js` / `perf_phone.js` | Load time, triangles by mesh, JS heap after GC (desktop / as an iPhone 13) |
