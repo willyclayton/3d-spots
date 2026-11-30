@@ -267,9 +267,10 @@ export function stadiumTour(app) {
       text: 'The stadium as the 2018 lidar survey measured it: Hyundai Field at Bobby Dodd Stadium, the oldest stadium in the top division of college football.' },
     { title: 'From the stands', dur: 0, run: async () => {
       app.tourOrbit = null; app.clock.pause();
-      // a seat in the west stands, about ten metres above the field, looking across it
+      // a seat in the west stands, about twenty rows up (on the rake the 2018 survey measured:
+      // 50 m from the middle of the field, 10 m above it), looking across
       const y = app.terrain.heightAt(g.cx, g.cz);
-      await app.flyTo(V(g.cx - 58, y + 11, g.cz + 4), V(g.cx + 10, y + 1, g.cz), 2200);
+      await app.flyTo(V(g.cx - 50, y + 10.8, g.cz + 4), V(g.cx + 10, y + 1, g.cz), 2200);
     }, text: 'The view from a seat in the west stands. Drag to look round; move the year to see the stands change round you.' },
   ];
 }
