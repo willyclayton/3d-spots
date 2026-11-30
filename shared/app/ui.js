@@ -71,6 +71,7 @@ export function createUI(app, act) {
     return out.trim();
   };
   function showInfo(p) {
+    $('toast')?.classList.remove('on');      // (a passing note would sit over the card)
     for (const { b } of items.values()) b.classList.remove('sel');
     items.get(p.id)?.b.classList.add('sel');
     $('infoKicker').textContent = groupName[p.group] || '';
