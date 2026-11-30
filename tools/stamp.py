@@ -67,8 +67,16 @@ def main(spot):
 
     # the page itself can be an old copy (a phone restoring a tab, or keeping the page): a tiny
     # script asks for version.txt (never cached) and reloads once if the copy is older
-    version = hashlib.sha1(json.dumps(imports, sort_keys=True).encode() + re.sub(r'<script id="stamp">.*?</script>\n?', '', html, flags=re.S).encode()).hexdigest()[:12]
-    check = ('<script id="stamp">(function(){var V="' + version + '";function check(){try{fetch("version.txt?"+Date.now(),{cache:"no-store"})'
+
+    # the data files too, each with its own hash (the app adds it when it fetches them)
+    dv = {}
+    ddir = os.path.join(base, 'data')
+    if os.path.isdir(ddir):
+        for f in sorted(os.listdir(ddir)):
+            if f.endswith(('.json', '.png')):
+                dv['data/' + f] = h(os.path.join(ddir, f))
+    version = hashlib.sha1(json.dumps(imports, sort_keys=True).encode() + json.dumps(dv, sort_keys=True).encode() + re.sub(r'<script id="stamp">.*?</script>\n?', '', html, flags=re.S).encode()).hexdigest()[:12]
+    check = ('<script id="stamp">window.__dataV=' + json.dumps(dv, separators=(',', ':')) + ';(function(){var V="' + version + '";function check(){try{fetch("version.txt?"+Date.now(),{cache:"no-store"})'
              '.then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===V)return;var k="stamp-reload-"+v;'
              'try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){}location.reload()}).catch(function(){})}catch(e){}}'
              'check();addEventListener("pageshow",function(e){if(e.persisted)check()})})();</script>')

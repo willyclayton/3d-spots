@@ -72,10 +72,12 @@ class GaTech extends SpotApp {
     progress(0.05, 'Loading textures');
     const mgr = new THREE.LoadingManager();
     const leafTex = new THREE.TextureLoader(mgr).loadAsync('textures/leaves.png').then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; });
-    const opt = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const [osm, topo, survey, aerial, lidar, roofs, wiki, photos, canopy] = await Promise.all([
-      fetch('data/osm.json').then((r) => r.json()),
-      opt('data/topo.json'), opt('data/atlsurvey.json'), opt('data/aerial.json'), opt('data/lidar.json'), opt('data/roofs.json'), opt('data/wiki.json'), opt('data/photos.json'), opt('data/canopy.json'),
+    // (each data file with its content hash, from tools/stamp.py: a changed one is fetched afresh)
+    const ver = (u) => (window.__dataV?.[u] ? `${u}?v=${window.__dataV[u]}` : u);
+    const opt = (u) => fetch(ver(u)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const [osm, topo, survey, aerial, lidar, roofs, wiki, photos, canopy, hist] = await Promise.all([
+      fetch(ver('data/osm.json')).then((r) => r.json()),
+      opt('data/topo.json'), opt('data/atlsurvey.json'), opt('data/aerial.json'), opt('data/lidar.json'), opt('data/roofs.json'), opt('data/wiki.json'), opt('data/photos.json'), opt('data/canopy.json'), opt('data/histphotos.json'),
       loadTextures({ grass: ['grass_albedo.jpg', 'grass_normal.jpg'], soil: ['soil_albedo.jpg', 'soil_normal.jpg'], cobble: ['cobble_albedo.jpg', 'cobble_normal.jpg'], asphalt: ['asphalt_albedo.jpg', null], brick: ['brick_albedo.jpg', 'brick_normal.jpg'] }, mgr, renderer, '../colosseum/textures/'),
     ]);
     // Georgia Tech's own: American brick, Southern lawn, road asphalt, sidewalk concrete
@@ -94,6 +96,13 @@ class GaTech extends SpotApp {
     this.records = records;
     // photographs from the Wikipedia articles about the buildings (tools/gen_photos.py)
     for (const r of records) if (photos?.[r.id]) r.photos = photos[r.id];
+    // historical photographs (tools/gen_histphotos.py) first, oldest first, then today's
+    for (const r of records) {
+      const h = hist?.[r.id];
+      if (!h?.length) continue;
+      const seen = new Set(h.map((p) => p[1]));
+      r.photos = [...h, ...(r.photos || []).filter((p) => !seen.has(p[1]))];
+    }
     // and from the Historic American Buildings Survey, for Techwood and Clark Howell Homes
     for (const r of records) { const h = habsFor(r); if (h) r.photos = h; }
     this.index = this.makeIndex(records);
