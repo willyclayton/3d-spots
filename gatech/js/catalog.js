@@ -136,9 +136,18 @@ export function buildCatalog(osm, terrain, topo = null, more = {}) {
   };
   // the campus preservation plan's completion date and architect, by building number, over
   // the history table's (it is Georgia Tech's own record of its buildings)
+  // the Georgia Tech Fact Books (tools/gen_factbook.py): the year of a building that has none from
+  // the history table or the plan, by its number (the Office of Capital Planning's own list)
+  const FB = more.factbook?.b || {};
+  const FBE = more.factbook?.editions || [];
+  const FB_SRC = `Georgia Tech Fact Books${FBE.length ? ` (${FBE[0]}–${FBE[FBE.length - 1]})` : ''}: the Institute’s list of its buildings`;
+  const fbOf = (num) => FB[(String(num).split(/[;,]/)[0].trim().replace(/^0+(?=.)/, '')).toUpperCase()];
   const histOf = (b) => {
     const H = histOf0(b), P = b.num && !BY_ID[b.id] ? PLAN[b.num] : null;
-    if (!P) return H;
+    if (!P) {
+      const F = b.num && !H?.y && !BY_ID[b.id] ? fbOf(b.num) : null;
+      return F ? { ...(H || {}), y: F[0], yt: '', src: FB_SRC } : H;
+    }
     return { ...(H || {}), y: P.y, yt: '', src: PLAN_SRC, arch: H?.arch || P.arch, nm: H?.nm || P.nm };
   };
 

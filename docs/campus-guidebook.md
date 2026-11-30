@@ -205,8 +205,8 @@ tools/                        the generators (Python) and dump_catalog.mjs
 
 - Where a year comes from, in the code's order: `BY_ID` (by OSM id) / `TOWERS` (only when it
   gives `y`) / `BY_NAME` / `BY_NUM` in `history.js`, with the preservation plan (`PLAN`, by
-  building number) overriding the table's year; then OSM's own date tags; then Wikipedia; then
-  the city survey. No year: `undated`, and `built` becomes the earliest evidence (1.2, rule 3) or
+  building number) overriding the table's year, and the Fact Books (`factbook.json`, by number)
+  where neither gives one; then OSM's own date tags; then Wikipedia; then the city survey. No year: `undated`, and `built` becomes the earliest evidence (1.2, rule 3) or
   `TODAY`.
 - `gone` defaults to `FOREVER` (99999). Lost buildings, map-only lost shapes, schematic
   neighbourhoods and aerial-only demolitions are added as records of their own (4.8).
@@ -370,11 +370,12 @@ Run the tools with the venv's interpreter from the repository root, e.g.
 | `gen_topo.py` | `prd-tnm.s3.amazonaws.com` (the TNM API itself was blocked; the bucket was not) |
 | `gen_atlsurvey.py` | the city's ArcGIS server (`gis.atlantaga.gov`) |
 | `gen_gtplan.py` | the university facilities site (`facilities.gatech.edu`) |
+| `gen_factbook.py` | the university repository (`repository.gatech.edu`, DSpace REST API) |
 | `gen_wiki.py`, `gen_photos.py` | `en.wikipedia.org` (it answers for Commons files too) |
 | the page itself, for viewers | `thumb.wikimedia.org` (card photo thumbnails are hot-linked from `photos.json`) |
 
 Blocked from the build machine and worth trying first elsewhere: the county assessor's site
-(year built for every parcel), the university's Fact Books, the 2009 and 2023 preservation-plan
+(year built for every parcel), the 2009 and 2023 preservation-plan
 pages other than the one PDF that downloaded, DuckDB's extension server.
 
 ### 3.4 Caches
@@ -755,6 +756,43 @@ Guggenheim 1930, Swann 1900, Carnegie 1906, Old Civil Engineering 1939) and gave
 
 For a new campus the URL, the section markers, the field labels and the output path are all
 Georgia Tech's; expect to adapt the parser to the plan's layout.
+
+#### 4.7.3b The university's Fact Books (`gen_factbook.py`)
+
+Georgia Tech's Fact Book (Institutional Research; the facilities table from Capital Planning and
+Space Management) lists every Institute building with its number, gross and assignable area and
+*year*. Editions 1999–2011 are PDFs on SMARTech, the institutional repository
+(`repository.gatech.edu`, DSpace 7). Look for the same at any university: "<campus> fact book"
+in its repository or institutional-research site.
+
+```
+node tools/dump_catalog.mjs gatech --full > /tmp/cat.json
+python3 tools/gen_factbook.py /tmp/cat.json     # writes gatech/data/factbook.json and tools/data/factbook_report.md
+```
+
+- DSpace's REST API finds and downloads them without a browser:
+  `/server/api/discover/search/objects?query="Fact Book"` → the item's `uuid` →
+  `/server/api/core/items/{uuid}/bundles` (the `ORIGINAL` bundle) →
+  `/server/api/core/bundles/{uuid}/bitstreams` → the PDF's `content` link.
+- A table row in `pdftotext -layout`: name, number, two areas, year. 1999, 2000 and 2002 have no
+  year column; 2001 and 2003–2011 do.
+- **Editions disagree.** The 2004 edition gives Tech Tower 1900 (every other edition: 1888), and
+  a few buildings change year between editions (a renovation or an acquisition). Take the year
+  most editions give, not the latest edition's.
+- **Numbers**: editions write 031 and 31; strip leading zeros.
+- **An annex given its main building's year** carries the complex's year: the O'Keefe gym (33A)
+  and a locker room (33B) both get the school's 1924, while the preservation plan dates the gym
+  1939. Those are left out.
+- The catalogue uses a Fact Book year only where neither the history table nor the plan gives
+  one (they cite a construction date; the Fact Book may give an acquisition or rebuilding
+  year). It dated 70 buildings that had only map evidence (Brock Practice Facility 2011, Zelnak
+  2009, the Army Office 1927, the Luck Building 1987, the Instructional Center 1983...).
+- Disagreements of more than two years with our other sources are reported and not changed:
+  Bill Moore Student Success Center and Nelson-Shell 1992 (ours 1996), McCamish 1957 (the
+  Coliseum's year: ours is the 2012 rebuild), Heffernan House 1927 (ours 1946), Emerson 1925
+  (ours 1906, from the plan).
+- Where the Fact Book is later than the map evidence (Brock: "seen" on the 2000 photograph), the
+  Fact Book wins: footprint matching can match a building that stood on the site before.
 
 #### 4.7.4 The USGS historical topographic maps (`gen_topo.py`)
 
@@ -1839,9 +1877,8 @@ Known gaps at Georgia Tech:
 
 - About 1,000 buildings are undated (most of the city round about, the Greek houses, many service
   and research buildings). The 2009 and 2023 preservation plans list many more; the PDFs other
-  than the 2023 appendix were not downloadable from the build machine. Georgia Tech's Fact Books
-  (which may list each building's year) and the county assessor's records were blocked: try them
-  first.
+  than the 2023 appendix were not downloadable from the build machine. The Fact Books (4.7.3b)
+  dated 70 more; the county assessor's records were blocked: try them first.
 - The USGS maps date only what stood outside the tint by 1983, and the photographs begin in 2000:
   buildings of 1984–1999 with no source still appear only from their first photograph or OSM
   mapping, so the 1990s are the thinnest decade. Of about 6,000 buildings, about 2,700 are dated
@@ -1908,3 +1945,5 @@ Append newest last, one line per change, with the date.
   copies on the site).
 - **2026-11-30 (inventory)**: 4.13 building inventory against Georgia Tech's 2025 list and map and
   the 2018 lidar; ballparks; pitfalls (machine-traced outlines, shifted orthophotos, raw dumps).
+- **2026-11-30 (Fact Books)**: 4.7.3b the Fact Books 2001–2011 date 70 more buildings (editions
+  outvoted, annexes left out, disagreements reported).
