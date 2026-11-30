@@ -6,7 +6,7 @@ USGS lidar survey of 2018. Re-run after changing the buildings: the counts below
 - Official list: **211** building numbers.
 - Map fitted to the model on 138 buildings, median miss 2.2 m.
 - Georgia Tech buildings drawn on the map: **180**: OK 169, MISSING 4, STAND-IN 7.
-- Decisions: 5 official names given to unnamed buildings; 51 machine-traced outlines with no building under them in the 2018 lidar removed; 264 undated buildings that the 2018 lidar shows standing now appear from 2018.
+- Decisions: 5 official names given to unnamed buildings; 51 machine-traced outlines with no building under them in the 2018 lidar removed. 264 buildings dated after 2018 stand in the lidar: listed below, not changed (see the method).
 
 ## The official list
 
@@ -26,8 +26,8 @@ USGS lidar survey of 2018. Re-run after changing the buildings: the counts below
 | 015 | Donigan D. Towers Residence Hall | by number: Towers Hall (w42706762, 1947) |
 | 016 | William H. Glenn Residence Hall | by number: Glenn Hall (w42706760, 1947) |
 | 016A | GT Connector | by name: GT Connector (w454804208) |
-| 017 | Bobby Dodd Stadium at Hyundai Field | **not found by number or name** |
-| 018 | Arthur B. Edge Intercollegiate Athletic Center | **not found by number or name** |
+| 017 | Bobby Dodd Stadium at Hyundai Field | drawn as the stadium (landmarks.js: the field and its stands, stand by stand) |
+| 018 | Arthur B. Edge Intercollegiate Athletic Center | at the north end of Bobby Dodd Stadium, under the stands; drawn as the north end (its year is not recorded here) |
 | 020 | WREK Transmitter and Tower | by number: WREK transmitter (w42872572, undated) |
 | 022 | J.L. Daniel Laboratory | by number: Daniel Laboratory (w179212361, 1942) |
 | 023A | 220 Bobby Dodd Way | by number: Georgia Tech Office of Information Technology Engineering Building (w42706681, undated) |
@@ -48,7 +48,7 @@ USGS lidar survey of 2018. Re-run after changing the buildings: the counts below
 | 040 | Daniel F. Guggenheim | by number: Guggenheim Building (w42831083, 1930) |
 | 041 | Engineering Science and Mechanics | by number: ESM Building (w42831050, 1938) |
 | 045 | John Saylor Coon | by number: Coon Building (w42831047, 1920) |
-| 047 | William C. Jr. Center Wardlaw | **not found by number or name** |
+| 047 | William C. Jr. Center Wardlaw | by name: William Jefferson White Hall (w271024069) |
 | 050 | Computing (COC) | by number: College of Computing Building (w42706125, undated) |
 | 051 | Thomas P. Hinman Research | by number: Rich Computer Center (r4578449, 1955) |
 | 051D | Rich Computer Center | by name: Rich Computer Center (r4578449) |
@@ -89,7 +89,7 @@ USGS lidar survey of 2018. Re-run after changing the buildings: the counts below
 | 105 | Robert C. Commander Commons | by number: Commander Building (w178658172, 1969) |
 | 106 | Herman K. Fulmer Residence Hall | by number: Fulmer Hall (w42872573, 1969) |
 | 107 | Ralph A. Hefner Residence Hall | by number: Hefner Hall (w178658174, 1969) |
-| 108 | Arthur H. Armstrong Residence Hall | **not found by number or name** |
+| 108 | Arthur H. Armstrong Residence Hall | by name: Armstrong Hall (w178658173) |
 | 109 | Hugh H. Caldwell Residence Hall | by number: Armstrong Hall (w178658173, 1969) |
 | 110 | Edwin H. Folk Residence Hall | by number: Folk Hall (w42825621, 1969) |
 | 111 | Jesse Mason | by number: Mason Building (w179223077, 1969) |
@@ -105,8 +105,8 @@ USGS lidar survey of 2018. Re-run after changing the buildings: the counts below
 | 129 | Paper Tricentennial | by number: Paper Tricentennial Building (w43330481, undated) |
 | 130 | Eighth Street Apartments | by number: Eighth Street Apartments (w42822023, 1996) |
 | 131 | John Patrick Crecine Residence Hall | by number: Crecine Hall (w43330499, 1996) |
-| 132 | Center Street Apartments | by name: The Brady Apartments (w269748167) |
-| 133 | Tenth Street Chiller Plant | by number: (unnamed) (w43330608, undated) |
+| 132 | Center Street Apartments | by name: Eighth Street Apartments (w42822023) |
+| 133 | Tenth Street Chiller Plant | read off the map: Tenth Street Chiller Plant (w43330608) |
 | 134 | Stein, Goldin, Hayes, Gray House - Fourth Street Houses | by number: Stein and Goldin Houses (r3249305, undated) |
 | 135 | Manufacturing Related Disciplines Complex | by number: MRDC (w42872689, 1995) |
 | 136 | Tech Way Building | by number: Tech Way (w43335122, undated) |
@@ -148,30 +148,30 @@ USGS lidar survey of 2018. Re-run after changing the buildings: the counts below
 | 181 | Marcus Nanotechnology | by number: Marcus Nanotechnology Building (w42796835, 2009) |
 | 182 | Family Apartments Parking Deck | by number: Family Parking (w42726829, undated) |
 | 184 | 831 Marietta Street N.W. | by number: Hopkins (Adv. Brain Imaging) (w43335093, undated) |
-| 186 | 755 Marietta Street N.W. | **not found by number or name** |
-| 187 | 793 Marietta Street N.W. | **not found by number or name** |
+| 186 | 755 Marietta Street N.W. | by name: 55 Marietta (w262879648) |
+| 187 | 793 Marietta Street N.W. | by name: 55 Marietta (w262879648) |
 | 190 | North Avenue Apartments South Parking Deck | by number: North Ave. S. Parking (w43891100, 1996) |
 | 191 | North Avenue Apartments | by number: North Avenue Apartments (r4041025, 1996) |
 | 195 | Roger A. and Helen B. Krone Engineered Biosystems | by name: Engineered Biosystems Building (w560915363) |
 | 196 | Shirley Clements Mewborn Softball Stadium | by number: Women’s Softball (w42726481, undated) |
 | 198 | Academy of Medicine | by number: Academy of Medicine (w42725820, 1941) |
-| 199 | Carbon-Neutral Energy Solutions Laboratory | by name: Carbon Neutral Energy Solutions Lab (w886581622) |
+| 199 | Carbon-Neutral Energy Solutions Laboratory | by name: Daniel Laboratory (w179212361) |
 | 200 | Mary R. & John F. Brock Football Practice Facility | by number: Brock Indoor Practice Facility (w42877900, undated) |
 | 201 | Challenge Course Pavilion | by name: GT Leadership Challenge Course Pavilion (w367735715) |
 | 203 | Ken Byers Tennis Complex | by name: Ken Byers Tennis Complex (w42877787) |
 | 204 | Dalney Street Office Building | by name: Dalney Street Office Building (w977377066) |
-| 205 | Dalney Street Parking Deck | by name: Dalney Street Parking Deck (w977377067) |
+| 205 | Dalney Street Parking Deck | by name: Curran Street Parking Deck (w42825663) |
 | 207 | Coda | by name: Coda (w714119667) |
 | 209 | West Village Dining Commons | by name: West Village (w516716115) |
-| 210 | Kendeda Building for Innovative Sustainable Design | **not found by number or name** |
-| 211 | Georgia Tech Police Department | by name: Georgia Tech Police (w751387123) |
+| 210 | Kendeda Building for Innovative Sustainable Design | by name: Allen Sustainable Education Building (w42706134) |
+| 211 | Georgia Tech Police Department | by name: Georgia Tech Office of Information Technology Engineering Building (w42706681) |
 | 213 | Reck Garage | by name: Reck Garage (w1280334945) |
 | 215 | Cafe | by name: Hard Rock Cafe (w871428767) |
-| 216 | Pavilion | by name: Grace Midtown Church Pavilion (w1416334386) |
+| 216 | Pavilion | by name: McCamish Pavilion (w42726641) |
 | 217 | Exhibition Hall | by name: Exhibition Hall (w837935643) |
 | 220 | (no name on the list) | **not found by number or name** |
 | 225 | (no name on the list) | **not found by number or name** |
-| 236 | 600 Means Street | **not found by number or name** |
+| 236 | 600 Means Street | read off the map: 600 Means Street (w270006398) |
 | 300 | Alpha Epsilon Pi | by number: ΑΕΠ (w42706799, 1956) |
 | 302 | Alpha Tau Omega | by number: ΑΤΩ (w42706611, undated) |
 | 303 | Beta Theta Pi | by number: ΒΘΠ (w42706636, 1926) |
@@ -245,7 +245,10 @@ stands are drawn as stands, not as buildings: they show as MISSING here.)
 
 ml-1ffb4875-68ba-0, ml-3c5cd7ec-248c-0, ml-08e8e340-987e-0, ml-998dbfad-cf9a-0, ml-10442c04-0e7d-0, ml-92a6fbb9-642c-0, ml-e3bad30d-05ef-0, ml-b7c3ccb4-3fc5-0, ml-432b660a-2c62-0, ml-dcb99e95-489a-0, ml-abd686f8-85a6-0, ml-e6b2f549-eac1-0, ml-f9dc7166-e481-0, ml-e7ecbf7f-c348-0, ml-e06bfe48-a482-0, ml-60b60c44-e2c3-0, ml-064615e8-42ae-0, ml-86c9591e-34a8-0, ml-331acad4-715b-0, ml-c7d38265-88ff-0, ml-07514e58-0c6e-0, ml-d1ef2b52-54aa-0, ml-7a95d3d7-5c57-0, ml-58c8a862-1c16-0, ml-cb0f99f2-df7b-0, ml-13cd869c-5f28-0, ml-357753cc-6783-0, ml-bceafee8-656d-0, ml-d21e06e9-809c-0, ml-b920900a-c1cf-0, ml-ecca4800-24e7-0, ml-64028c73-a40e-0, ml-e4da1875-19d0-0, ml-9d53ec61-85c2-0, ml-5e648519-1331-0, ml-fedbbb49-e34f-0, ml-8b76e705-f78f-0, ml-afcf9cd9-b559-0, ml-57d26499-7dee-0, ml-5c211bb7-cfa5-0, ml-40d032d5-aeb0-0, ml-d9853c10-ae73-0, ml-851eb0b6-d82b-0, ml-3eb9060c-9fdf-0, ml-35c395e9-c4bb-0, ml-905c6ba9-cfc6-0, ml-a0cb8122-4d1e-0, ml-02e693a6-0d0e-0, ml-50359239-9381-0, ml-75906b53-9540-0, ml-0df94d7e-41f5-0
 
-## Re-dated: undated buildings the 2018 lidar shows standing
+## In the lidar but dated after 2018 (not changed)
+
+The lidar does not date buildings: its flights may be later than the collection's year, and a building may
+stand where an older structure (a parking deck) stood. Look for a source for each.
 
 w903976952 CAU Paschal Center, w823284400, w1008037168, w1223062894, w884945602, w972827326, w903973860, w884929932, w1159456715, w1159456716, w1159456717, w951568264, w362193158, w870590098 MBC Anderson Multi-Purpose Complex, w800491506, w823284396 Furber Cottage, w884928896, w884928899, w1026024038, w886581495 Paloma West Midtown (building 2), w886581513 Paloma West Midtown (Building 1), w1390290057 Kidtown, w751387124 CRC Competative Sports Storage, w886581515, w1507992220, w973196731 Waffle House, w884947338 Extra Space Storage, w884947335 Chipotle, w884947336 Mamoun's Falafel, w884947337, w971399886, w1265891873 76 Gas Express, w1021745204, w977377066 Dalney Street Office Building, w843080100 The Art Foundry at Atlantic Commons, w1315224093 Kuchar Teaching Center, w972180821 Smith & Porter Apartments, w972180822 Smith & Porter Apartments, w1262717727, w870838411 Silver Deck, w1522330069, w1231075948 Hyatt House Atlanta/Downtown, w1361234927, w1361234928, w1361234929, w1450101404, w1450102599, w40817466, w1450102600, w1222367314, w1159456711, w1564974906, w1565668996, w1565669014, w1565669015, w1565687244, w1565687248, w884897814 T3 West Midtown, w1562430039, w1564562834 Atlantic Stacks, w1564562840, w1565687241, w1565687251, w1565687252, w55552722 APS Parking Deck, w385738283 Government Center Parking Deck, w501389325, w884917712 Sam Nunn Atlanta Federal Center, w884920955 Sam Nunn Atlanta Federal Center, w1266333959, w1270453400, w680241799 Glenn Hotel, Autograph Collection, w888271237, w888271238, w1563150575, w1563150576, w28912103 Georgia Aquarium, w40711971 Embassy Suites, w40712193 House of Kube Atlanta, w260629515, w275015700 Georgia Aquarium Parking Deck, w829396461 SpringHill Suites Atlanta Downtown, w951519945 ΑΦ, w1564562760, w1564562761, w1564562762, w1564562763, w1564562764, w1564562765, w1564562766, w1564562767, w1564562768, w1564562769, w1564562771, w1564562772, w1564562773, w1564562774, w1564562775, w1564562776, w1564562777, w1564562778, w1564562779, w1564562780, w1564562781, w1564562782, w1564562783, w1564562784, w1564562785, w1564562786, w1564562787, w1564562788, w1564562789, w1564562790, w1564562791, w1564562801, w1565687235, w265352602 Underground Atlanta Parking, w385738282, w301958709 Hurt Plaza Garage, w800773152, w800773153, w800878282 90 Central Ave SW Garage, w840362899, w42738913 Lanier Parking System, w42740643 Courtyard Atlanta Downtown, w869729006, w870569672 The Theatrical Outfit, w870569679, w871428781, w883970289, w886357420, w886357422, w886357423, w886357424, w886357425, w886357426, w536736054 260/270 Peachtree Parking, w886353810, w886340450 Centennial House Neo-Classical Lofts, w886340457, w886340461 Generation Atlanta, w1343914370 Covenant Community, Inc., w1343914371 Midtown Assistance Center, w1343914372, w1343914373, w1343914374 Recovery Resources of Atlanta, Inc., w26795287 Midcity Lofts, w60980695 ΦΣK, w792229254, w792229255, w996610148 Elevance Health Technology Center, w26795281 NCR Global Headquarters, w159826034 Chevron, w234888044, w789976017, w791412997, w791850319 Modera Midtown, w886034001, w1453493453 NCR Parking, w505414297 Northside Medical Midtown, w269637904 One Atlantic Center Parking, w505414293 Whole Foods Market, w505421515 Regions Plaza Garage, w885667868 Amli Arts Center Apartments, w884939410 Canopy by Hilton Atlanta Midtown, w884939412 Ascent Midtown, w1450754083 18th St NW Parking, w802046231, w536778622 Woodruff Volunteer Center Parking Deck, w801359973, w801359976, w841030081, w317949470, w536725716, w536725918, w261043813 International Garage, w536694968, w871408413, w871428767 Hard Rock Cafe, w871428771 Truist, w871428783, w1391653987, w1454492387, w1455301065, w886044293, w886044295 Peachtree Building, w1312347484 Charity Hamidullah & Nicole King Ahn - Artists In Residence, w1312347485, w1312347488, w1339348309, w1456384008, w234938416 Crest On Peachtree, w234938709, w234939893 Windsor Resident/Customer Parking, w886044291, w234734218, w234734225 Cornerstone Village Resident Parking, w234938413 Circa 730, w234938419 Circa 730 Building Parking, w886036489, w789975430 Alexan on 8th, w789980819 Nine15 Midtown, w789980820, w789981190, w791410021, w795480472 Hanover Midtown, w795483893, w345612514 Peachtree Walk Resident and Guest Parking, w795486799 Sixty11th, w345612512, w505414294 Atlantic House, w885304559 Hampton Inn & Suites Atlanta Midtown, w885333830 Promenade Parking Deck, w885332924, w1450431119 Boundary Parking Garage, w802210716, w780261888 Piedmont Central, w780272218 The Mix, w841048591 Big Bethel Parking, w841048595 IOOF, w208355867, w381171272, w886044299 131 Ponce Apartments, w536670473, w886041066, w1355836111, w795480473, w1090427713, w1436985562, w1436985563, w1436985564, w1436985565, w1436985568, w796360049 Vireo Piedmont Park, w886024366, w886024372 Piedmont House, w885990067 Mayfair Royal, w885660354, w897345398 Pencil Factory Lofts, w809862976, w841048597 Pal's Lounge, w817015835, w817015837, w1469760619, w1469760620, w208355963, w1284551479, w1442889877, w1442889882, w1442889883, w1443116849, r17331059 Intown Apartments & Lofts, r11199168 Tens On West, r19580468 Spectrum On Spring, r11087629 200 Edgewood, r19716076 199 Twelfth Street, w1562430037, w1500953356, w1500953357, w1456782069, w1453246986, w1456370767, w886034007, w1443116875
 

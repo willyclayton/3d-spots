@@ -1058,8 +1058,11 @@ against the university's own list and against the lidar, and keep the check as a
   substation. 51 outlines traced by Microsoft's model (via Overture) had no building under them
   in the lidar (real buildings: 60-100% roof under them; these 0-10%, or scattered low plant and
   canopies): removed. One of them, beside the D. M. Smith Building, was what a visitor tapped and
-  got a card for "Building". 264 undated buildings first mapped after 2018 stand in the lidar:
-  they now appear from 2018 ("standing in the 2018 lidar survey"), among them NCR's headquarters.
+  got a card for "Building". 264 buildings dated after 2018 (most only "first mapped" late)
+  stand in the lidar, but the lidar does not date them: it also shows buildings finished later
+  (Elevance Health's tower of 2022), so its flights were later than the collection's name, or an
+  older structure stood on the site. They are listed in the report for a source to be found, and
+  their dates are not changed. (A first version re-dated them all to 2018: a guess.)
 - **Ballparks and fields**: a stadium tagged as one building is drawn as an office block with
   windows. Russ Chandler Stadium is now stands along the field's walls (as the lidar measured them
   from 2002; schematic before) and a diamond painted on the field (`BALLPARKS` in `history.js`):
@@ -1782,6 +1785,8 @@ Geometry and data
 - Machine-traced footprints (Overture's Microsoft outlines) include shadows, yards and plant:
   check each against the lidar before drawing it. And an aerial photograph can be shifted by tens
   of metres locally: never judge a footprint's position by the orthophoto alone.
+- A lidar collection's name is not its date, and a roof in it is not the building there now:
+  never date a building by the lidar alone.
 - A dump made with the inventory applied, fed back to the inventory, undoes it (the dropped are
   gone, the re-dated no longer late): the inventory reads the raw catalogue.
 - A tour started from street view, a ride or a walked route stayed at eye level on the old route:

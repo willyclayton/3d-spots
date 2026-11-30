@@ -28,8 +28,10 @@ Decisions written to inventory.json (the catalogue applies them):
   drop     machine-traced outlines (Microsoft's model via Overture, ids ml-*), dated 2018 or
            earlier, less than half of which has a lidar roof under it (real buildings: 60-100%;
            these: 0-10%, or scattered low structures such as plant yards and canopies);
-  lidar    undated buildings first seen after 2018 that the 2018 lidar shows standing
-           (cover >= 0.8): they appear from 2018 ("standing in the 2018 lidar survey").
+  lidar2018  left empty: the lidar does not date buildings. The collection is named 2018, but it
+           shows buildings finished later (Elevance Health's tower of 2022, the Dalney Street
+           building), so its flights were later or an older structure stood on the site. The
+           buildings it shows that are dated after 2018 are listed in the report only.
 Everything else is reported, not changed.
 
 Usage:  node tools/dump_catalog.mjs gatech --full > /tmp/cat.json
@@ -69,6 +71,9 @@ ZONES = {   # HSV ranges of the zone colours (OpenCV: H 0-180)
 }
 # known by eye on the map and the photographs (see the report)
 NOT_BUILDINGS = {'189': 'an electrical substation (transformer yard) by Marietta Street, built 2018-2022'}
+# drawn otherwise than as one building
+DRAWN_AS = {'17': 'drawn as the stadium (landmarks.js: the field and its stands, stand by stand)',
+            '18': 'at the north end of Bobby Dodd Stadium, under the stands; drawn as the north end (its year is not recorded here)'}
 # buildings whose number was read off the map by eye (their outline carries none): id -> number
 BY_EYE = {'w270006398': '236', 'w43330604': '133', 'w43330608': '133'}
 
@@ -235,7 +240,7 @@ def main(cat_path):
         if r and (not r['name'] or r['name'] == 'Building') and L.get(n.zfill(3)):
             names[i] = L[n.zfill(3)]
     json.dump({'source': 'Georgia Tech Facilities, campus map and building list (2025); USGS lidar survey (2018). Made by tools/gen_inventory.py.',
-               'names': names, 'drop': sorted(drop), 'lidar2018': sorted(lidar_seen)}, open(OUT, 'w'), indent=1, ensure_ascii=False)
+               'names': names, 'drop': sorted(drop), 'lidar2018': []}, open(OUT, 'w'), indent=1, ensure_ascii=False)
 
     # ---- the report
     lines = ['# Building inventory', '',
@@ -244,20 +249,28 @@ def main(cat_path):
              f'- Official list: **{len(L)}** building numbers.',
              f'- Map fitted to the model on {fit[0]} buildings, median miss {fit[1]} m.',
              f'- Georgia Tech buildings drawn on the map: **{len(shapes_out)}**: ' + ', '.join(f'{k} {v}' for k, v in Counter(s["status"] for s in shapes_out).items()) + '.',
-             f'- Decisions: {len(names)} official names given to unnamed buildings; {len(drop)} machine-traced outlines with no building under them in the 2018 lidar removed; {len(lidar_seen)} undated buildings that the 2018 lidar shows standing now appear from 2018.', '',
+             f'- Decisions: {len(names)} official names given to unnamed buildings; {len(drop)} machine-traced outlines with no building under them in the 2018 lidar removed. {len(lidar_seen)} buildings dated after 2018 stand in the lidar: listed below, not changed (see the method).', '',
              '## The official list', '', '| No. | Name | In the model |', '| --- | --- | --- |']
     toks = lambda s: set(t for t in re.findall(r"[a-z0-9']+", s.lower()) if len(t) > 2 and t not in {'the', 'and', 'hall', 'building', 'residence', 'center', 'street'})
-    named = [r for r in cat if not r['partOf'] and r['name'] and (r['gone'] is None or r['gone'] > 2026)]
+    named = [dict(r, name=r['name'] or names.get(r['id'], '')) for r in cat if not r['partOf'] and (r['name'] or r['id'] in names) and (r['gone'] is None or r['gone'] > 2026)]
+    freq = Counter(t for r in named for t in toks(r['name']))
+    by_eye = {norm(n): i for i, n in BY_EYE.items()}
     for n, name in sorted(L.items()):
         if norm(n) in NOT_BUILDINGS:
             st = 'not a building: ' + NOT_BUILDINGS[norm(n)]
+        elif norm(n) in DRAWN_AS:
+            st = DRAWN_AS[norm(n)]
+        elif norm(n) in by_eye and by_eye[norm(n)] in hosts:
+            st = f"read off the map: {names.get(by_eye[norm(n)], '')} ({by_eye[norm(n)]})"
         elif norm(n) in nums:
             r = max(nums[norm(n)], key=lambda r: r['area'])
             st = f"by number: {r['name'] or names.get(norm(n), '(unnamed)')} ({r['id']}, {'undated' if r['undated'] else r['built']})"
         else:
             tk = toks(name)
-            m = max(named, key=lambda r: len(tk & toks(r['name']))) if tk else None
-            st = f"by name: {m['name']} ({m['id']})" if m and tk and len(tk & toks(m['name'])) >= min(2, len(tk)) else '**not found by number or name**'
+            # two words in common, or one distinctive word (long, and in at most two names); campus first
+            score = lambda r: (len(tk & toks(r['name'])) >= min(2, len(tk)) or any(len(t) >= 6 and freq[t] <= 2 for t in tk & toks(r['name'])), r['campus'], len(tk & toks(r['name'])))
+            m = max(named, key=score) if tk else None
+            st = f"by name: {m['name']} ({m['id']})" if m and score(m)[0] else '**not found by number or name**'
         lines.append(f'| {n} | {name or "(no name on the list)"} | {st} |')
     lines += ['', '## Georgia Tech buildings on the map that are not plainly in the model', '',
               'STAND-IN: covered only by unnamed or machine-traced outlines. MISSING: not covered. (Bobby Dodd Stadium\'s',
@@ -266,7 +279,9 @@ def main(cat_path):
         if s['status'] != 'OK':
             lines.append(f"- {s['status']}, {s['zone']}, at x {s['x']}, z {s['z']} ({s['area']} m2, lidar roof under {int(s['lidar'] * 100)}%): " + '; '.join(f'{k} {n or "(unnamed)"} {int(v * 100)}%' for k, n, v in s['ours']))
     lines += ['', '## Removed: machine-traced outlines with no building under them in the 2018 lidar', '', ', '.join(drop) or '(none)', '',
-              '## Re-dated: undated buildings the 2018 lidar shows standing', '',
+              '## In the lidar but dated after 2018 (not changed)', '',
+              'The lidar does not date buildings: its flights may be later than the collection\'s year, and a building may',
+              'stand where an older structure (a parking deck) stood. Look for a source for each.', '',
               ', '.join(f"{i} {hosts[i]['name'] or ''}".strip() for i in lidar_seen) or '(none)', '']
     os.makedirs(os.path.dirname(REPORT), exist_ok=True)
     open(REPORT, 'w').write('\n'.join(lines) + '\n')
