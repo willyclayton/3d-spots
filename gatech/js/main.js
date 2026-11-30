@@ -13,6 +13,7 @@ import { Terrain, LAND } from './ground.js';
 import { Grass } from './grass.js';
 import { buildFurniture } from './furniture.js';
 import { habsFor } from './data/habs.js';
+import { trackDock } from './layout.js';
 import { Scooter } from './scooter.js';
 import { StreetView } from './streetview.js';
 import { buildClouds } from './clouds.js';
@@ -147,6 +148,7 @@ class GaTech extends SpotApp {
     // the stadium's card: its own tour, stand by stand
     const st = places.find((p) => p.id === 'stadium');
     this.tourCleanup = () => unstagger(this);
+    trackDock();
     this.startStadiumTour = () => { this.ui.hideInfo(); this.tour.start(0, stadiumTour(this)); };
     if (st) st.actions = [{ label: 'Its history, stand by stand', run: () => this.startStadiumTour() }];
     this.cfg.shortNames = { 'r3178630': 'Price Gilbert', stadium: 'Grant Field' };

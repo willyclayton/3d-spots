@@ -1,12 +1,14 @@
-// Trees: the ones on the map, plus the lawns, woods and streets of today
-// planted at the density they have now: Atlanta's oaks and maples, loblolly
-// pines, and small flowering trees. Each crown is built of leaf-cluster
-// cards (a leaf texture with alpha) round a trunk and branches, lit as a
-// soft ball so it reads as foliage, not a blob.
+// Trees where the 2018 lidar survey found them, as tall and as wide as measured
+// (else, without the survey: the mapped trees, the lawns and woods planted at
+// today's density, and street trees). Atlanta's oaks and maples, loblolly pines
+// and small flowering trees; each crown is leaf-cluster cards round a trunk
+// and branches, lit as a soft ball so it reads as foliage, not a blob.
 //
-// The canopy grew with the campus: each tree comes in over the first
-// decades (a tree's year is a spread between 1885 and 1960, not a record)
-// and grows for fifteen years.
+// No trunk stands in a street: a crown measured over one is a street tree,
+// moved to the verge. When each came in is an illustration, not a record: the
+// trees of today's woods (many crowns together) stand from the start, as the
+// woods along the creeks did; lone trees in yards came in 1898-1965, street
+// trees 1905-1960, each growing for fifteen years.
 import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../../shared/engine/util.js';
@@ -79,6 +81,38 @@ export function buildTrees({ osm, terrain, blocked, quality, leafTex, canopy = n
   const S = osm.scale, rnd = mulberry32(1888);
   const pts = [];
   const okAt = (x, z) => !blocked(x, z);
+  // the streets, to keep trunks off them: a crown the survey measured over a street is a street
+  // tree on the verge, so its trunk goes to the verge (half the street's width and a metre more)
+  const HW = { motorway: 11.5, motorway_link: 4, trunk: 7.5, trunk_link: 3.5, primary: 7, primary_link: 3.5, secondary: 6.3, secondary_link: 3,
+    tertiary: 5.3, tertiary_link: 3, residential: 4.3, unclassified: 3.8, living_street: 3, service: 2.5 };
+  const G = 40, segs = new Map();
+  for (const r of osm.roads) {
+    const w = HW[r.c];
+    if (!w || r.tunnel) continue;
+    for (let i = 0; i < r.p.length - 1; i++) {
+      const a = [r.p[i][0] / S, r.p[i][1] / S], b = [r.p[i + 1][0] / S, r.p[i + 1][1] / S];
+      const x0 = Math.floor((Math.min(a[0], b[0]) - w) / G), x1 = Math.floor((Math.max(a[0], b[0]) + w) / G);
+      const z0 = Math.floor((Math.min(a[1], b[1]) - w) / G), z1 = Math.floor((Math.max(a[1], b[1]) + w) / G);
+      for (let gx = x0; gx <= x1; gx++) for (let gz = z0; gz <= z1; gz++) {
+        const k = gx * 100003 + gz; if (!segs.has(k)) segs.set(k, []); segs.get(k).push([a, b, w]);
+      }
+    }
+  }
+  const offRoad = (x, z) => {
+    let moved = false;
+    for (let it = 0; it < 3; it++) {
+      let hit = null;
+      for (const [a, b, w] of segs.get(Math.floor(x / G) * 100003 + Math.floor(z / G)) || []) {
+        const dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1;
+        const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / L2));
+        const px = a[0] + dx * t, pz = a[1] + dz * t, d = Math.hypot(x - px, z - pz);
+        if (d < w + 0.9) { hit = { px, pz, d, w, nx: d > 0.01 ? (x - px) / d : -dz / Math.sqrt(L2), nz: d > 0.01 ? (z - pz) / d : dx / Math.sqrt(L2) }; break; }
+      }
+      if (!hit) return [x, z, moved];
+      x = hit.px + hit.nx * (hit.w + 1.2); z = hit.pz + hit.nz * (hit.w + 1.2); moved = true;
+    }
+    return null;
+  };
   if (canopy?.t?.length) {
     // the trees the 2018 lidar survey found, where they stand, as tall and as wide as measured:
     // tall narrow crowns are pines, short ones the small flowering trees. A budget by quality
@@ -88,11 +122,22 @@ export function buildTrees({ osm, terrain, blocked, quality, leafTex, canopy = n
     for (let i = 0; i < t.length; i += 4) list.push([t[i] * u, t[i + 1] * u, t[i + 2] * u, t[i + 3] * u]);
     const budget = quality === 'low' ? 9000 : quality === 'medium' ? 16000 : 26000;
     list.sort((a, b) => b[3] * b[3] * b[2] - a[3] * a[3] * a[2]);
-    for (const [x, z, h, r] of list.slice(0, budget)) {
+    // when each came in (an illustration, not a record): a tree in a wood (many crowns round it)
+    // stands from the start, as the woods along the creeks did; a lone tree in a yard or by a
+    // street was planted as the campus and the streets were built, 1900-1965
+    const keep = list.slice(0, budget), C = 25, cells = new Map();
+    for (const [x, z] of keep) { const k = Math.floor(x / C) * 100003 + Math.floor(z / C); cells.set(k, (cells.get(k) || 0) + 1); }
+    const around = (x, z) => { let n = 0; const cx = Math.floor(x / C), cz = Math.floor(z / C); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) n += cells.get((cx + i) * 100003 + cz + j) || 0; return n; };
+    for (const [x0, z0, h, r] of keep) {
+      const o = offRoad(x0, z0);
+      if (!o) continue;
+      const [x, z, street] = o;
       if (!okAt(x, z)) continue;
       const sp = h >= 16 && r / h < 0.2 ? 'pine' : h < 8 ? 'small' : 'oak';
       const sv = h / TOP[sp], sh = Math.min(Math.max(r / SPECIES[sp].crown.r, sv * 0.55), sv * 1.8);
-      pts.push([x, z, 1, sp, sh, sv]);
+      const n = around(x0, z0), q = rnd();
+      const yr = street ? 1905 + q * 55 : n >= 14 ? (q < 0.8 ? 1860 : 1885 + q * 30) : n >= 6 ? 1880 + Math.pow(q, 0.9) * 55 : 1898 + q * 67;
+      pts.push([x, z, 1, sp, sh, sv, yr]);
     }
   } else {
   for (const [x, z] of osm.trees) pts.push([x / S, z / S, 1, null]);
@@ -173,7 +218,7 @@ export function buildTrees({ osm, terrain, blocked, quality, leafTex, canopy = n
     geo.setAttribute('aBuv', geo.attributes.uv);
     const im = new THREE.InstancedMesh(geo, [barkMat, leafMat], list.length);
     const year = new Float32Array(list.length);
-    list.forEach(([x, z, k, , mh, mv], i) => {
+    list.forEach(([x, z, k, , mh, mv, yr], i) => {
       const s = (0.72 + rnd() * 0.5) * k;
       q.setFromAxisAngle(up, rnd() * 6.28);
       // a measured tree at its measured size; else a usual one
@@ -182,7 +227,7 @@ export function buildTrees({ osm, terrain, blocked, quality, leafTex, canopy = n
       im.setMatrixAt(i, m4);
       const [h0, sat, l0] = spec.tint;
       im.setColorAt(i, col.setHSL(h0 + rnd() * 0.06, sat + rnd() * 0.15, l0 + rnd() * 0.3));
-      year[i] = 1885 + Math.pow(rnd(), 0.8) * 75;
+      year[i] = yr ?? 1885 + Math.pow(rnd(), 0.8) * 75;
     });
     im.geometry.setAttribute('aYear', new THREE.InstancedBufferAttribute(year, 1));
     im.castShadow = true; im.receiveShadow = true;

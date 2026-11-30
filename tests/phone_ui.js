@@ -18,6 +18,21 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applic
   const frame = () => page.evaluate(() => { const a = window.__app; a.onFrame(0.016); a.step(); });
   await frame();
   await page.screenshot({ path: 'ph_0_home.png', timeout: 180000 });
+  // the views at the top answer a tap (each chip, scrolled into view first)
+  const chips = await page.$$eval('#viewChips button', (bs) => bs.map((b) => b.dataset.view));
+  const bad = [];
+  for (const v of chips.slice(1, 6)) {
+    const el = await page.$(`#viewChips button[data-view="${v}"]`);
+    await el.scrollIntoViewIfNeeded();
+    const box = await el.boundingBox();
+    const top = await page.evaluate(({ x, y }) => { const e = document.elementFromPoint(x, y); return e && (e.closest('#viewChips button')?.dataset.view || e.id || e.className); }, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+    if (top !== v) bad.push(v + ' covered by ' + top);
+    await el.tap(); await page.waitForTimeout(150);
+    const on = await page.$eval('#viewChips button.on', (b) => b.dataset.view).catch(() => null);
+    if (on !== v && v !== 'blueprint') bad.push(v + ' tap -> ' + on);
+  }
+  console.log('chips:', bad.length ? bad.join('; ') : 'all tappable');
+  await page.tap('#viewChips button[data-view="default"]').catch(() => {});
   await page.tap('#tourBtn'); await page.waitForTimeout(300);
   await page.screenshot({ path: 'ph_1_menu.png', timeout: 180000 });
   await page.tap('#tourBtn'); await page.waitForTimeout(200);

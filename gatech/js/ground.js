@@ -79,9 +79,11 @@ export class Terrain {
     };
     const A = { grass: [g1, '#00ff00'], wood: [g1, '#00ff00'], shrub: [g1, '#00ff00'], pitch: [g1, '#00ff00'], turf: [g1, '#00ff00'], parking: [g1, '#960000'],
       plaza: [g1, '#0000ff'], court: [g1, '#0000ff'], pool: [g2, '#ff0000'], water: [g2, '#ff0000'], track: [g2, '#00ff00'] };
+    // (swimming pools are also marked in land3 blue, so they can wait for their era)
     for (const c of ['grass', 'wood', 'shrub', 'parking', 'plaza', 'pitch', 'turf', 'court', 'track', 'water', 'pool']) {
       for (const a of osm.areas) if (a.c === c) {
         const [g, s] = A[c]; fillPoly(g, a.p, s);
+        if (c === 'pool') { g3.globalCompositeOperation = 'lighter'; fillPoly(g3, a.p, '#0000ff'); g3.globalCompositeOperation = 'source-over'; }
         if (c === 'parking') {
           // when the lot is paved: with the first dated building near it (not before 1945)
           const ring = a.p[0]; let cx = 0, cz = 0; for (const [x, z] of ring) { cx += x / S / ring.length; cz += z / S / ring.length; }
@@ -155,7 +157,7 @@ export class Terrain {
         .replace('#include <map_fragment>', ALBEDO)
         .replace('#include <normal_fragment_maps>', NORMAL);
     };
-    m.customProgramCacheKey = () => 'gt-ground-3';
+    m.customProgramCacheKey = () => 'gt-ground-4';
     return m;
   }
 }
@@ -204,11 +206,16 @@ const ALBEDO = /* glsl */`
   // before the city reached here (the 1880s–1910s): pasture and old fields, not mown lawn
   float past = 1.0 - smoothstep(1898.0, 1930.0, uYear);
   vec4 nzp = texture2D(uNoise, wp / 61.0 + 0.37);
-  vec3 pasture = mix(vec3(0.43, 0.41, 0.22), vec3(0.3, 0.33, 0.15), smoothstep(0.3, 0.7, nzp.r)) * mix(0.85, 1.1, nzp.g);
-  pasture = mix(pasture, vec3(0.52, 0.45, 0.3), smoothstep(0.7, 0.85, nzp.b) * 0.6);              // bare, trodden ground
+  // (a Georgia pasture in summer: green, tufted, yellower where it is dry; red clay where trodden)
+  vec3 pasture = mix(vec3(0.33, 0.4, 0.17), vec3(0.22, 0.31, 0.12), smoothstep(0.3, 0.7, nzp.r)) * mix(0.88, 1.08, nzp.g);
+  pasture = mix(pasture, vec3(0.42, 0.42, 0.2), smoothstep(0.6, 0.8, nzp.a) * 0.4);                 // drier
+  pasture = mix(pasture, vec3(0.5, 0.36, 0.24), smoothstep(0.72, 0.86, nzp.b) * 0.5);               // bare, trodden clay
   col = mix(col, pasture, past * (1.0 - wRoad) * (1.0 - wPave) * (1.0 - road));
-  col = mix(col, vec3(0.55, 0.22, 0.17), L2.g);                   // the running track
-  col = mix(col, vec3(0.07, 0.17, 0.2), L2.r);                    // pools and ponds
+  // the running track's red surface from the 1960s; swimming pools from 1950; ponds and the
+  // reservoirs always (their shapes and years are not recorded here: today's)
+  col = mix(col, vec3(0.55, 0.22, 0.17), L2.g * smoothstep(1958.0, 1966.0, uYear));
+  float poolL = texture2D(tLand3, luv).b;
+  col = mix(col, vec3(0.07, 0.17, 0.2), L2.r * (1.0 - poolL * (1.0 - step(1950.0, uYear))));
   // beyond the mapped area: Atlanta's tree canopy over the neighbourhoods, roofs showing through
   vec2 dd = max(vec2(${(MAPPED.x0 + 30).toFixed(1)}, ${(MAPPED.z0 + 30).toFixed(1)}) - wp, wp - vec2(${(MAPPED.x1 - 30).toFixed(1)}, ${(MAPPED.z1 - 30).toFixed(1)}));
   float beyond = smoothstep(-60.0, 40.0, max(dd.x, dd.y));

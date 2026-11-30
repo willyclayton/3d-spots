@@ -1120,6 +1120,16 @@ have their own surfaces.
 - Without `canopy.json` it falls back to OSM's trees plus lawns, woods and streets planted at
   today's density.
 
+**Trunks off the streets.** A crown the survey measured over a street is a street tree whose
+canopy overhangs the road; its centre is in the roadway. Every trunk within half a street's width
+(by class) of a street's centre line is moved to the verge, a metre beyond the edge.
+
+**When each tree came in** is an illustration, not a record, but it should look like the era:
+trees with many crowns round them (a wood) stand from the start, as the woods along the creeks
+did; lone yard trees come in 1898–1965 and street trees 1905–1960, each growing for fifteen years.
+(At first each tree had a random year from 1885 to 1960, which in the 1890s scattered single trees
+over open fields and roads.)
+
 ### 5.9 Clouds and haze
 
 `clouds.js`: one wide layer of fair-weather cumulus (noise, lit from the sun's side, drifting
@@ -1191,6 +1201,9 @@ obelisk (lit orange at night), and the crowns of the other towers (`finial`, `tw
 | Buildings inflating like a balloon as they went up or came down | floor by floor, a bare concrete frame with its cut floor slab showing, then the facade |
 
 ---
+- Today's land cover in every year: the red running track is drawn from the 1960s, swimming pools
+  from 1950 (they have their own channel in the land map, apart from ponds and reservoirs), and
+  the early pasture is a summer green with dry and trodden patches, not khaki.
 
 ## 6. Navigation and UX
 
@@ -1327,6 +1340,34 @@ side and year. The year bar and toolbar hide; an End ride button stays.
 
 The card's strip opens a full-size viewer (`openPhoto` in `shared/app/ui.js`) with the caption,
 year, credit, licence and a link to the source, rather than leaving the page.
+
+### 6.13 Phones: nothing on top of anything
+
+A phone screen has room for a header, one row of views, the map, and a dock (year bar and
+toolbar). Everything else must float in the gaps without covering any of them. Rules that made
+that hold at Georgia Tech:
+
+- **Measure the dock, do not assume it.** Its height changes with the text in the year bar (one
+  line or two), the mode and the screen. `layout.js` measures it (ResizeObserver plus a 0.5 s
+  check, since modes move it with a class) and sets `--dock-top`; Buzz, the card, the tour card and
+  the little map sit at `calc(var(--dock-top) + 10px)`. Fixed offsets ("132 px up") put Buzz on
+  the year bar as soon as the bar gained a line.
+- **The header on a phone**: the way back to all spots as an icon only, the spot's name, the
+  compass. No home button (the Overview chip does the same). The views below, as one row that
+  scrolls sideways, faded at its right edge so it shows there is more.
+- **Say less on a phone**: the year bar shows the year, the slider, how many buildings and what
+  is new; not the university's full name nor the long note on undated buildings. Map names:
+  smaller, and the least important left out.
+- **The card is a sheet above the dock**, the full width, scrolling inside itself.
+- **Test it**: `tests/phone_ui.js` (iPhone 13) taps every view chip and checks that the chip, not
+  something over it, receives the tap; checks the page does not scroll sideways; and screenshots
+  the menu, directions, a card, a photograph and a ride. Also look at an iPhone SE and a Galaxy S8
+  (`devices['iPhone SE (3rd gen)']`, `devices['Galaxy S8']`).
+- **Phones keep old files.** GitHub Pages lets a browser keep a file for ten minutes and phones
+  often keep it longer, so a fixed layout can still show broken on the phone that reported it.
+  `tools/stamp.py <spot>` writes a hash of every module and stylesheet into the page's import map
+  (`?v=<hash>`): a changed file gets a new address and loads at once, an unchanged one stays
+  cached. **Run it before every commit.**
 
 ## 7. Testing
 
@@ -1607,6 +1648,12 @@ Geometry and data
   with a dome part, and moved 2.7 km downtown when another dome came first. Match by distance.
 - Fine paint (yard lines) does not belong in a map-wide texture: draw it on its own plane.
 - A heightfield of a stadium is a blob (5.11).
+- A later CSS block resets what an earlier media query set: the design pass's `.view-chips
+  { top: 12px }` put the views on top of the title on every phone. Put narrow-screen rules after
+  the general ones, or repeat them.
+- Lidar crowns over a street are street trees: their trunks belong on the verge (5.8).
+- Today's land cover in 1898: a red running track and swimming pools in a pasture. Give such
+  surfaces an era (5.13).
 - Treetops over small houses; slivers from neighbours' roofs past misplaced outlines.
 - Buildings newer than the survey: skip them, or they become construction sites.
 - `LIDAR_ONLY` rewrites `lidar.json` with only the buildings named.
@@ -1694,3 +1741,6 @@ Append newest last, one line per change, with the date.
   field's own paint layer); 6.3 the tours and the framing rule; 6.10 directions with steps; 6.11
   the scooter; 6.12 the photo viewer; 8.3 filled in; pitfalls (parts dropped with the table's
   roof, "first record with X", fine paint); test scripts moved into `tests/`.
+- **2026-11-30 (later)**: 6.13 phones (the dock measured, the header, less text, the card as a
+  sheet, `phone_ui.js`, `tools/stamp.py` against phones keeping old files); 5.8 trunks off the
+  streets and trees dated by setting; 5.13 the track and pools by era; pitfalls.

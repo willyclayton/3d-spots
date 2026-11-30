@@ -349,3 +349,37 @@ body.riding .yearbar, body.riding #toolbar, body.riding .view-chips { opacity: 0
 .ride-end:active { transform: translateX(-50%) scale(.96); }
 body.riding .ride-end { display: block; }
 @media (max-width: 860px) { .ride-end { top: calc(max(14px, env(safe-area-inset-top)) + 50px); } }
+
+/* ======================================================================
+   Phones and narrow windows: nothing on top of anything. The dock (year bar
+   and toolbar) is measured (layout.js, --dock-top) and everything that floats
+   at the foot of the screen sits above it.
+   ====================================================================== */
+@media (max-width: 860px) {
+  .buzz-btn { bottom: calc(var(--dock-top, 150px) + 12px); right: 10px; }
+  body.blueprint-on .buzz-btn { bottom: calc(var(--dock-top, 70px) + 12px); }
+  body.touring .tour { bottom: calc(var(--dock-top, 150px) + 10px); }
+  #info { top: auto; left: 8px; right: 8px; width: auto; bottom: calc(var(--dock-top, 150px) + 10px); max-height: min(52vh, calc(100vh - var(--dock-top, 150px) - 130px)); overflow-y: auto; }
+  body:not(.street-view) .mini-map { bottom: calc(var(--dock-top, 150px) + 12px); }
+}
+@media (max-width: 600px) {
+  /* the header: the spot's name, the way back to all spots as an icon, the compass */
+  .brand span, .topbar .crumb { display: none; }
+  .brand { padding: 8px; }
+  .topbar h1 { font-size: 18px; }
+  #homeBtn { display: none; }            /* (the Overview chip does the same) */
+  /* the year bar: the year, the slider, how many buildings, what is new; no more */
+  #ybName { display: none; }
+  .yb-news.note { display: none; }
+  .yb-stats { max-width: 150px; }
+  /* fewer, smaller names on the map */
+  .lbl .txt { font-size: 11.5px; }
+  .lbl.p1 .txt { font-size: 13.5px; }
+  .lbl.p3 { display: none !important; }
+  /* Buzz: small, in the corner above the dock */
+  .buzz-btn { width: 48px; height: 48px; padding: 5px; }
+}
+@media (max-width: 600px) {
+  /* the views scroll sideways: fade the edge so it shows there is more */
+  .view-chips { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right: 22px; }
+}
