@@ -12,7 +12,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M26 6h12l4 10v42H22V16z' fill='%23b3a369'/%3E%3Cpath d='M22 16h20v6H22z' fill='%23003057'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../shared/ui.css?v=79b4836d06">
 <link rel="stylesheet" href="style.css?v=d4841b2856">
-<script id="stamp">window.__dataV={"data/aerial.json":"0d6db8e66c","data/atlsurvey.json":"996796ccaa","data/canopy.json":"05adb935fb","data/factbook.json":"e24f1efe5c","data/histphotos.json":"3acd6b5871","data/inventory.json":"f45b657eab","data/lidar.json":"44682cae33","data/osm.json":"86107096d0","data/photos.json":"ecde823952","data/roofs.json":"d00f4aa9cc","data/sanborn.json":"096fc9a72f","data/terrain.png":"7f8f105ed5","data/topo.json":"384315fc01","data/wiki.json":"88cec2f7f4"};(function(){var V="b65caeea9d1f";function check(){try{fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===V)return;var k="stamp-reload-"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){}location.reload()}).catch(function(){})}catch(e){}}check();addEventListener("pageshow",function(e){if(e.persisted)check()})})();</script>
+<script id="stamp">window.__dataV={"data/aerial.json":"0d6db8e66c","data/atlsurvey.json":"996796ccaa","data/canopy.json":"05adb935fb","data/factbook.json":"e24f1efe5c","data/histphotos.json":"3acd6b5871","data/inventory.json":"f45b657eab","data/lidar.json":"44682cae33","data/osm.json":"86107096d0","data/photos.json":"ecde823952","data/roofs.json":"d00f4aa9cc","data/sanborn.json":"096fc9a72f","data/terrain.png":"7f8f105ed5","data/topo.json":"384315fc01","data/wiki.json":"88cec2f7f4"};(function(){var V="be66de2995d0";function check(){try{fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===V)return;var k="stamp-reload-"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){}location.reload()}).catch(function(){})}catch(e){}}check();addEventListener("pageshow",function(e){if(e.persisted)check()})})();</script>
 <script type="importmap">
 { "imports": {
   "three": "../vendor/three/three.module.js",
@@ -34,7 +34,7 @@
   "../shared/engine/walkworld.js": "../shared/engine/walkworld.js?v=2d364d3306",
   "./js/blueprint.js": "./js/blueprint.js?v=45efe8ec9a",
   "./js/buildings.js": "./js/buildings.js?v=b48dd724ce",
-  "./js/cars.js": "./js/cars.js?v=9f11a36b93",
+  "./js/cars.js": "./js/cars.js?v=ada658378d",
   "./js/catalog.js": "./js/catalog.js?v=6631f5bcad",
   "./js/clock.js": "./js/clock.js?v=cc443ae1bd",
   "./js/clouds.js": "./js/clouds.js?v=8fda2046c4",
@@ -50,9 +50,10 @@
   "./js/furniture.js": "./js/furniture.js?v=1ff1617a16",
   "./js/grass.js": "./js/grass.js?v=fea0c1c863",
   "./js/ground.js": "./js/ground.js?v=568d5d4bd8",
-  "./js/landmarks.js": "./js/landmarks.js?v=38f459586c",
+  "./js/landmarks.js": "./js/landmarks.js?v=e61d35fb36",
   "./js/layout.js": "./js/layout.js?v=369cba0236",
-  "./js/main.js": "./js/main.js?v=66fecab840",
+  "./js/main.js": "./js/main.js?v=3c0b2b0e33",
+  "./js/people.js": "./js/people.js?v=d0480f71ac",
   "./js/roads.js": "./js/roads.js?v=d6ea220b8d",
   "./js/scooter.js": "./js/scooter.js?v=df87407f67",
   "./js/streetview.js": "./js/streetview.js?v=ac10188e49",
@@ -215,6 +216,7 @@
   </label>
   <p class="hint">Changing quality reloads the scene.</p>
   <label class="row check"><input type="checkbox" data-toggle="city" checked> <span>Show the city round the campus</span></label>
+  <label class="row check"><input type="checkbox" data-toggle="gameday"> <span>Game day: fans in the stands</span></label>
   <label class="row"><span>Date</span><input type="date" id="dateInput"></label>
   <button class="chip" id="nowBtn">Sun at the current time in Atlanta</button>
   <p class="hint attrib">Buildings and streets: map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
@@ -368,6 +370,6 @@
     var m = document.getElementById('loadMsg'); if (m && msg) m.textContent = msg;
   };
 </script>
-<script type="module" src="js/main.js?v=66fecab840"></script>
+<script type="module" src="js/main.js?v=3c0b2b0e33"></script>
 </body>
 </html>

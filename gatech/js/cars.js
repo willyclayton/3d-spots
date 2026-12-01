@@ -41,7 +41,7 @@ function buggy() {
   ]);
 }
 
-const MODELS = {
+export const MODELS = {
   buggy,
   // a 1920s–40s sedan: narrow, tall, running boards, big wheels
   old: () => partsGeometry([
@@ -81,7 +81,7 @@ const MODELS = {
     ]);
   },
 };
-const ERAS = [
+export const ERAS = [
   // horse-drawn, fewer: bays, chestnuts, greys and blacks (the paint colour is the horse's)
   { model: 'buggy', from: 1885, to: 1917, share: 0.35, palette: [[0.32, 0.18, 0.1, 40], [0.45, 0.24, 0.1, 25], [0.08, 0.06, 0.05, 15], [0.62, 0.6, 0.56, 10], [0.2, 0.12, 0.08, 10]] },
   { model: 'old', from: 1915, to: 1950, palette: [[0.04, 0.04, 0.05, 60], [0.1, 0.16, 0.1, 10], [0.2, 0.08, 0.07, 10], [0.12, 0.13, 0.2, 10], [0.3, 0.28, 0.24, 6]] },

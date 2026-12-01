@@ -21,8 +21,9 @@ import { Directions } from './directions.js';
 import { buildBuildings, buildSkirts, BUILD, obb } from './buildings.js';
 import { buildRoads } from './roads.js';
 import { TechYears } from './years.js';
+import { buildPeople, buildTraffic, MOVE } from './people.js';
 import { buildCars, buildLamps } from './cars.js';
-import { buildLandmarks } from './landmarks.js';
+import { buildLandmarks, CROWD } from './landmarks.js';
 import { buildTrees } from './trees.js';
 import { YearClock } from './clock.js';
 import { gtTour, stadiumTour, unstagger, frameRecords } from './tour.js';
@@ -58,7 +59,7 @@ const CONFIG = {
   // touch: drag the ground with one finger, pinch, twist and tilt with two (shared/engine/touchmap.js)
   touchMap: true,
   welcome: false,
-  toggles: { city: true },
+  toggles: { city: true, gameday: false },
 };
 
 class GaTech extends SpotApp {
@@ -145,6 +146,9 @@ class GaTech extends SpotApp {
     scene.add(this.cars);
     this.lampPosts = buildLamps({ osm, terrain, blocked: (x, z) => this.anyFootprint(x, z), nearYear });
     scene.add(this.lampPosts);
+    // people on the walks, dressed for their years, and traffic on the main streets (moved on the GPU)
+    scene.add(buildPeople({ osm, terrain, quality, nearYear, records }));
+    scene.add(buildTraffic({ osm, terrain, quality, until: sbUntil }));
     // benches, bins, bicycle racks, fountains where they are mapped
     scene.add(buildFurniture({ osm, terrain, nearYear }));
     // grass blades round the viewer at street level
@@ -177,7 +181,11 @@ class GaTech extends SpotApp {
     };
     trackDock();
     this.startStadiumTour = () => { this.ui.hideInfo(); this.tour.start(0, stadiumTour(this)); };
-    if (st) st.actions = [{ label: 'Its history, stand by stand', run: () => this.startStadiumTour() }];
+    // game day: the stands full (also in the More menu)
+    const gameDay = { label: 'Game day: fill the stands', run: () => { const c = document.querySelector('[data-toggle="gameday"]'); if (c) { c.checked = !c.checked; c.dispatchEvent(new Event('change')); } else this.applyToggle('gameday', !CROWD.uCrowd.value); } };
+    if (st) st.actions = [{ label: 'Its history, stand by stand', run: () => this.startStadiumTour() }, gameDay];
+    const rc = places.find((p) => p.id === 'russchandler');
+    if (rc) rc.actions = [...(rc.actions || []), gameDay];
     this.cfg.shortNames = { 'r3178630': 'Price Gilbert', stadium: 'Grant Field' };
     Object.assign(this, { ground, skirt, osm });
     this.section = null;
@@ -521,6 +529,7 @@ class GaTech extends SpotApp {
   pickables() { return [this.ground]; }
 
   applyToggle(name, on) {
+    if (name === 'gameday') CROWD.uCrowd.value = on ? 1 : 0;
     if (name === 'city') {
       this.cityHidden = !on;
       BUILD.uDim.value = 0;
@@ -539,6 +548,7 @@ class GaTech extends SpotApp {
   }
 
   onFrame(dt) {
+    MOVE.uTime.value += dt;
     if (this.years && !this.years.label) this.years.ensureLabel();
     this.time += dt;
     this.updateAim(dt);

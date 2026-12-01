@@ -1313,6 +1313,30 @@ Keep the haze light (5.1, item 7).
   walks, each with `nearYear()`. Outside `CORE` cars, lamps and street trees are thinner, which is
   how the whole terrain square stays fast.
 
+### 5.10b People, traffic and game day (`people.js`, the seats' shader)
+
+A campus with no one on it looks abandoned, and the clothes date a view as well as the
+buildings do. All of it is moved on the GPU: each instance carries its segment (a, b), its
+ground heights, speed, phase and years; the vertex shader places and turns it (`MOVE.uTime`,
+advanced in `onFrame`). No per-frame CPU work and almost no memory (the phone heap stayed at
+199 MB). They cast no shadows (the depth material does not know the motion).
+
+- **Walkers** go to and fro on the campus walks, legs and arms swinging with the stride. Each
+  is tied to a campus building with a recorded year standing in its year, and walks a piece of
+  walk within 70 m of it that exists then (else along the building's front), so the crowds
+  follow the campus as it grows. Styles: suits and hats 1888–1945; slacks and shirts 1946–69,
+  skirts from 1952 (women admitted); casual clothes, school colours and backpacks from 1970.
+  More of them over each era (enrolment). Built facing +z and turned to +x in the shader:
+  turn the normals the same way.
+- **Traffic** drives the arterials (trunk, primary, secondary, tertiary) and the Downtown
+  Connector from 1952, with the parked cars' era models and palettes (buggies at 3 m/s, fewer;
+  none on the motorway). A street through houses of the Sanborn maps gets no traffic while they
+  stand (the roads' `until`). Instanced attributes must be passed on as varyings (`vPaint`), or
+  every car comes out black.
+- **Game day** (More menu, and the stadium's and Russ Chandler's cards) fills the stands in the
+  seats' shader: a spectator on most 0.5 m seats, mostly gold and white, a head at the back of
+  each tread, the aisles left clear. No geometry, so 55,000 fans cost nothing.
+
 ### 5.11 The stadium: raked stands, measured by lidar
 
 Do not draw a stadium as the lidar surface. A heightfield draped over the stands (the first
@@ -2037,6 +2061,7 @@ Append newest last, one line per change, with the date.
   the 2018 lidar; ballparks; pitfalls (machine-traced outlines, shifted orthophotos, raw dumps).
 - **2026-11-30 (Fact Books)**: 4.7.3b the Fact Books 2001–2011 date 70 more buildings (editions
   outvoted, annexes left out, disagreements reported).
+- **2026-12-01 (people)**: 5.10b walkers by era, moving traffic, game-day crowds.
 - **2026-12-01 (Your Tech years)**: 6.15 class year, dorm, share link and picture.
 - **2026-12-01 (yearbooks)**: 15 more photographs for 10 buildings from the Blue Print yearbooks
   of 1908–1927 (SMARTech), the school's Bulletin and catalogue and a 1939 PWA book (Internet

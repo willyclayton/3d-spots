@@ -12,13 +12,16 @@ import { obb } from './buildings.js';
 
 const centroidOf = (r) => r.reduce((a, p) => [a[0] + p[0] / r.length, a[1] + p[1] / r.length], [0, 0]);
 
+// game day: the stands full (1 = full), drawn in the seats' own shader (no geometry)
+export const CROWD = { uCrowd: { value: 0 } };
 const seatsMaterial = () => {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
   m.onBeforeCompile = (sh) => {
+    sh.uniforms.uCrowd = CROWD.uCrowd;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aRow; attribute float aAlong; varying vec2 vRow; varying vec3 vSW; varying float vAlong;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRow = aRow; vAlong = aAlong;')
       .replace('#include <fog_vertex>', '#include <fog_vertex>\nvSW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRow; varying vec3 vSW; varying float vAlong;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCrowd; varying vec2 vRow; varying vec3 vSW; varying float vAlong;\nfloat hCrowd(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }')
       .replace('#include <map_fragment>', `#include <map_fragment>
         {
           vec3 c;
@@ -53,10 +56,26 @@ const seatsMaterial = () => {
             float fa = fwidth(vAlong / 14.0);
             c = mix(c, vec3(0.5, 0.49, 0.47), smoothstep(0.955 - fa, 0.955 + fa, al) * (1.0 - smoothstep(0.02, 0.06, fa)));
           }
+          // game day: a spectator on most seats (a seat every 0.5 m along a row): shirts in the
+          // school's gold and white and navy, a head at the back of the tread, the aisles clear
+          if (uCrowd > 0.0 && vRow.y > 0.15) {
+            float al = fract(vAlong / 14.0 + 0.5);
+            vec2 cell = vec2(floor(vRow.x), floor(vAlong / 0.5));
+            float h = hCrowd(cell), h2 = hCrowd(cell + 17.0);
+            float near = 1.0 - smoothstep(0.08, 0.3, fwidth(vAlong / 0.5));
+            if (al < 0.93 && h < uCrowd * 0.92) {
+              vec3 shirt = h2 < 0.5 ? vec3(0.70, 0.64, 0.41) : h2 < 0.8 ? vec3(0.93, 0.93, 0.9) : h2 < 0.95 ? vec3(0.1, 0.16, 0.3) : vec3(0.3, 0.3, 0.32);
+              float r = fract(vRow.x), s = fract(vAlong / 0.5);
+              float head = step(0.62, r) * step(r, 0.92) * step(0.3, s) * step(s, 0.7);
+              float gap = step(s, 0.08) + step(0.92, s);
+              vec3 p = mix(shirt, vec3(0.35, 0.26, 0.2), head * near);
+              c = mix(p, c, gap * near * 0.7);
+            }
+          }
           diffuseColor.rgb *= pow(c, vec3(2.2)) * 1.6;
         }`);
   };
-  m.customProgramCacheKey = () => 'gt-seats5';
+  m.customProgramCacheKey = () => 'gt-seats6';
   return m;
 };
 
