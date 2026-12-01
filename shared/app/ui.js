@@ -294,6 +294,7 @@ export function createUI(app, act) {
   // ------------------------------------------------------------- sync ---
   const ui = {
     showInfo,
+    toast,
     syncMode(m) {
       syncMode(m);
       $('walkHud').classList.toggle('hidden', m === 'orbit');

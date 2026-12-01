@@ -11,8 +11,8 @@
 <meta name="theme-color" content="#16120d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M26 6h12l4 10v42H22V16z' fill='%23b3a369'/%3E%3Cpath d='M22 16h20v6H22z' fill='%23003057'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../shared/ui.css?v=79b4836d06">
-<link rel="stylesheet" href="style.css?v=cd9e2dc6f0">
-<script id="stamp">window.__dataV={"data/aerial.json":"0d6db8e66c","data/atlsurvey.json":"996796ccaa","data/canopy.json":"05adb935fb","data/factbook.json":"e24f1efe5c","data/histphotos.json":"ecb2a0ee0c","data/inventory.json":"f45b657eab","data/lidar.json":"44682cae33","data/osm.json":"86107096d0","data/photos.json":"ecde823952","data/roofs.json":"d00f4aa9cc","data/sanborn.json":"096fc9a72f","data/terrain.png":"7f8f105ed5","data/topo.json":"384315fc01","data/wiki.json":"88cec2f7f4"};(function(){var V="5acb1d18d162";function check(){try{fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===V)return;var k="stamp-reload-"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){}location.reload()}).catch(function(){})}catch(e){}}check();addEventListener("pageshow",function(e){if(e.persisted)check()})})();</script>
+<link rel="stylesheet" href="style.css?v=d4841b2856">
+<script id="stamp">window.__dataV={"data/aerial.json":"0d6db8e66c","data/atlsurvey.json":"996796ccaa","data/canopy.json":"05adb935fb","data/factbook.json":"e24f1efe5c","data/histphotos.json":"3acd6b5871","data/inventory.json":"f45b657eab","data/lidar.json":"44682cae33","data/osm.json":"86107096d0","data/photos.json":"ecde823952","data/roofs.json":"d00f4aa9cc","data/sanborn.json":"096fc9a72f","data/terrain.png":"7f8f105ed5","data/topo.json":"384315fc01","data/wiki.json":"88cec2f7f4"};(function(){var V="b65caeea9d1f";function check(){try{fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===V)return;var k="stamp-reload-"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){}location.reload()}).catch(function(){})}catch(e){}}check();addEventListener("pageshow",function(e){if(e.persisted)check()})})();</script>
 <script type="importmap">
 { "imports": {
   "three": "../vendor/three/three.module.js",
@@ -20,7 +20,7 @@
   "polygon-clipping": "../vendor/polygon-clipping.js",
   "../shared/app/shell.js": "../shared/app/shell.js?v=8244bfa7bf",
   "../shared/app/tour.js": "../shared/app/tour.js?v=d3f09e3f86",
-  "../shared/app/ui.js": "../shared/app/ui.js?v=62f3d22640",
+  "../shared/app/ui.js": "../shared/app/ui.js?v=87fe0a0761",
   "../shared/engine/atmosphere.js": "../shared/engine/atmosphere.js?v=955a8194ac",
   "../shared/engine/fly.js": "../shared/engine/fly.js?v=082fa00b7d",
   "../shared/engine/geo.js": "../shared/engine/geo.js?v=94c399b798",
@@ -52,12 +52,13 @@
   "./js/ground.js": "./js/ground.js?v=568d5d4bd8",
   "./js/landmarks.js": "./js/landmarks.js?v=38f459586c",
   "./js/layout.js": "./js/layout.js?v=369cba0236",
-  "./js/main.js": "./js/main.js?v=b654c29050",
+  "./js/main.js": "./js/main.js?v=66fecab840",
   "./js/roads.js": "./js/roads.js?v=d6ea220b8d",
   "./js/scooter.js": "./js/scooter.js?v=df87407f67",
   "./js/streetview.js": "./js/streetview.js?v=ac10188e49",
   "./js/tour.js": "./js/tour.js?v=e5ec1b57be",
-  "./js/trees.js": "./js/trees.js?v=e17fd9af8b"
+  "./js/trees.js": "./js/trees.js?v=e17fd9af8b",
+  "./js/years.js": "./js/years.js?v=e3917d939f"
 } }
 </script>
 </head>
@@ -159,6 +160,8 @@
 <nav id="toolbar" aria-label="Tools">
   <button class="tool tour-btn" id="tourBtn" title="Guided tour of the campus’s history (T)">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 14.5v-9l7 4.5-7 4.5z"/></svg><span>Tour</span></button>
+  <button class="tool years-btn" id="yearsBtn" title="Your Tech years: the campus of your class">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 1 8.5 12 14l9-4.5V16h2V8.5L12 3zM5 12.2v3.6C5 17.6 8.1 19.5 12 19.5s7-1.9 7-3.7v-3.6L12 15.7l-7-3.5z"/></svg><span>Your years</span></button>
   <span class="div" aria-hidden="true"></span>
   <div class="seg" id="modeSeg" role="radiogroup" aria-label="Navigation mode">
     <button data-v="orbit" class="on" role="radio" aria-checked="true" title="Orbit and fly around (O)">
@@ -206,6 +209,7 @@
     <button class="chip" id="helpBtn2">How to navigate</button>
     <hr>
   </div>
+  <button class="chip" id="yearsBtn2">Your Tech years (class year, dorm, share)</button>
   <label class="row"><span>Quality</span>
     <select id="qualitySel"><option value="low">Low (fastest)</option><option value="medium">Medium</option><option value="high">High</option></select>
   </label>
@@ -241,6 +245,32 @@
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 2.5 2.5 10l7 2.6L12 20l3.4-6.3 6.1-11.2zm-11 9.3 7.2-5.6-4.9 7.5-.7 2.5-1.6-4.4z"/></svg>
   <span class="ft-desk"><b>Fly around</b> · press G · W A S D, Space up, Shift down</span>
   <span class="ft-touch"><b>Fly around</b> · tap here, then joystick and ▲▼</span>
+</button>
+
+<section id="years" class="panel years hidden" aria-label="Your Tech years">
+  <div class="tour-top">
+    <h2>Your Tech years</h2>
+    <button class="icon-btn" id="yrsClose" aria-label="Close" title="Close">×</button>
+  </div>
+  <form id="yrsForm" class="yrs-form">
+    <label for="yrsIn">Class of</label>
+    <input id="yrsIn" type="number" inputmode="numeric" min="1889" max="2030" placeholder="1996" required>
+    <button type="submit" class="primary">See my campus</button>
+  </form>
+  <p class="yrs-err" id="yrsErr" role="alert"></p>
+  <p class="yrs-lead" id="yrsLead"></p>
+  <div class="yrs-share hidden" id="yrsShare">
+    <select id="yrsDorm" aria-label="Your dorm"></select>
+    <div class="yrs-btns">
+      <button type="button" id="yrsLink">Share link</button>
+      <button type="button" id="yrsImg" class="primary">Share picture</button>
+    </div>
+  </div>
+  <div class="yrs-out" id="yrsOut"></div>
+</section>
+
+<button id="yearsTip" class="years-tip hidden" type="button">
+  <span><b>Went to Tech?</b> See the campus of your years</span>
 </button>
 
 <section id="tour" class="panel tour hidden" aria-label="Guided tour" aria-live="polite">
@@ -338,6 +368,6 @@
     var m = document.getElementById('loadMsg'); if (m && msg) m.textContent = msg;
   };
 </script>
-<script type="module" src="js/main.js?v=b654c29050"></script>
+<script type="module" src="js/main.js?v=66fecab840"></script>
 </body>
 </html>

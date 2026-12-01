@@ -1490,7 +1490,8 @@ neighbours; choosing a place whose building is not standing sets the clock to a 
 ### 6.9 URL parameters
 
 `?year=1950`, `?play=1`, `?view=<name>` (or `blueprint`), `?tour=N`, `?place=<id>`,
-`?walk=<id>`, `?t=<hour>`, `?q=low|medium|high`, `?still=N` (tests, 7.1). Keys: P / Space play,
+`?walk=<id>`, `?t=<hour>`, `?q=low|medium|high`, `?still=N` (tests, 7.1), `?class=1996`
+(Your Tech years, 6.15) with `&dorm=<record id>`. Keys: P / Space play,
 [ and ] step a year.
 
 ---
@@ -1598,6 +1599,30 @@ Three things that broke it on the way, worth knowing for any gesture code:
 
 `tests/touch_test.js` drives real multi-touch (DevTools `Input.dispatchTouchEvent`) and checks each
 gesture by what stays under the fingers; also that the mouse still turns the view.
+
+### 6.15 Your Tech years (`years.js`)
+
+Alumni are the audience most likely to come back and to share. A visitor gives their class year
+(the toolbar's **Your years**, the More menu, or a one-time hint on the first visit, before the
+fly hint) and gets:
+
+- the campus of their senior year (the clock set to the class year minus half a year);
+- what went up and came down in their four years, and what is new or gone since, from the
+  catalogue's campus records **with recorded years only** (an undated building is not news),
+  one per name; each name flies to the building and opens its card;
+- a dorm picker (halls, houses, apartments standing at some time in those years; not dining
+  halls), which puts a gold "Your dorm" label on it while it stands;
+- **Share link** (`?class=1996&dorm=<id>`: the Web Share sheet on a phone, else the clipboard)
+  and **Share picture**: the view rendered once more and copied into a 1080 × 1350 canvas, with
+  the class year, the four years' counts, the dorm pinned where it is on screen (projected with
+  the camera, since labels are HTML and not in the canvas) and its name. Shared as a file where
+  the browser can, else downloaded. (The renderer has no `preserveDrawingBuffer`: render, then
+  `drawImage` the canvas in the same task.)
+
+On a phone the panel is a sheet under the views, 45% high, with the dorm and the share buttons
+first and the lists folded, so the campus stays in view. The label layer is made after the
+scene: the dorm's label is added on the first frame. A shared link with a dorm starts over the
+dorm (`startView`).
 
 ## 7. Testing
 
@@ -2012,6 +2037,10 @@ Append newest last, one line per change, with the date.
   the 2018 lidar; ballparks; pitfalls (machine-traced outlines, shifted orthophotos, raw dumps).
 - **2026-11-30 (Fact Books)**: 4.7.3b the Fact Books 2001–2011 date 70 more buildings (editions
   outvoted, annexes left out, disagreements reported).
+- **2026-12-01 (Your Tech years)**: 6.15 class year, dorm, share link and picture.
+- **2026-12-01 (yearbooks)**: 15 more photographs for 10 buildings from the Blue Print yearbooks
+  of 1908–1927 (SMARTech), the school's Bulletin and catalogue and a 1939 PWA book (Internet
+  Archive); HathiTrust page images were refused (a Cloudflare challenge).
 - **2026-12-01 (Sanborn maps)**: 4.8b the neighbourhoods of 1899 and 1911 from the Sanborn maps
   (749 demolished buildings, 30 old street stretches); undated buildings whole in their year;
   the picking positions copied to size (phone heap back to 199 MB).

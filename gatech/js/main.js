@@ -20,6 +20,7 @@ import { buildClouds } from './clouds.js';
 import { Directions } from './directions.js';
 import { buildBuildings, buildSkirts, BUILD, obb } from './buildings.js';
 import { buildRoads } from './roads.js';
+import { TechYears } from './years.js';
 import { buildCars, buildLamps } from './cars.js';
 import { buildLandmarks } from './landmarks.js';
 import { buildTrees } from './trees.js';
@@ -204,11 +205,31 @@ class GaTech extends SpotApp {
     const setMode0 = this.setMode.bind(this);
     this.setMode = (m, o) => { if (m !== 'orbit' && this.blueprint.active) this.toggleBlueprint(false); return setMode0(m, o); };
     if (p.get('view') === 'blueprint') this.toggleBlueprint(true);
+    // "Your Tech years": the class year, the dorm, a link to share (?class=1996&dorm=<id>)
+    this.years = new TechYears(this);
+    if (p.has('class')) {
+      this.wantPlay = false;
+      if (p.get('dorm')) this.years.dorm = p.get('dorm');
+      this.years.$('yrsIn').value = p.get('class');
+      this.years.el.classList.remove('hidden'); document.body.classList.add('years-open');
+      this.years.go(parseInt(p.get('class'), 10), { fly: false });
+    }
+    // the first hint, once per visitor: the campus of your own years; then (another visit) flying
+    const ytip = document.getElementById('yearsTip');
+    let yseen = false, seen = false;
+    try { yseen = localStorage.getItem('gatech-yearstip') === '1'; seen = localStorage.getItem('gatech-flytip') === '1'; } catch (e) { /* private mode */ }
+    const quiet = p.has('still') || p.has('tour') || p.has('class') || p.has('place');
+    if (ytip && !yseen && !quiet) {
+      const ydone = () => { ytip.classList.add('hidden'); try { localStorage.setItem('gatech-yearstip', '1'); } catch (e) { /* ignore */ } };
+      setTimeout(() => ytip.classList.remove('hidden'), 2500);
+      ytip.addEventListener('click', () => { ydone(); this.years.open(); });
+      document.getElementById('yearsBtn')?.addEventListener('click', ydone);
+      setTimeout(ydone, 25000);
+      seen = true;              // (one hint a visit)
+    }
     // a hint, once per visitor: flying is the easiest way to explore
     const tip = document.getElementById('flyTip');
-    let seen = false;
-    try { seen = localStorage.getItem('gatech-flytip') === '1'; } catch (e) { /* private mode */ }
-    if (tip && !seen && !p.has('still') && !p.has('tour')) {
+    if (tip && !seen && !p.has('still') && !p.has('tour') && !p.has('class')) {
       setTimeout(() => tip.classList.remove('hidden'), 2500);
       const done = () => { tip.classList.add('hidden'); try { localStorage.setItem('gatech-flytip', '1'); } catch (e) { /* ignore */ } };
       tip.addEventListener('click', () => { done(); this.setMode('fly'); });
@@ -297,6 +318,7 @@ class GaTech extends SpotApp {
 
   // a place shows its building: if it is not standing in the year on the clock, go to a year it was
   selectPlace(id, opts = {}) {
+    if (id === 'my-dorm') { const r = this.years?.dormRec(); if (r) this.years.showRec(r.id); return Promise.resolve(); }
     const p = this.placeById(id);
     if (p && p.year !== undefined && this.clock && !opts.keepYear) {
       const y = this.clock.year;
@@ -475,6 +497,13 @@ class GaTech extends SpotApp {
   // the page opens on the campus of its year (unless a view, place, tour or walk was asked for)
   startView(params) {
     if (['place', 'tour', 'walk'].some((k) => params.has(k))) return;
+    // a shared link with a dorm: start over it
+    const d = params.has('dorm') && this.years?.dormRec();
+    if (d) {
+      const g = this.terrain.heightAt(d.cx, d.cz), k = Math.max(90, Math.sqrt(d.area) * 3.2);
+      this.camera.position.set(d.cx + k * 0.55, g + k * 0.6, d.cz + k * 0.8); this.controls.target.set(d.cx, g + d.h * 0.4, d.cz); this.controls.update();
+      return;
+    }
     const f = this.campusFrame();
     if (!f) return;
     this.camera.position.copy(f.pos); this.controls.target.copy(f.target); this.controls.update();
@@ -510,6 +539,7 @@ class GaTech extends SpotApp {
   }
 
   onFrame(dt) {
+    if (this.years && !this.years.label) this.years.ensureLabel();
     this.time += dt;
     this.updateAim(dt);
     this.grass?.update(this.camera, !this.blueprint?.active);
