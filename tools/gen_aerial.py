@@ -9,8 +9,9 @@ footprint we compare its patch on every photograph with the latest one where
 it plainly stands, and the first year from which it matches without a break
 is the year it stood by ("standing by 2000" for anything already there).
 
-  fetch:   tools/.aerial-cache/<year>_<i>_<j>.jpg, 0.6 m per pixel, exported in
-           lon/lat so pixels line up with the spot's frame (x east, z south);
+  fetch:   tools/.aerial-cache/[<site>/]<year>_<i>_<j>.jpg (gatech's at the top), 0.6 m
+           per pixel, exported in lon/lat so pixels line up with the spot's frame
+           (x east, z south);
   analyse: gatech/data/aerial.json  { years: [...], seen: { osm id: year } }
            and a report against the buildings whose years are sourced.
 
@@ -24,10 +25,19 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITES = {
     'gatech': dict(lat0=33.77263, lon0=-84.39477, area=(-2100, -2300, 1800, 2800),
                    years=[2000, 2003, 2005, 2007, 2008, 2010, 2012, 2015, 2017, 2020, 2022],
+                   # also compared if fetched (`fetch <site> 2018`), not fetched by default
+                   extra=[2018],
                    url='https://gismaps.fultoncountyga.gov/arcgispub/rest/services/Imagery/Pictometry{y}_NAIP/MapServer/export'),
 }
 RES, TILE = 0.6, 2400          # metres per pixel; pixels per tile (1,440 m)
 MLAT = 110857.0
+
+
+def cache_dir(site):
+    """The site's download cache. Georgia Tech's, the first, is the folder itself; any other
+    site's is a folder of its own inside it, so a second site never reuses Atlanta's files."""
+    d = os.path.join(ROOT, 'tools', '.aerial-cache')
+    return d if site == 'gatech' else os.path.join(d, site)
 
 
 def frame(S):
@@ -43,7 +53,7 @@ def tiles(S):
 
 def fetch(site, years):
     S = SITES[site]; mlon = frame(S)
-    cache = os.path.join(ROOT, 'tools', '.aerial-cache')
+    cache = cache_dir(site)
     os.makedirs(cache, exist_ok=True)
     x0, z0 = S['area'][:2]
     for y in years:
@@ -69,7 +79,7 @@ def mosaic(site, year):
     import numpy as np
     from PIL import Image
     S = SITES[site]
-    cache = os.path.join(ROOT, 'tools', '.aerial-cache')
+    cache = cache_dir(site)
     fn = os.path.join(cache, f'{year}.npy')
     if os.path.exists(fn): return np.load(fn, mmap_mode='r')
     ts = tiles(S)
@@ -91,7 +101,7 @@ def greenery(site, year):
     import numpy as np
     from PIL import Image
     S = SITES[site]
-    cache = os.path.join(ROOT, 'tools', '.aerial-cache')
+    cache = cache_dir(site)
     fn = os.path.join(cache, f'{year}_green.npy')
     if os.path.exists(fn): return np.load(fn)
     ts = tiles(S)
@@ -121,8 +131,8 @@ def analyse(site, debug=None):
     import cv2, numpy as np
     S = SITES[site]
     x0, z0 = S['area'][:2]
-    have = lambda y: all(os.path.exists(os.path.join(ROOT, 'tools', '.aerial-cache', f'{y}_{i}_{j}.jpg')) for i, j in tiles(S))
-    years = sorted(y for y in set(S['years'] + [2018]) if have(y))
+    have = lambda y: all(os.path.exists(os.path.join(cache_dir(site), f'{y}_{i}_{j}.jpg')) for i, j in tiles(S))
+    years = sorted(y for y in set(S['years'] + S.get('extra', [])) if have(y))
     print('photographs', years, flush=True)
     ref_year = years[-1]
     osm = json.load(open(os.path.join(ROOT, site, 'data', 'osm.json'))); sc = osm['scale']
@@ -242,7 +252,7 @@ def analyse(site, debug=None):
         del TGX, TGY
     json.dump([dict(id=b['id'], area=float(cv2.contourArea(b['ring'])) * RES * RES, sims=b['sims'], edges=b['edges'], green=b['green'], extra=b.get('extra'),
                     built=(b['rec'] or {}).get('built'), undated=(b['rec'] or {}).get('undated'), name=(b['rec'] or {}).get('name'))
-               for b in table], open(os.path.join(debug or os.path.join(ROOT, 'tools', '.aerial-cache'), 'aerial_sims.json'), 'w'))
+               for b in table], open(os.path.join(debug or cache_dir(site), 'aerial_sims.json'), 'w'))
     print('footprints compared', len(table))
 
 
@@ -320,7 +330,7 @@ def roofs(site, year=2022):
     import numpy as np, cv2
     from PIL import Image
     S = SITES[site]
-    cache = os.path.join(ROOT, 'tools', '.aerial-cache')
+    cache = cache_dir(site)
     ts = tiles(S)
     nx = max(i for i, _ in ts) + 1; nz = max(j for _, j in ts) + 1
     img = np.zeros((nz * TILE, nx * TILE, 3), np.uint8)
@@ -376,7 +386,7 @@ if __name__ == '__main__':
     elif cmd == 'analyse':
         analyse(site, sys.argv[sys.argv.index('--debug') + 1] if '--debug' in sys.argv else None)
     elif cmd == 'decide':
-        sims = sys.argv[3] if len(sys.argv) > 3 else os.path.join(ROOT, 'tools', '.aerial-cache', 'aerial_sims.json')
+        sims = sys.argv[3] if len(sys.argv) > 3 else os.path.join(cache_dir(site), 'aerial_sims.json')
         seen, extra, gone = decide(site, sims)
         # how it does on the buildings whose years are sourced
         cat = {r['id']: r for r in json.loads(subprocess.run(['node', os.path.join(ROOT, 'tools', 'dump_catalog.mjs'), site], check=True, capture_output=True).stdout)}
@@ -392,5 +402,5 @@ if __name__ == '__main__':
             else: right += 1
         print(f'against sourced years: {right} right, {early} too early, {late} too late')
         fn = os.path.join(ROOT, site, 'data', 'aerial.json')
-        json.dump({'years': sorted(set(SITES[site]['years'] + [2018])), 'seen': seen, 'extra': extra, 'gone': gone}, open(fn, 'w'), separators=(',', ':'))
+        json.dump({'years': sorted(set(SITES[site]['years'] + SITES[site].get('extra', []))), 'seen': seen, 'extra': extra, 'gone': gone}, open(fn, 'w'), separators=(',', ':'))
         print(f'wrote {fn}: {len(seen)} buildings dated, {len(extra)} more outlines confirmed, {len(gone)} demolished since')

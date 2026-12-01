@@ -385,19 +385,19 @@ Everything downloaded is cached under `tools/` (all git-ignored). Sizes for Geor
 
 | Directory | What | Size | Keyed by site? |
 |---|---|---|---|
-| `tools/.osm-cache/gt_<nx>x<ny>_<i>_<j>.osm` | OSM API tiles | 186 MB | **no**: the `gt_` prefix is fixed |
+| `tools/.osm-cache/gt_<nx>x<ny>_<i>_<j>.osm` | OSM API tiles | 186 MB | yes (`gt_` for gatech, else the site's name) |
 | `tools/.osm-cache/first_seen.json` | year of version 1 per OSM id | | ids are global: fine |
 | `tools/.osm-cache/<site>_overture.json` | Overture heights and extra outlines | | yes |
 | `tools/.osm-cache/wiki_cache.json`, `<site>_wiki_picks.json` | Wikipedia answers; article per building | | cache by query: fine |
 | `tools/.osm-cache/lidar/<collection>/` | EPT tiles (`.laz`), `ept.json`, `nodes.json` | 395 MB (479 MB with the grids) | by collection |
 | `tools/.osm-cache/lidar/<site>_grid.npz`, `_canopy.npz`, `_missed.json` | 1 m grids | 70 MB, 17 MB | yes |
-| `tools/.aerial-cache/<year>_<i>_<j>.jpg`, `<year>.npy`, `<year>_green.npy`, `aerial_sims.json` | photographs and mosaics | 1.3 GB | **no** |
+| `tools/.aerial-cache/<year>_<i>_<j>.jpg`, `<year>.npy`, `<year>_green.npy`, `aerial_sims.json` | photographs and mosaics | 1.3 GB | yes (other sites in `<site>/`) |
 | `tools/.topo-cache/` | USGS GeoTIFFs | 143 MB | by file name: fine |
 | `tools/.dem-cache/` | terrain tiles | 4 MB | by tile: fine |
 | `tools/.gt-cache/` | the preservation-plan PDF | 40 MB | Georgia Tech only |
 
-Before a second campus, give the OSM tile cache and the aerial cache a site prefix (or empty
-them): otherwise a new site with the same tile counts silently reuses Atlanta's tiles.
+The OSM tiles carry the site's name (`gt_` for Georgia Tech) and the aerial files of any other
+site go in `.aerial-cache/<site>/`, so a second campus does not reuse Atlanta's.
 
 ---
 
@@ -1390,11 +1390,41 @@ obelisk (lit orange at night), and the crowns of the other towers (`finial`, `tw
 | Slopes turned to terraces | weighted-mean gap filling, never nearest value |
 | Wobbling stadium rows | median then light blur on the bowl grid |
 | Buildings inflating like a balloon as they went up or came down | floor by floor, a bare concrete frame with its cut floor slab showing, then the facade |
+| Every building as clean as the day it opened | weather by age (5.14) |
 
 ---
 - Today's land cover in every year: the red running track is drawn from the 1960s, swimming pools
   from 1950 (they have their own channel in the land map, apart from ponds and reservoirs), and
   the early pasture is a summer green with dry and trodden patches, not khaki.
+
+### 5.14 Weather by age, and surfaces close up (`buildings.js`)
+
+Every facade was as clean in 2026 as in its first year. Now the years show, in the same shader,
+from a varying `vAge` (years since `built`; an undated building starts at 12, being older than
+its first record). The weathering is a look and says nothing on the card.
+
+- **How much**: `wx = smoothstep(0, 40, age)`, times 0.55–1 by the building's seed (some weather
+  faster), times `BUILD.uWeather` (1; 0 turns it all off, for comparisons and if a slow phone
+  ever needs it). A building is clean when new and has most of its weather by forty.
+- **Rain run-off**: dark streaks under each window's sill down the spandrel, and from the coping
+  down the top of the wall, from long thin noise (`x / 2.6`, `y / 38`). Not on curtain walls.
+- **Damp at the foot**: a ragged band up to about a metre, darker and greener.
+- **Broad stains and darkening**: big patches (`x / 37`, `y / 23`), and old walls about 15% darker
+  overall.
+- **Roofs**: flat membranes get ponding rings and brown with age; shingle roofs get the black
+  algae streaks of the South running down the slope (along the eaves from the face's own normal,
+  since a pitched roof's `aWall` is plan x, z and height above the eave) and moss at the eaves.
+- **Glass**: dust in the bottom of old panes.
+- **Surfaces close up** (always, not by age): each brick a little different (some burnt, some
+  pale), brick relief from `brick_normal.jpg` (now loaded as `gtbrickN`) on a tangent frame from
+  screen derivatives (three's `perturbNormal2Arb`), concrete styles (concrete, deck) with the
+  concrete texture and form-tie holes every 0.61 m, houses with lap siding (a shadow line under
+  each 0.2 m board) whose paint chalks with age.
+- Pitfalls: the noise texture sits mostly between 0.3 and 0.7, so stretch it
+  (`(n - 0.5) * 3 + 0.5`) before thresholds, or nothing passes them. The albedo is linear: a
+  multiplier of 0.85 shows as only about 7% darker on screen, so the factors look strong in the
+  code. Take derivatives (`dFdx`) outside the branches that use them. Compare with
+  `app.BUILD.uWeather` at 0 and 1 from one page load (`probe.js`).
 
 ## 6. Navigation and UX
 
@@ -1669,6 +1699,59 @@ menu, key K, `?gt=1`, remembered per visitor) marks them:
 - On a desktop the views row has no room for another chip (it ran under the Home button at
   1400 px); a switch belongs with the tools anyway. On a phone the views row scrolls: put the
   chip next to Overview, where it is seen.
+
+### 6.17 Notes for the years one source fills (`clock.js`, `waves`)
+
+Undated buildings appear from their evidence year (1.2), so a source that records many at once
+makes a jump on the clock that looks like history and is not. At Georgia Tech in 2000, 1,985
+buildings appear at once: 2000 is the county's first aerial photograph (4.7.2), and they stood by
+then. In 2014, 2,728 more: the year they were first traced in OpenStreetMap. Played forward, the
+city seemed to double in a year; played back, to be cleared.
+
+- At load, `waves(records)` groups the undated buildings (not parts, not hidden) by the whole
+  year they appear and the source that first records them (`src`), and adds the neighbourhoods
+  drawn as a whole (Home Park's `nbhd`, the schematic West Hemphill). A group of at least
+  `WAVE_MIN` (100) is a wave.
+- Crossing a wave's year, either way, puts up a passing note for 6.5 s (`clock.onNote`, the
+  shell's `toast` with the class `wide`, two lines at most on a phone, under the view chips).
+  Forward: "2000: Fulton County's first aerial photograph. 1,985 buildings appear at once: they
+  stood by 2000, but when each was built is not recorded". Back: "Before 2000, the county's first
+  aerial photograph, there is no record of 1,985 buildings, so they leave the map (many are
+  older)". A jump that crosses several says the biggest. The first load (`?year=`) says nothing.
+- Waves at Georgia Tech now: 1905 West Hemphill (schematic, 1,399), 1911 Sanborn (746), 1925
+  Home Park (357), 2000 and 2003 aerial (1,985, 452), 2013, 2014 and 2020 OSM (108, 2,728, 120),
+  2026 today's map only (137). `tests/wave_test.js` prints them.
+- `waveText` has the words per source; a new source falls to a generic note naming it. Add a
+  case when a new source brings a wave, and keep to the card's wording (1.3): "first seen on",
+  never "built in".
+- Opening a card dismisses the note (as any passing note, 6.13).
+
+### 6.18 Street names along the streets (`streetnames.js`, `data/streets.js`)
+
+Street names as on a road map: white on a dark halo, turned to run along the street (never
+upside down), in the map views (hidden while walking, in Blueprint, which writes its own, and
+with the labels off).
+
+- `roads.js` hands over each named street (`mesh.userData.names`: points and the year each point
+  is there, by the same rules it draws by: West Campus's streets from 1966, the Connector from
+  1951, today's streets held back where Sanborn houses stood, the Sanborn streets until gone).
+- `place()` joins OpenStreetMap's block-long ways of one name end to end (`chain`), then puts a
+  tag every 260 m where the street runs straight (within 12°) for at least 24 m.
+- Each frame the camera moves (at most every 0.08 s): a tag shows only if the name fits along the
+  straight run at the current scale (pixels per metre along the street), main streets up to
+  4 km away, side streets up to 2.2 km; nearest and main streets first; at most 24 (16, 9 on a
+  phone); turned rectangles kept apart (separating axes); the same name 320 px apart; never over
+  the panels. **Fixed panels have no `offsetParent`**: test their rectangle, not that.
+- Names are abbreviated as road maps do (`10th St NW`).
+- **Renamed streets** (`data/streets.js`, from Wikipedia's "List of former Atlanta street
+  names"): before a recorded renaming the old name (Joseph E. Boone Blvd was Simpson St until
+  2008); where the year is not recorded, no name before today (Ted Turner Dr, Donald Lee
+  Hollowell Pkwy, ...). Streets named for people of recent decades that the list does not cover
+  (Bobby Dodd Way, Ferst Drive, Centennial Olympic Park Drive, ...) are unnamed before today too.
+  The other streets carry today's name in every year: their old names are not recorded here.
+- Today's streets are still drawn in every year where nothing says otherwise (11.1), so their
+  names are too: Tech Parkway in 1950.
+- `tests/streets_test.js`.
 
 ## 7. Testing
 
@@ -2036,6 +2119,12 @@ Known gaps at Georgia Tech:
   channels in the tint), which could place its houses and streets properly.
 - The Wardlaw Center (after 1985) and Boggs (the 1970s) in the playbook's list; the east stands
   now carry 1924 from the 2009 preservation plan (the playbook's "shown from 1919" is out of date).
+- The jumps of 2000 (1,985 buildings) and 2014 (2,728) are the first aerial photograph and the
+  year of OpenStreetMap tracing, not booms; the clock says so (6.17). Earlier evidence would
+  shrink them: the assessor's year built, or aerial photographs before 2000 (the county's
+  server has none; the USGS's 1993 and 1999 orthophotos are behind EarthExplorer, blocked here).
+  The 2014 wave holds buildings the photograph comparison could not date (4.7.2): worth a look
+  whether many of them plainly stand on the 2000 photograph.
 - Positions and sizes of the lost buildings are approximate.
 - Aerial demolitions: `decide` returns no `gone` list yet, though `catalog.js` can draw them.
 - Streets: the Sanborn sheets' streets of 1911 are drawn where they differ (4.8b), and today's
@@ -2054,21 +2143,16 @@ Known gaps at Georgia Tech:
 
 Found while writing this guide (not fixed; this guide changes no code):
 
-- `gen_osm.py` caches tiles as `gt_<nx>x<ny>_<i>_<j>.osm` for every site, and `gen_aerial.py`
-  caches `<year>_<i>_<j>.jpg`, `<year>.npy` and `aerial_sims.json` without the site's name: a
-  second site would reuse Atlanta's files.
-- `gen_aerial.py` adds 2018 to every site's years (`analyse`, `decide`).
-- `gen_topo.py`'s docstring says to add false shapes to `drop`; the code (and this guide) use the
-  `keep` list of real ones.
-- `gen_lidar.py zones` has a comment saying the survey classed no returns as buildings; the
-  deeper tiles do have class 6, and the code uses it where present (4.5.2).
-- `gen_photos.py` keeps photographs dated before the building existed (Mercedes-Benz Stadium,
-  opened 2017, shows the Georgia Dome in 2011 and 2014). Consider dropping photographs older than
-  the record's `built`, or captioning them as the site before.
+- ~~Caches without the site's name~~ (fixed 2026-12-01: OSM tiles are `<site>_...` (`gt_` kept
+  for gatech); aerial files go in `.aerial-cache/<site>/` (gatech's stay at the top)).
+- ~~`gen_aerial.py` adds 2018 to every site's years~~ (fixed 2026-12-01: `SITES[site]['extra']`).
+- ~~`gen_topo.py`'s docstring says `drop`~~ (fixed 2026-12-01: it says `keep`).
+- ~~`gen_lidar.py zones`'s comment on class 6~~ (fixed 2026-12-01).
+- ~~Card photographs dated before the building~~ (fixed 2026-12-01 in `main.js`, as for the
+  historical ones: left off unless the caption says construction, rendering, model or proposed).
 - Timings for most pipeline steps and the current performance numbers (triangles, load time,
   memory by quality) are not recorded here; add them when next measured.
-- `trees.js`'s header still describes the planting-by-density fallback first; the lidar trees are
-  the main path.
+- ~~`trees.js`'s header~~ (already describes the lidar trees first).
 
 ### 11.2 Changelog
 
@@ -2113,3 +2197,11 @@ Append newest last, one line per change, with the date.
 - **2026-12-01 (Sanborn maps)**: 4.8b the neighbourhoods of 1899 and 1911 from the Sanborn maps
   (749 demolished buildings, 30 old street stretches); undated buildings whole in their year;
   the picking positions copied to size (phone heap back to 199 MB).
+- **2026-12-01 (waves)**: 6.17 notes for the years one source fills (2000's first aerial
+  photograph, 2014's OpenStreetMap tracing, Home Park, West Hemphill, Sanborn 1911);
+  `tests/wave_test.js`; the assessor's site still refuses this build machine (connection reset).
+- **2026-12-01 (weather)**: 5.14 weather by age (run-off, damp, stains, roof ponding and algae,
+  dusty glass), per-brick colour, brick relief, concrete and siding close up; `BUILD.uWeather`.
+- **2026-12-01 (street names)**: 6.18 street names along the streets, with the renamings by year;
+  `tests/streets_test.js`. The city's Building Footprints layer (`gis.atlantaga.gov`, layer 10) has a
+  `YEARBUILT` field, empty round the campus.

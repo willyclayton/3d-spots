@@ -208,8 +208,9 @@ def zones(site):
     S, L, lat0, lon0, mlon, mbox = site_frame(site)
     g = np.load(os.path.join(CACHE, f'{site}_grid.npz'))
     x0, z0, x1, z1 = [int(v) for v in g['area']]
-    # the survey classed no returns as buildings: a roof is the highest single return (a hard
-    # surface; leaves and branches mostly give several returns per pulse)
+    # where the survey classed returns as buildings (class 6, in the deeper tiles) the grid uses
+    # them; elsewhere a roof is the highest single return (a hard surface; leaves and branches
+    # mostly give several returns per pulse)
     nroof = g['nroof']
     # under trees, the roof is the last return of a pulse that went through the leaves (where
     # the cell has no ground return)

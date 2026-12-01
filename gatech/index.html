@@ -11,8 +11,8 @@
 <meta name="theme-color" content="#16120d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M26 6h12l4 10v42H22V16z' fill='%23b3a369'/%3E%3Cpath d='M22 16h20v6H22z' fill='%23003057'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../shared/ui.css?v=79b4836d06">
-<link rel="stylesheet" href="style.css?v=026a5b8d7a">
-<script id="stamp">window.__dataV={"data/aerial.json":"0d6db8e66c","data/atlsurvey.json":"996796ccaa","data/canopy.json":"05adb935fb","data/factbook.json":"e24f1efe5c","data/histphotos.json":"3acd6b5871","data/inventory.json":"f45b657eab","data/lidar.json":"44682cae33","data/osm.json":"86107096d0","data/photos.json":"ecde823952","data/roofs.json":"d00f4aa9cc","data/sanborn.json":"096fc9a72f","data/terrain.png":"7f8f105ed5","data/topo.json":"384315fc01","data/wiki.json":"88cec2f7f4"};(function(){var V="74d9d44a7b80";function check(){try{fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===V)return;var k="stamp-reload-"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){}location.reload()}).catch(function(){})}catch(e){}}check();addEventListener("pageshow",function(e){if(e.persisted)check()})})();</script>
+<link rel="stylesheet" href="style.css?v=b855a6c14a">
+<script id="stamp">window.__dataV={"data/aerial.json":"0d6db8e66c","data/atlsurvey.json":"996796ccaa","data/canopy.json":"05adb935fb","data/factbook.json":"e24f1efe5c","data/histphotos.json":"3acd6b5871","data/inventory.json":"f45b657eab","data/lidar.json":"44682cae33","data/osm.json":"86107096d0","data/photos.json":"ecde823952","data/roofs.json":"d00f4aa9cc","data/sanborn.json":"096fc9a72f","data/terrain.png":"7f8f105ed5","data/topo.json":"384315fc01","data/wiki.json":"88cec2f7f4"};(function(){var V="249396df17d8";function check(){try{fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===V)return;var k="stamp-reload-"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){}location.reload()}).catch(function(){})}catch(e){}}check();addEventListener("pageshow",function(e){if(e.persisted)check()})})();</script>
 <script type="importmap">
 { "imports": {
   "three": "../vendor/three/three.module.js",
@@ -20,7 +20,7 @@
   "polygon-clipping": "../vendor/polygon-clipping.js",
   "../shared/app/shell.js": "../shared/app/shell.js?v=8244bfa7bf",
   "../shared/app/tour.js": "../shared/app/tour.js?v=d3f09e3f86",
-  "../shared/app/ui.js": "../shared/app/ui.js?v=87fe0a0761",
+  "../shared/app/ui.js": "../shared/app/ui.js?v=c7d3ef3973",
   "../shared/engine/atmosphere.js": "../shared/engine/atmosphere.js?v=955a8194ac",
   "../shared/engine/fly.js": "../shared/engine/fly.js?v=082fa00b7d",
   "../shared/engine/geo.js": "../shared/engine/geo.js?v=94c399b798",
@@ -33,10 +33,10 @@
   "../shared/engine/walk.js": "../shared/engine/walk.js?v=dc4546c1aa",
   "../shared/engine/walkworld.js": "../shared/engine/walkworld.js?v=2d364d3306",
   "./js/blueprint.js": "./js/blueprint.js?v=ee2c4e7fbf",
-  "./js/buildings.js": "./js/buildings.js?v=48d95a0d75",
+  "./js/buildings.js": "./js/buildings.js?v=bb6e9ab275",
   "./js/cars.js": "./js/cars.js?v=ada658378d",
   "./js/catalog.js": "./js/catalog.js?v=6631f5bcad",
-  "./js/clock.js": "./js/clock.js?v=cc443ae1bd",
+  "./js/clock.js": "./js/clock.js?v=8a355094f8",
   "./js/clouds.js": "./js/clouds.js?v=8fda2046c4",
   "./js/data/clarkhowell.js": "./js/data/clarkhowell.js?v=1517580f2f",
   "./js/data/gtplan.js": "./js/data/gtplan.js?v=6b401c4fbc",
@@ -44,6 +44,7 @@
   "./js/data/history.js": "./js/data/history.js?v=f28a68d89a",
   "./js/data/places.js": "./js/data/places.js?v=e3df8c0b5f",
   "./js/data/site.js": "./js/data/site.js?v=0f52312f38",
+  "./js/data/streets.js": "./js/data/streets.js?v=65b6dcd594",
   "./js/data/techwood.js": "./js/data/techwood.js?v=d77e797943",
   "./js/data/towers.js": "./js/data/towers.js?v=05e69c3cac",
   "./js/directions.js": "./js/directions.js?v=d0d2437ca9",
@@ -52,10 +53,11 @@
   "./js/ground.js": "./js/ground.js?v=568d5d4bd8",
   "./js/landmarks.js": "./js/landmarks.js?v=be2281ec26",
   "./js/layout.js": "./js/layout.js?v=369cba0236",
-  "./js/main.js": "./js/main.js?v=5f9fbcf528",
+  "./js/main.js": "./js/main.js?v=a7b6c7aacc",
   "./js/people.js": "./js/people.js?v=d0480f71ac",
-  "./js/roads.js": "./js/roads.js?v=d6ea220b8d",
+  "./js/roads.js": "./js/roads.js?v=e48cd99184",
   "./js/scooter.js": "./js/scooter.js?v=df87407f67",
+  "./js/streetnames.js": "./js/streetnames.js?v=683a57123b",
   "./js/streetview.js": "./js/streetview.js?v=ac10188e49",
   "./js/tour.js": "./js/tour.js?v=e5ec1b57be",
   "./js/trees.js": "./js/trees.js?v=e17fd9af8b",
@@ -375,6 +377,6 @@
     var m = document.getElementById('loadMsg'); if (m && msg) m.textContent = msg;
   };
 </script>
-<script type="module" src="js/main.js?v=5f9fbcf528"></script>
+<script type="module" src="js/main.js?v=a7b6c7aacc"></script>
 </body>
 </html>

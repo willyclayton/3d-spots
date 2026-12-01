@@ -390,8 +390,9 @@ export function createUI(app, act) {
     track.scrollLeft = at * track.clientWidth;
     requestAnimationFrame(() => { track.scrollLeft = at * track.clientWidth; lb._count(); });
   }
-  function toast(msg, ms = 2600) {
-    const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  // cls: an extra class for this note only (e.g. 'wide' for a two-line note)
+  function toast(msg, ms = 2600, cls = '') {
+    const t = $('toast'); t.textContent = msg; t.className = 'on' + (cls ? ' ' + cls : '');
     $('walkHint')?.classList.add('faded');   // the two sit in the same place
     clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms);
   }

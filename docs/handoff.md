@@ -9,11 +9,24 @@ crowds, 15 more yearbook photographs, and the GT switch (Georgia Tech's building
 tests pass; phone heap 199 MB. Details and the reasons behind each choice: `campus-guidebook.md`
 (4.7.3b, 4.8b, 5.10b, 6.15, 6.16, pitfalls 10.2).
 
+Later on 1 December: **why 1999→2000 jumps by about 2,000 buildings**. It is not a boom: 2000 is the
+county's first aerial photograph, and the undated buildings appear from their first evidence.
+2014 does the same (2,728 first traced in OpenStreetMap that year). The clock now says so in a
+passing note whenever it crosses such a year, either way (guidebook 6.17). Buildings now
+**weather with age**: rain run-off, damp, stains, roof ponding and algae, plus per-brick colour,
+brick relief, concrete and siding close up (5.14). Card photographs from before the building are
+left off; caches carry the site's name; tool docstrings fixed (11.1). The assessor's site still
+resets the connection from this build machine.
+
 ## What is left, most useful first
 
-1. **Date the 1984–1999 buildings and the undated ~1,000.** The Fulton County assessor's
-   *year built* per parcel would date most; it was blocked from the build machine. Try it first
-   on any new network.
+1. **Date the 1984–1999 buildings and the undated ~1,000, and shrink the 2000 and 2014 jumps.**
+   The Fulton County assessor's *year built* per parcel would date most; its site
+   (`iaspublicaccess.fultoncountyga.gov`) resets the connection from the build machine (tried again
+   1 December; the county's GIS parcel layer has no year built). Try it first on any new
+   network. Aerial photographs before 2000 (USGS 1993/1999 orthophotos, EarthExplorer) would move
+   the 2000 wave earlier. Many of the 2014 wave may plainly stand on the 2000 photograph: re-run
+   the aerial comparison on them (it needs the 1.3 GB aerial cache).
 2. **More Sanborn sheets of 1911**: volume 1 sheets 47, 57, 60 and 73–88 (west of Cherry Street,
    the Hemphill neighbourhood, Home Park, Tenth Street, Spring Street). The tool takes a sheet
    with four control crossings and street centre lines (`SHEETS` in `tools/gen_sanborn.py`).
@@ -31,7 +44,10 @@ tests pass; phone heap 199 MB. Details and the reasons behind each choice: `camp
    the 1939–47 East Campus halls, the Naval Armory, Hightower, Price Gilbert and the fraternity
    houses (`tools/data/histphotos_report.md`).
 8. Smaller: the stadium's upper-deck corners end square; the Clark Howell rows by Gresham
-   Street; the cache-naming and docstring issues listed in guidebook 11.1.
+   Street.
+9. **Weathering** (5.14) is by age only; a building known to have been cleaned or re-clad could
+   reset it (a `cleaned` year in the history table). Pale stone and painted trim do not weather
+   yet.
 
 ## How to pick up
 

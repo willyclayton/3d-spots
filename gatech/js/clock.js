@@ -25,6 +25,8 @@ export class YearClock {
     }
     this.ev(1936).built.push('Techwood Homes'); this.ev(1996).gone.push('Techwood Homes');
     this.ev(1941).built.push('Clark Howell Homes');
+    this.waves = waves(records);
+    this.onNote = null;   // (text) => show a passing note
     this.undatedCount = records.filter((r) => r.undated && !r.partOf && !r.hidden).length;
     this.undatedLate = (Y) => records.filter((r) => r.undated && !r.partOf && !r.hidden && r.built > Y).length;
     this.bindUI();
@@ -118,6 +120,18 @@ export class YearClock {
     });
   }
 
+  // Crossing a year in which one source brings in a great many buildings at once (the
+  // county's first aerial photograph, a year of OpenStreetMap tracing, a neighbourhood drawn
+  // as a whole) says so, so the jump is not read as a building boom (or, going back, a
+  // clearance). The biggest batch crossed wins.
+  noteWave(from, to) {
+    if (!this.onNote || from === to) return;
+    const fwd = to > from, lo = Math.min(from, to), hi = Math.max(from, to);
+    let best = null;
+    for (const w of this.waves) if (w.y > lo && w.y <= hi && (!best || w.n > best.n)) best = w;
+    if (best) this.onNote(waveText(best, fwd));
+  }
+
   render() {
     if (!$('ybSlider')) return;
     const y = this.year;
@@ -126,6 +140,7 @@ export class YearClock {
     $('ybPlay').setAttribute('aria-label', this.playing ? 'Pause' : 'Play');
     const Y = Math.floor(y + 1e-6);
     if (Y === this._last) return;
+    if (this._last !== undefined) this.noteWave(this._last, Y);
     this._last = Y;
     $('ybYear').textContent = Y;
     $('ybName').textContent = schoolName(Y);
@@ -144,4 +159,56 @@ export class YearClock {
     $('ybNews').classList.toggle('note', !cur && !parts.length && !!note);   // (the long note: phones leave it out)
     document.querySelectorAll('.yb-mark').forEach((b, i) => b.classList.toggle('past', MILESTONES[i].y <= Y));
   }
+}
+
+// ------------------------------------------------------------ waves --
+// Batches of at least WAVE_MIN buildings that appear in one year only because that is when one
+// source first records them (the undated ones), and neighbourhoods drawn as a whole.
+const WAVE_MIN = 100;
+const AERIAL = 'Fulton County aerial photographs', OSMFIRST = 'first mapped in OpenStreetMap', TOPO = 'USGS topographic maps';
+function waves(records) {
+  const m = new Map();
+  for (const r of records) {
+    if (r.partOf || r.hidden) continue;
+    const key = r.schematic ? 'schematic' : r.nbhd ? 'nbhd:' + r.nbhd : r.undated ? 'src:' + (r.src || '') : null;
+    if (!key) continue;
+    const y = Math.floor(r.built), k = y + '|' + key;
+    if (!m.has(k)) m.set(k, { y, key, src: r.src || '', n: 0 });
+    m.get(k).n++;
+  }
+  const out = [...m.values()].filter((w) => w.n >= WAVE_MIN);
+  const firstAerial = Math.min(...[...m.values()].filter((w) => w.src === AERIAL && w.key.startsWith('src:')).map((w) => w.y));
+  for (const w of out) w.firstAerial = w.y === firstAerial;
+  return out.sort((a, b) => a.y - b.y);
+}
+function waveText(w, fwd) {
+  const n = w.n.toLocaleString('en-US'), Y = w.y;
+  if (w.key === 'schematic') return fwd
+    ? `${Y}: the West Hemphill neighbourhood appears as a whole (${n} houses, drawn schematically: its street plan and the houses’ dates are not recorded)`
+    : `Before ${Y}: the schematic West Hemphill neighbourhood (${n} houses) leaves the map`;
+  if (w.key === 'nbhd:homepark') return fwd
+    ? `${Y}: Home Park’s ${n} houses appear together. The neighbourhood was built up from 1901; no house’s own date is recorded`
+    : `Before ${Y}: Home Park’s ${n} houses leave the map. The neighbourhood was built up from 1901, but no house’s own date is recorded`;
+  if (w.src === AERIAL && w.firstAerial) return fwd
+    ? `${Y}: Fulton County’s first aerial photograph. ${n} buildings appear at once: they stood by ${Y}, but when each was built is not recorded`
+    : `Before ${Y}, the county’s first aerial photograph, there is no record of ${n} buildings, so they leave the map (many are older)`;
+  if (w.src === AERIAL) return fwd
+    ? `${Y}: ${n} buildings first seen on the county’s aerial photograph of ${Y}`
+    : `Before ${Y}: ${n} buildings first seen on the county’s aerial photograph of ${Y} leave the map`;
+  if (w.src === OSMFIRST) return fwd
+    ? `${Y}: ${n} buildings appear because ${Y} is when they were first traced in OpenStreetMap. Many are older; no earlier record of them was found`
+    : `Before ${Y}: ${n} buildings leave the map. Their only record is OpenStreetMap, where they were first traced in ${Y}`;
+  if (w.src === TOPO) return fwd
+    ? `${Y}: ${n} buildings first seen on the USGS map of ${Y}`
+    : `Before ${Y}: ${n} buildings first seen on the USGS map of ${Y} leave the map`;
+  const sb = /^Sanborn fire-insurance map of (\d{4})/.exec(w.src);
+  if (sb) return fwd
+    ? `${Y}: ${n} buildings first recorded on the Sanborn fire-insurance map of ${sb[1]} appear; when each was built is not recorded`
+    : `Before ${Y}: ${n} buildings first recorded on the Sanborn fire-insurance map of ${sb[1]} leave the map`;
+  if (!w.src) return fwd
+    ? `${Y}: ${n} buildings appear that are on today’s map only, with no dated record`
+    : `${n} buildings on today’s map only, with no dated record, leave it`;
+  return fwd
+    ? `${Y}: ${n} buildings appear at once, dated only by their first record (${w.src})`
+    : `Before ${Y}: ${n} buildings dated only by their first record (${w.src}) leave the map`;
 }

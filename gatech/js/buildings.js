@@ -406,7 +406,7 @@ export function freeAfterUpload(attr, geo = null) {
 // ------------------------------------------------------------ material --
 export { REC };
 // uGT: Georgia Tech's buildings marked (gold roofs, the rest greyed), 0..1
-export const BUILD = { uYear: { value: 2026 }, uSel: { value: -1 }, uDim: { value: 0 }, uNight: { value: 0 }, uGT: { value: 0 } };
+export const BUILD = { uYear: { value: 2026 }, uSel: { value: -1 }, uDim: { value: 0 }, uNight: { value: 0 }, uGT: { value: 0 }, uWeather: { value: 1 } };   // (uWeather: how much the years show on the walls and roofs, 0–1)
 
 // the per-building texture, and reading it in a vertex shader
 const REC = { tRec: { value: null }, uGrowT: { value: 0.85 } };   // (uGrowT: how long a building takes to go up, in years)
@@ -488,13 +488,13 @@ function buildingMaterial() {
   // a building going up shows its floor slab where it is cut off (the inside of its walls)
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0.0, flatShading: true, side: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, BUILD, REC, { tBrick: { value: TEX.gtbrick || TEX.brick }, uNoise: { value: TEX.noise } });
+    Object.assign(sh.uniforms, BUILD, REC, { tBrick: { value: TEX.gtbrick || TEX.brick }, tBrickN: { value: TEX.gtbrickN || TEX.brickN || null }, tConc: { value: TEX.concrete || null }, uNoise: { value: TEX.noise } });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec4 aWall; attribute float aGround;
         uniform float uYear;
         ${REC_GLSL}
-        varying vec4 vWall; varying vec4 vLook; varying float vK; varying float vNew; varying float vH; varying vec3 vWPos; varying float vGround; varying vec4 vTint; varying vec4 vWallC; varying float vLevel;`)
+        varying vec4 vWall; varying vec4 vLook; varying float vK; varying float vNew; varying float vH; varying vec3 vWPos; varying float vGround; varying vec4 vTint; varying vec4 vWallC; varying float vLevel; varying float vAge;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         ${GROW}
         bool plant = aMisc.y >= 0.0;
@@ -502,12 +502,16 @@ function buildingMaterial() {
         vH = aMisc.x - L.z; vGround = aGround;
         vTint = plant ? vec4(0.0) : recT(2); vWallC = plant ? vec4(0.0) : recT(3);
         vNew = L.x < 0.0 ? 0.0 : (1.0 - clamp((uYear - L.x) / 1.0, 0.0, 1.0)) * step(0.999, gk);
+        // years of weather: from completion; an undated building is older than its first record,
+        // so it starts part-weathered (a look, not a date: nothing on the card comes from it)
+        vAge = max(uYear - abs(L.x), 0.0) + (L.x < 0.0 ? 12.0 : 0.0);
         vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform sampler2D tBrick, uNoise; uniform float uSel, uYear, uDim, uNight, uGT;
-        varying vec4 vWall; varying vec4 vLook; varying float vK; varying float vNew; varying float vH; varying vec3 vWPos; varying float vGround; varying vec4 vTint; varying vec4 vWallC; varying float vLevel;
+        uniform sampler2D tBrick, tBrickN, tConc, uNoise; uniform float uSel, uYear, uDim, uNight, uGT, uWeather;
+        varying vec4 vWall; varying vec4 vLook; varying float vK; varying float vNew; varying float vH; varying vec3 vWPos; varying float vGround; varying vec4 vTint; varying vec4 vWallC; varying float vLevel; varying float vAge;
         float gGlass = 0.0; float gRough = 0.86; vec3 gEmis = vec3(0.0);
+        float gBump = 0.0; vec2 gBUV = vec2(0.0);
         ${FRAG}
         ${STYLE}`)
       .replace('void main() {', 'void main() {\n  if (vK <= 0.0 || vWPos.y > vLevel) discard;')
@@ -580,6 +584,8 @@ function buildingMaterial() {
             // reveal: the top and one side of the opening in shadow
             float reveal = smoothstep(winH - 0.3, winH, ly) * 0.55 + smoothstep(winW * 0.5 - 0.15, winW * 0.5, lx) * 0.25;
             g *= 1.0 - reveal * (1.0 - curtain);
+            // dust in the bottom of the panes, more on old windows
+            g = mix(g, S2L(vec3(0.42, 0.4, 0.36)), (1.0 - smoothstep(0.0, 0.35, ly)) * 0.3 * smoothstep(0.0, 40.0, vAge) * uWeather * (1.0 - curtain));
             // the room behind the glass (interior mapping): a box a bay or two wide, a storey
             // high and 4.5 m deep (7 m behind curtain walls), seen in perspective through the pane
             vec3 room = vec3(0.0);
@@ -619,14 +625,37 @@ function buildingMaterial() {
             }
             // the wall: brick close up, weathering, sills and lintels, quoins, plinth, coping
             float bt = 1.0;
+            float near = 1.0 - smoothstep(0.015, 0.09, fwidth(x));
+            // weathering: none when new, most of it in the first forty years; some buildings
+            // (by seed) weather faster than others
+            float wx = smoothstep(0.0, 40.0, vAge) * mix(0.55, 1.0, fract(seed * 5.3)) * uWeather;
+            vec3 bTint = vec3(1.0);
             if (brickT > 0.0) {
-              vec3 b = texture2D(tBrick, vec2(x / 1.704, y / 0.804)).rgb;
+              vec2 buv = vec2(x / 1.704, y / 0.804);
+              vec3 b = texture2D(tBrick, buv).rgb;
               float l = dot(b, vec3(0.3, 0.55, 0.15));
-              float near = 1.0 - smoothstep(0.015, 0.09, fwidth(x));
               bt = mix(1.0, l * 2.6, near * brickT);
+              // each brick a little different: darker headers, a few burnt or pale ones
+              float crs = floor(y / 0.067);
+              float bid = h21(vec2(floor(x / 0.213 + 0.5 * mod(crs, 2.0)), crs) + seed * 17.0);
+              bTint = mix(vec3(1.0), mix(vec3(0.86, 0.84, 0.86), vec3(1.1, 1.04, 0.98), bid) * (bid > 0.93 ? 0.78 : 1.0), near * brickT);
+              gBump = near * brickT * 0.85; gBUV = buv;
             }
             vec4 nz = texture2D(uNoise, vec2(x * 0.03 + seed * 7.0, y * 0.05));
-            vec3 wc = wallC * bt * mix(0.9, 1.08, nz.r);
+            vec3 wc = wallC * bt * bTint * mix(0.9, 1.08, nz.r);
+            // concrete: the board-formed or precast surface close up, and the form-tie holes
+            if (st == 3 || st == 7) {
+              float cl = dot(texture2D(tConc, vec2(x, y) / 2.0).rgb, vec3(0.33));
+              float tie = (1.0 - smoothstep(0.025, 0.04, length(vec2(fract(x / 0.61) - 0.5, fract(y / 0.61) - 0.5) * 0.61))) * (st == 3 ? 1.0 : 0.0);
+              wc *= mix(1.0, cl * 1.9, near * 0.8) * (1.0 - tie * 0.45 * near);
+            }
+            // a house's lap siding: a shadow line under each board
+            if (st == 6 && (seed >= 0.2)) {
+              float ab = max(fwidth(y / 0.2), 1e-4);
+              float lap = 1.0 - smoothstep(0.0, 0.12 + ab, fract(y / 0.2));
+              wc *= 1.0 - 0.22 * lap * (1.0 - smoothstep(0.2, 0.6, ab));
+              wc *= mix(1.0, 0.9, wx * nz.g);     // the paint chalks and fades
+            }
             if (st == 3) wc *= 1.0 - 0.18 * (step(0.97, fract(y / storey)) + step(0.985, fract(x / 3.0))) * (1.0 - fade);   // panel joints
             if (st == 8) wc *= 1.0 - 0.12 * step(0.8, fract(x / 0.9)) * (1.0 - fade);                                        // ribbed metal
             float sill = stoneSill * ok * step(abs(lx), winW * 0.5 + 0.1) * step(-0.14, ly) * step(ly, 0.0);
@@ -642,6 +671,26 @@ function buildingMaterial() {
             col = mix(col, wc * 0.7, plinth);
             // grime toward the ground
             col *= mix(0.84, 1.0, smoothstep(0.0, 5.0, gy));
+            // --- weather. Rain runs off the sills and the coping and streaks the wall below
+            // them; water rises from the ground (damp, splash); soot and stains in broad
+            // patches. All of it grows with the years.
+            if (wx > 0.01 && curtain < 0.5) {
+              // (the noise sits mostly between 0.3 and 0.7: stretch it before thresholds)
+              vec4 sk = clamp((texture2D(uNoise, vec2(x / 2.6 + seed * 3.0, y / 38.0)) - 0.5) * 3.0 + 0.5, 0.0, 1.0);   // long thin streaks
+              float under = -ly;                                                    // metres below the sill
+              float col1 = (1.0 - smoothstep(winW * 0.5, winW * 0.5 + 0.15, abs(lx))) * ok * step(0.01, ww) * step(0.0, under);
+              float sillRun = col1 * (1.0 - smoothstep(0.0, mix(0.5, 1.8, sk.r), under)) * mix(0.3, 1.0, sk.b);
+              float topRun = (1.0 - smoothstep(0.0, mix(1.2, 5.0, sk.g), H - y)) * mix(0.15, 1.0, sk.a) * step(y, H - 0.35);
+              float streak = clamp(sillRun + topRun * 0.85, 0.0, 1.0) * wx * (1.0 - fade * 0.5);
+              col *= 1.0 - streak * 0.6;                            // (albedo is linear: 0.6 reads as about a third darker)
+              // damp at the foot: a ragged band up to a metre, darker and a little green
+              float dh = 0.3 + 0.9 * clamp((texture2D(uNoise, vec2(x / 6.0 + seed, 0.37)).g - 0.5) * 2.5 + 0.5, 0.0, 1.0);
+              float damp = (1.0 - smoothstep(dh - 0.25, dh + 0.05, gy)) * wx;
+              col = mix(col, col * vec3(0.48, 0.53, 0.42), damp * 0.8);
+              // broad stains (soot, run-off) and the overall darkening of an old wall
+              float bz = clamp((texture2D(uNoise, vec2(x / 37.0 + seed * 9.0, y / 23.0)).r - 0.5) * 2.5 + 0.5, 0.0, 1.0);
+              col *= mix(1.0, mix(0.58, 1.05, bz) * 0.86, wx);
+            }
             // put the window in
             vec3 win = mix(g, frame, max(fr, bar));
             float cover = ww * (a1 - a0) * ok;
@@ -694,6 +743,14 @@ function buildingMaterial() {
             // the colour measured on the aerial photograph, with the same membrane/gravel grain
             if (mod(vTint.a, 2.0) > 0.5 && kind < 3.5) r = S2L(vTint.rgb) * 0.92 * mix(0.94, 1.06, nz.g) * (1.0 - seam * 0.1);
             col = r * mix(0.9, 1.08, nz2.g);
+            // ponding: dark rings where water stands, and the membrane browns with the years
+            if (kind < 3.5) {
+              float wr = smoothstep(0.0, 30.0, vAge) * uWeather;
+              vec2 pz = clamp((nz.ba - 0.5) * 3.0 + 0.5, 0.0, 1.0);
+              float pond = smoothstep(0.55, 0.7, pz.x) * (1.0 - smoothstep(0.8, 0.95, pz.x));
+              col *= 1.0 - wr * (0.3 * pond + 0.14 * smoothstep(0.4, 0.9, pz.y));
+              col = mix(col, col * vec3(1.05, 0.98, 0.88), wr * 0.5);
+            }
             gRough = 0.92;
           } else if (kind < 2.5) {
             // ------------------------------------------------ pitched roofs: slate or shingles
@@ -703,6 +760,15 @@ function buildingMaterial() {
             if (mod(vTint.a, 2.0) > 0.5) r = S2L(vTint.rgb) * 0.85 * mix(0.9, 1.1, nz.r);
             r *= 1.0 - rows * 0.28 * (1.0 - smoothstep(0.05, 0.2, fwidth(vWall.z / 0.3)));
             col = r * mix(0.85, 1.1, nz.g);
+            // the black streaks of algae on Southern shingle roofs, running down the slope, and
+            // moss along the eaves; slate and metal stay cleaner
+            float wr = smoothstep(5.0, 35.0, vAge) * mix(0.4, 1.0, fract(seed * 3.1)) * uWeather;
+            vec3 Nr = cross(dFdx(vWPos), dFdy(vWPos));
+            vec2 dn = normalize(Nr.xz + vec2(1e-5));
+            float across = dot(vWall.xy, vec2(-dn.y, dn.x));                 // along the eaves
+            float alg = smoothstep(0.35, 0.85, clamp((texture2D(uNoise, vec2(across / 3.0 + seed * 5.0, vWall.z / 30.0)).b - 0.5) * 3.0 + 0.5, 0.0, 1.0));
+            col *= 1.0 - wr * alg * (st == 6 ? 0.45 : 0.22);
+            col = mix(col, col * vec3(0.8, 0.95, 0.6), wr * (1.0 - smoothstep(0.0, 1.2, vWall.z)) * 0.5);
             gRough = 0.72;
           } else {
             col = vec3(0.12);
@@ -735,6 +801,22 @@ function buildingMaterial() {
           diffuseColor.rgb = col;
         }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        {
+          // brick relief close up: the mortar joints set back (the normal map, on a frame from
+          // the screen derivatives, taken outside the branch so they are defined)
+          vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition);
+          vec2 st0 = dFdx(gBUV), st1 = dFdy(gBUV);
+          if (gBump > 0.01 && gl_FrontFacing) {
+            vec3 nm = texture2D(tBrickN, gBUV).xyz * 2.0 - 1.0;
+            nm.xy *= 0.9;
+            vec3 N = normal;
+            vec3 q1p = cross(q1, N), q0p = cross(N, q0);
+            vec3 T = q1p * st0.x + q0p * st1.x, B = q1p * st0.y + q0p * st1.y;
+            float det = max(dot(T, T), dot(B, B));
+            float sc = det == 0.0 ? 0.0 : inversesqrt(det);
+            normal = normalize(mix(N, normalize(T * (nm.x * sc) + B * (nm.y * sc) + N * nm.z), gBump));
+          }
+        }
         if (!gl_FrontFacing) normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(gRough, 0.05, gGlass);`)
@@ -743,7 +825,7 @@ function buildingMaterial() {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += gEmis;`);
   };
-  m.customProgramCacheKey = () => 'gt-buildings-7';
+  m.customProgramCacheKey = () => 'gt-buildings-8';
   return m;
 }
 

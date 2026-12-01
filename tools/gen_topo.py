@@ -25,7 +25,7 @@ This tool:
                 or 0, goneBy: next edition without it or 0 } ]
      and prints a report: map evidence against the recorded years (to check
      the sources), and the lost shapes (for review: add a point of each
-     false one, e.g. a map label, to `drop`).
+     real one to `keep` in SITES; the shapes not kept are left out).
 
 Needs numpy, pillow, pyproj and opencv-python-headless.
 Map source: U.S. Geological Survey, Historical Topographic Map Collection.

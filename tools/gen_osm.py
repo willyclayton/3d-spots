@@ -55,7 +55,7 @@ FURN = {("amenity", "bench"): "bench", ("amenity", "waste_basket"): "bin", ("ame
         ("amenity", "drinking_water"): "water", ("man_made", "flagpole"): "flag", ("tourism", "artwork"): "art"}
 
 
-def fetch(S, cache):
+def fetch(S, cache, site):
     os.makedirs(cache, exist_ok=True)
     W, Sx, E, N = S["bbox"]
     nx, ny = S["tiles"]
@@ -64,7 +64,7 @@ def fetch(S, cache):
         for j in range(ny):
             a, b = W + (E - W) * i / nx, W + (E - W) * (i + 1) / nx
             c, d = Sx + (N - Sx) * j / ny, Sx + (N - Sx) * (j + 1) / ny
-            fn = os.path.join(cache, f"gt_{nx}x{ny}_{i}_{j}.osm")
+            fn = os.path.join(cache, f"{'gt' if site == 'gatech' else site}_{nx}x{ny}_{i}_{j}.osm")   # (gatech's were the first: gt_)
             if not (os.path.exists(fn) and os.path.getsize(fn) > 1000):
                 url = f"https://api.openstreetmap.org/api/0.6/map?bbox={a:.5f},{c:.5f},{b:.5f},{d:.5f}"
                 subprocess.run(["curl", "-sS", "--fail", "--max-time", "180", "-o", fn, url], check=True)
@@ -141,7 +141,7 @@ def main():
     name = sys.argv[1]
     S = SITES[name]
     cache = os.path.join(os.path.dirname(__file__), ".osm-cache")
-    nodes, ways, rels = load(fetch(S, cache))
+    nodes, ways, rels = load(fetch(S, cache, name))
     lat0, lon0 = S["lat0"], S["lon0"]
     mlon = 111319.5 * math.cos(math.radians(lat0))
 

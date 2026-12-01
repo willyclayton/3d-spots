@@ -45,6 +45,9 @@ export function buildRoads(osm, terrain, nearYear = () => 0, old = {}) {
     for (const p of r.p) count.set(key(p), (count.get(key(p)) || 0) + 1);
   }
   const pos = [], uvs = [], rd = [], yr = [], gn = [], idx = [];
+  // the named streets, for their name tags (streetnames.js): points, and the year each point's
+  // street is there, as drawn here
+  const names = [];
   const kPos = [], kYr = [], kIdx = [];          // kerbs
   const ePos = [], eYr = [], eIdx = [];   // the edges of the walks: the slab's side, down into the lawn
   for (const r of roads) {
@@ -73,6 +76,14 @@ export function buildRoads(osm, terrain, nearYear = () => 0, old = {}) {
       P.push(pts[i]); J.push(isJ);
     }
     if (P.length < 2) continue;
+    if (r.name && (code === 0 || code === 1)) {
+      const yOf = (x, z) => {
+        let y0 = westCampus(x, z) && !['primary', 'secondary', 'trunk'].includes(r.c) && r.name !== 'Hemphill Avenue Northwest' ? 1966 : 0;
+        if (!r.gone) y0 = Math.max(y0, until(x, z));
+        return code === 1 ? Math.max(y0, 1951) : y0;
+      };
+      names.push({ name: r.name, major: !!major || code === 1, gone: r.gone || 99999, p: pts, y: pts.map(([x, z]) => yOf(x, z)) });
+    }
     // distance along, and to the nearest junction
     const s = [0];
     for (let i = 1; i < P.length; i++) s.push(s[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
@@ -183,6 +194,7 @@ export function buildRoads(osm, terrain, nearYear = () => 0, old = {}) {
   const edges = new THREE.Mesh(eg, em);
   edges.receiveShadow = true; edges.frustumCulled = false; edges.name = 'walk-edges';
   mesh.add(edges);
+  mesh.userData.names = names;
   return mesh;
 }
 

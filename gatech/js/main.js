@@ -20,6 +20,7 @@ import { buildClouds } from './clouds.js';
 import { Directions } from './directions.js';
 import { buildBuildings, buildSkirts, BUILD, obb } from './buildings.js';
 import { buildRoads } from './roads.js';
+import { StreetNames } from './streetnames.js';
 import { TechYears } from './years.js';
 import { buildPeople, buildTraffic, MOVE } from './people.js';
 import { buildCars, buildLamps } from './cars.js';
@@ -83,7 +84,7 @@ class GaTech extends SpotApp {
       loadTextures({ grass: ['grass_albedo.jpg', 'grass_normal.jpg'], soil: ['soil_albedo.jpg', 'soil_normal.jpg'], cobble: ['cobble_albedo.jpg', 'cobble_normal.jpg'], asphalt: ['asphalt_albedo.jpg', null], brick: ['brick_albedo.jpg', 'brick_normal.jpg'] }, mgr, renderer, '../colosseum/textures/'),
     ]);
     // Georgia Tech's own: American brick, Southern lawn, road asphalt, sidewalk concrete
-    await loadTextures({ gtbrick: ['brick_albedo.jpg', null], lawn: ['lawn_albedo.jpg', 'lawn_normal.jpg'], road: ['road_albedo.jpg', null], concrete: ['concrete_albedo.jpg', null] }, mgr, renderer, 'textures/');
+    await loadTextures({ gtbrick: ['brick_albedo.jpg', 'brick_normal.jpg'], lawn: ['lawn_albedo.jpg', 'lawn_normal.jpg'], road: ['road_albedo.jpg', null], concrete: ['concrete_albedo.jpg', null] }, mgr, renderer, 'textures/');
     progress(0.2, 'Reading the ground'); await this.nextFrame();
     const terrain = new Terrain();
     await terrain.load(HEIGHTMAP.url);
@@ -97,7 +98,13 @@ class GaTech extends SpotApp {
     const records = buildCatalog(osm, terrain, topo, { survey: survey || {}, aerial, lidar, roofs, wiki: wiki || {}, inventory, factbook, sanborn });
     this.records = records;
     // photographs from the Wikipedia articles about the buildings (tools/gen_photos.py)
-    for (const r of records) if (photos?.[r.id]) r.photos = photos[r.id];
+    // (as with the historical ones below: a photograph from before the building's recorded year is
+    // of the site before, e.g. the Georgia Dome on the Mercedes-Benz Stadium's card, and is left
+    // off, unless it shows this building as designed or going up)
+    for (const r of records) {
+      const ph = (photos?.[r.id] || []).filter((p) => p[4] == null || r.undated || p[4] >= r.built - 1 || /construction|rendering|model of|proposed/i.test(p[5] || ''));
+      if (ph.length) r.photos = ph;
+    }
     // historical photographs (tools/gen_histphotos.py) first, oldest first, then today's
     for (const r of records) {
       // (a photograph dated well before the building's recorded year shows something else, an
@@ -133,6 +140,9 @@ class GaTech extends SpotApp {
     const sbUntil = (x, z) => { let g = 0; for (const q of this.recordsAt(x, z)) if (q.sanborn && q.gone > g) g = q.gone; return g; };
     this.roads = buildRoads(osm, terrain, nearYear, { streets: sanborn?.streets || [], until: sbUntil });
     scene.add(this.roads);
+    // the street names along the streets (map views)
+    this.streetNames = new StreetNames(this, this.roads.userData.names, terrain);
+    delete this.roads.userData.names;
 
     progress(0.65, 'Building Grant Field'); await this.nextFrame();
     const lm = buildLandmarks({ terrain, osm, records, ground: terrain, lidar });
@@ -193,6 +203,8 @@ class GaTech extends SpotApp {
     // the clock
     this.time = 0;
     this.clock = new YearClock({ records, onYear: (y) => this.onYear(y) });
+    this.clock.onNote = (t) => this.ui.toast?.(t, 6500, 'wide');
+    this.BUILD = BUILD;   // (the buildings' uniforms, for tests)
     const p = this.params;
     const start = p.has('year') ? parseFloat(p.get('year')) : p.has('tour') || p.has('place') ? YEAR1 : 1885;
     this.clock.set(start);
@@ -570,6 +582,7 @@ class GaTech extends SpotApp {
 
   onFrame(dt) {
     MOVE.uTime.value += dt;
+    this.streetNames?.update(dt);
     if (this.years && !this.years.label) this.years.ensureLabel();
     this.time += dt;
     this.updateAim(dt);
