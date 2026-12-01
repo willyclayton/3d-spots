@@ -4,6 +4,7 @@ const fs = require('fs'), pathm = require('path');
 const ROOT = require('path').resolve(__dirname, '..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg' };
 (async () => {
+  // which: main (the highlights) | full | stadium
   const which = process.argv[2] || 'main', out = process.argv[3] || 'tour';
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1400, height: 850 } });
@@ -17,7 +18,9 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applic
   await page.waitForFunction(() => window.__stillDone || window.__error, null, { timeout: 200000 });
   const n = await page.evaluate(async (which) => {
     const a = window.__app;
-    if (which === 'stadium') { const m = await import('/gatech/js/tour.js'); a.tour.start(0, m.stadiumTour(a)); } else a.tour.start(0);
+    if (which === 'stadium') { const m = await import('/gatech/js/tour.js'); a.tour.start(0, m.stadiumTour(a)); }
+    else if (which === 'full') { const m = await import('/gatech/js/tour.js'); a.tour.start(0, m.gtTour(a, a.tourHelpers())); }
+    else a.tour.start(0);
     return a.tour.stops.length;
   }, which);
   for (let i = 0; i < n; i++) {
@@ -26,7 +29,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applic
       const a = window.__app, T = a.tour;
       a.tourFrames = [];
       const y0 = a.clock.year;           // where the last stop ended
-      if (i === 0 || !T.active) T.start(i, which === 'stadium' ? T.stops : null); else T.next();
+      if (i === 0 || !T.active) T.start(i, which !== 'main' ? T.stops : null); else T.next();
       let lo = a.clock.year;
       const t0 = performance.now();
       await new Promise((res) => setTimeout(res, 50));

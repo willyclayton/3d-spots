@@ -11,7 +11,7 @@ writes its screenshots to the current folder, so run them from a scratch folder:
 | `probe.js <path> <out.png> "<js>"` | Load a page, run a snippet with `app`, render, screenshot (the general tool) |
 | `eye.sh <out.png> <x> <z> <yawDeg> [year] [pitch]` | A view at eye level in walk mode (0 = north, 90 = west) |
 | `review.js <seed> <prefix>` | Random campus buildings in seven eras, from the air and at eye level |
-| `tour_test.js main\|stadium <prefix>` | Every tour stop: are the buildings it adds on screen, does the clock only go forward; a screenshot per stop |
+| `tour_test.js main\|full\|stadium <prefix>` | Every tour stop: are the buildings it adds on screen, does the clock only go forward; a screenshot per stop |
 | `dir_test.js [from] [to]` | Walking directions: the steps, the route, the walk in street view |
 | `ride_test.js` | The scooter ride: the ride bar, 1x/2x/4x pace, pause, keys ignored, End |
 | `gallery_test.js` | A card's photographs full screen: tap, swipe, no links out, close |

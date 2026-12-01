@@ -158,6 +158,7 @@ export class StreetView {
     this.enter(t.x, t.z);
   }
   dropAtCentre() {
+    this.app.camera.updateMatrixWorld();      // (the view may have moved since the last frame)
     const r = this.app.renderer.domElement.getBoundingClientRect();
     const t = this.pick(r.left + r.width / 2, r.top + r.height / 2);
     if (t) this.enter(t.x, t.z);
@@ -173,7 +174,8 @@ export class StreetView {
     const yawDeg = fwd.lengthSq() > 1e-6 ? THREE.MathUtils.radToDeg(Math.atan2(-fwd.x, -fwd.z)) : 0;
     app.ui.hideInfo?.();
     if (app.blueprint?.active) app.toggleBlueprint(false);
-    app.walkFrom(new THREE.Vector3(x, 0, z), -yawDeg);
+    app._svBusy = true;           // (the site's setMode would send a walk back here)
+    try { app.walkFrom(new THREE.Vector3(x, 0, z), -yawDeg); } finally { app._svBusy = false; }
     app.walk.pitch = 0.02; app.walk.apply();
     document.body.classList.add('street-view');
     app.ui.toast?.('Street view: drag to look round · click the ground to walk there · click a building to read about it · Esc to go back');
@@ -182,7 +184,8 @@ export class StreetView {
   exit() {
     const app = this.app;
     const feet = app.walk.feet.clone();
-    app.setMode('orbit');
+    app._svBusy = true;
+    try { app.setMode('orbit'); } finally { app._svBusy = false; }
     document.body.classList.remove('street-view');
     this.cursor.visible = false;
     // back to the map, over the spot you were standing on

@@ -198,11 +198,13 @@ export class Directions {
 
   // ------------------------------------------------------------------- UI --
   buildUI() {
-    // in the toolbar, next to the tour
+    // in the toolbar, after the ways of moving
     const b = document.createElement('button');
     b.className = 'tool dir-btn'; b.id = 'dirBtn'; b.type = 'button'; b.title = 'Walking directions between buildings';
     b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.7 11.3 12.7 2.3a1 1 0 0 0-1.4 0l-9 9a1 1 0 0 0 0 1.4l9 9a1 1 0 0 0 1.4 0l9-9a1 1 0 0 0 0-1.4zM14 14.5V12h-4v3H8v-4a1 1 0 0 1 1-1h5V7.5l3.5 3.5-3.5 3.5z"/></svg><span><i class="lbl-lg">Directions</i><i class="lbl-sm">Route</i></span>';
-    const tb = document.getElementById('tourBtn');
+    // the toolbar reads in the order a visitor uses it: Tour, Your years, Explore, Fly, Street
+    // View, then Directions
+    const tb = document.getElementById('modeSeg') || document.getElementById('tourBtn');
     if (tb) tb.after(b); else document.body.appendChild(b);
     const p = document.createElement('div');
     p.id = 'dirPanel'; p.className = 'panel dir-panel hidden'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Walking directions');

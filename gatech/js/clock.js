@@ -156,7 +156,7 @@ export class YearClock {
     const note = hiddenN ? `${hiddenN} buildings with no recorded date appear later, from when they were first mapped` : '';
     $('ybNews').textContent = cur ? cur.label + (parts.length ? ' · ' + parts.join(' · ') : '') : parts.length ? parts.join(' · ') : note;
     $('ybNews').title = cur ? cur.text : '';
-    $('ybNews').classList.toggle('note', !cur && !parts.length && !!note);   // (the long note: phones leave it out)
+    $('ybNews').classList.toggle('yb-note', !cur && !parts.length && !!note);   // (the long note: phones leave it out)
     document.querySelectorAll('.yb-mark').forEach((b, i) => b.classList.toggle('past', MILESTONES[i].y <= Y));
   }
 }

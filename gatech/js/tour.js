@@ -60,9 +60,9 @@ function places(recs, maxD) {
 // The tour goes part by part: consecutive places that fit in one view (about 500 m across), as
 // few parts as that allows (up to seven; wider if not). Places of the same year go up one after
 // another within that year (shift: the fraction of the year), so that each is watched.
-export function chunks(recs) {
+export function chunks(recs, { start = 500, most = 7 } = {}) {
   let parts = [];
-  for (let maxD = 500; maxD < 2400; maxD *= 1.25) {
+  for (let maxD = start; maxD < 2400; maxD *= 1.25) {
     parts = [];
     let cur = null;
     for (const u of places(recs, maxD)) {
@@ -74,9 +74,23 @@ export function chunks(recs) {
       cur = { recs: [...u.recs], units: [u], x0: u.x0, x1: u.x1, z0: u.z0, z1: u.z1, to: u.year + u.shift };
       parts.push(cur);
     }
-    if (parts.length <= 7) break;
+    if (parts.length <= most) break;
   }
   return parts;
+}
+
+// The tour stays on the main campus: a building far from the heart of the campus of the year
+// (more than 650 m from the middle of what stands) is flown to only if it went up with others
+// round it (three or more within 300 m in the same stop). A lone far one still goes up, out of
+// shot, and the card still names it; the camera does not cross the campus and back for it.
+function mainCampus(app, recs, to) {
+  const stand = app.records.filter((r) => r.campus && !r.partOf && !r.hidden && !r.undated && r.built <= to && !(r.gone <= to));
+  if (stand.length < 4) return recs;
+  const med = (a) => { const b = a.slice().sort((p, q) => p - q); return b[b.length >> 1]; };
+  const mx = med(stand.map((r) => r.cx)), mz = med(stand.map((r) => r.cz));
+  const keep = recs.filter((r) => Math.hypot(r.cx - mx, r.cz - mz) <= 650
+    || recs.filter((o) => Math.hypot(o.cx - r.cx, o.cz - r.cz) <= 300).length >= 3);
+  return keep.length ? keep : recs;
 }
 
 // for the length of a stop: shift the buildings of staggered places within their year (in the
@@ -128,12 +142,12 @@ function named(recs, max = 5) {
   return out.join(', ');
 }
 
-export function gtTour(app, { view }) {
+export function gtTour(app, { view }, { quick = false } = {}) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   // a span of years: frame what it added, then run the clock through it. Where the span built
   // in more than one part of the campus, it goes part by part, in the order they went up: each
   // part is framed before its years run, so nothing goes up out of sight
-  const span = (from, to, { test, az, secs = 8, minR, area, orbit = 0.035, lead = '', extra = [] } = {}) => async () => {
+  const span = (from, to, { test, az, secs = 8, minR, area, orbit = 0.035, lead = '', extra = [], pick = null, most = 3 } = {}) => async () => {
     if (app.state.mode !== 'orbit') app.setMode('orbit');
     app.ui.hideInfo();
     app.tourOrbit = null;
@@ -157,7 +171,26 @@ export function gtTour(app, { view }) {
     }
     unstagger(app);
     const recs = [...builtIn(app, from, to, test), ...extra.filter((r) => r.built > from && r.built <= to)];
-    const parts = recs.length ? chunks(recs) : [];
+    // the highlights tour: one steady view of the landmarks the stop is about, while the clock
+    // runs through all of its years
+    if (pick) {
+      const hl = [...app.records.filter((r) => !r.partOf && !r.hidden && r.built <= to && !(r.gone <= from) && pick(r)), ...extra.filter((r) => pick(r))];
+      const f = frameRecords(app, hl.length ? hl : recs, { az, minR });
+      if (f) await app.flyTo(f.pos, f.target, 2400);
+      if (gone()) return;
+      if (lead) say(lead);
+      app.tourOrbit = { rate: orbit };
+      app.clock.animateTo(to, secs);
+      if (app.tourFrames) {
+        const v = new THREE.Vector3(); let on = 0; const off = [];
+        for (const r of hl) { v.set(r.cx, r.base + r.h / 2, r.cz).project(app.camera); if (v.z < 1 && Math.abs(v.x) < 0.98 && v.y > -0.5 && v.y < 0.92) on++; else off.push(r.name); }
+        app.tourFrames.push({ stop: list[me]?.title, part: 1, of: 1, n: hl.length, on, off: off.slice(0, 4) });
+      }
+      return;
+    }
+    // fewer, wider views: what is far off on its own is not flown to (mainCampus)
+    const shown = mainCampus(app, recs, to);
+    const parts = shown.length ? chunks(shown, { start: 800, most }) : [];
     stagger(app, parts);
     if (!parts.length) {
       const f = frameRecords(app, app.records.filter((r) => r.campus && !r.partOf && r.built <= to), { az, minR });
@@ -169,13 +202,14 @@ export function gtTour(app, { view }) {
       const P = parts[k], last = k === parts.length - 1;
       app.tourOrbit = null;
       const f = frameRecords(app, P.recs, { az, minR });
-      if (f) await app.flyTo(f.pos, f.target, k ? 1500 : 1800);
+      if (f) await app.flyTo(f.pos, f.target, k ? 2200 : 2400);
       if (gone()) return;
-      const n = named(P.recs, 4);
+      // (the last view also names what went up out of shot)
+      const n = named(last ? [...P.recs, ...recs.filter((r) => !shown.includes(r))] : P.recs, 4);
       say((lead ? lead + ' ' : '') + (n ? (parts.length > 1 ? 'Here: ' : 'New: ') + n + '.' : ''));
       app.tourOrbit = { rate: orbit };
       // time for this part's share of the span: more buildings, a little longer
-      const t = Math.min(secs, Math.max(3, secs * Math.sqrt(P.recs.length / recs.length)));
+      const t = Math.min(secs, Math.max(3, secs * Math.sqrt(P.recs.length / shown.length)));
       app.clock.animateTo(last ? Math.max(to, P.to + 0.02) : P.to + 0.02, t);
       if (app.tourFrames) {          // (for tests: is all of this part on screen?)
         const v = new THREE.Vector3(); let on = 0; const off = [];
@@ -194,6 +228,35 @@ export function gtTour(app, { view }) {
   const stands = [[1913, 'Grant Field, the west stands'], [1924, 'Grant Field, the east stands'], [1925, 'Grant Field, the south stands']]
     .map(([y, name]) => ({ id: 'stands-' + y, name, built: y, yt: String(y), cx: g.cx, cz: g.cz, area: 140 * 190, h: 12, base: app.terrain.heightAt(g.cx, g.cz), polys: [[ring]] }));
   const campusOrTechwood = (r) => r.campus || r.techwood;
+
+  // The highlights: a stop per landmark the campus is known by, one steady view each, the
+  // clock running on through the years between (about a minute and a half)
+  const is = (...names) => (r) => names.some((n) => (n instanceof RegExp ? n.test(r.name || '') : r.name === n));
+  if (quick) return [
+    { title: '1885: a school at the end of North Avenue', dur: 6,
+      run: async () => { app.tourOrbit = null; app.clock.pause(); app.clock.set(1885); unstagger(app); await app.flyTo(V(230, 140, 300), V(-10, 0, -20), 2400); },
+      text: '13 October 1885: Georgia charters a technical school on the edge of Atlanta. The Georgia School of Technology opens in 1888.' },
+    { title: 'Tech Tower, 1888', dur: 7, run: span(1885, 1888.9, { secs: 5, minR: 45, pick: is('Tech Tower', /^The Shop/) }),
+      text: 'The Academic Building, Tech Tower to everyone since, and the Shop beside it: the whole school in 1888.' },
+    { title: 'The Hill, 1889–1912', dur: 7, run: span(1888.9, 1912, { secs: 7, minR: 90, pick: is('Tech Tower', 'A. French Building', 'Swann Building', 'Lyman Hall', 'Carnegie Building') }),
+      text: 'The Hill fills in round Tech Tower: the French textile building (1898), Swann dormitory (1900), the Carnegie library and Lyman Hall (1906).' },
+    { title: 'Grant Field, 1913–1925', dur: 7, run: span(1912, 1925, { secs: 6, extra: stands, pick: (r) => /^stands-/.test(r.id) }),
+      text: 'Students build Grant Field’s first stands in 1913; by 1925 it is a horseshoe holding 30,000. It is still where Tech plays.' },
+    { title: 'Techwood Homes, 1936', dur: 7, run: span(1925, 1939, { secs: 6, test: campusOrTechwood, pick: (r) => r.techwood }),
+      text: 'Techwood Homes opens beside the campus: the first federally funded public housing in the United States, dedicated by President Roosevelt in 1935.' },
+    { title: 'The library and the Coliseum, 1953–1956', dur: 7, run: span(1939, 1956.9, { secs: 7, pick: is('Price Gilbert Library', 'Alexander Memorial Coliseum') }),
+      text: 'After the war: the Price Gilbert Library (1953) and the Coliseum’s dome (1956). Women are admitted from 1952.' },
+    { title: 'The modern campus, 1957–1972', dur: 7, run: span(1956.9, 1972, { secs: 7, pick: is('Skiles Building', 'Van Leer Building', 'Bunger-Henry Building', 'Howey Physics Building', 'Crosland Tower', 'Student Center', 'Weber SST I', 'Weber SST III') }),
+      text: 'Concrete and glass for science and engineering: Skiles, Van Leer, Howey Physics, Crosland Tower and the Student Center (1970).' },
+    { title: 'The Olympic Village, 1996', dur: 7, run: span(1972, 1996.9, { secs: 7, pick: is('North Avenue Apartments', 'Bill Moore Student Success Center') }),
+      text: 'The campus houses the athletes of the 1996 Summer Olympics; the North Avenue Apartments, built as their village, become dormitories.' },
+    { title: 'Technology Square, 2003', dur: 7, run: span(1996.9, 2005, { secs: 6, pick: is('Scheller College of Business', 'Technology Square Parking Deck', /^Technology Square/, /Global Learning/, /Georgia Tech Hotel/) }),
+      text: 'Tech crosses the Downtown Connector: Technology Square, with the business school, opens on Fifth Street in 2003.' },
+    { title: 'Clough Commons and today', dur: 7, run: span(2005, 2026, { secs: 6, minR: 120, pick: is('Clough Commons', 'Price Gilbert Library', 'Crosland Tower', /Kendeda/) }),
+      text: 'Clough Commons (2011) and the renewed library at the heart of the campus; the Kendeda Building, one of the greenest buildings in the South, follows in 2019.' },
+    { title: 'Georgia Tech today', dur: 0, run: async () => { app.tourOrbit = null; unstagger(app); app.clock.animateTo(2026, 2); await view('default')(); },
+      text: 'That was the quick tour. The full tour (Tour menu) goes era by era. Or drag the year, press Street View, or click any building for its story.' },
+  ];
 
   // each stop starts where the one before it ended: the clock never runs back
   return [

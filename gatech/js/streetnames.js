@@ -84,7 +84,7 @@ export class StreetNames {
         const tw = (t) => { if (!width.has(t + w.major)) { ctx.font = FONT(w.major); width.set(t + w.major, ctx.measureText(t).width + 6); } return width.get(t + w.major); };
         const rn = renamed(w.name);
         const old = rn?.since && rn.was ? shortName(rn.was + rn.quarter) : null;
-        const a = { x: c.x, z: c.z, y: terrain.heightAt(c.x, c.z) + 0.4, ux, uz, run, text, major: w.major, y0, gone: w.gone, tw: tw(text),
+        const a = { k: out.length, x: c.x, z: c.z, y: terrain.heightAt(c.x, c.z) + 0.4, ux, uz, run, text, major: w.major, y0, gone: w.gone, tw: tw(text),
           ren: rn ? { since: rn.since || null, old, oldTw: old ? tw(old) : 0 } : null };
         mine.push(a); out.push(a);
       }
@@ -97,11 +97,16 @@ export class StreetNames {
   update(dt) {
     const app = this.app, cam = app.camera;
     const body = document.body.classList;
-    if (!app.state.labels || body.contains('walking') || body.contains('blueprint-on') || app.state.mode === 'walk') { this.hideAll(); return; }
-    // ten times a second is enough while the camera moves; skip frames otherwise
+    // (none while the tour plays: the camera is always moving then, and the names are not what
+    // it shows; they come back as soon as the visitor takes over)
+    const touring = app.tour?.active && app.tour.playing;
+    if (!app.state.labels || touring || body.contains('walking') || body.contains('blueprint-on') || app.state.mode === 'walk') { this.hideAll(); this._lastP = null; this.cur = []; return; }
     this._t += dt;
     const moved = !this._lastP || this._lastP.distanceToSquared(cam.position) > 0.01 || this._lastQ.angleTo(cam.quaternion) > 1e-4 || this._lastY !== app.clock.year;
-    if (!moved || (this._lastP && this._t < 0.08)) return;
+    if (!moved) return;
+    // the names shown follow the streets every frame; which names to show is worked out again
+    // four times a second (it measures the panels and sorts every tag), so they do not jump
+    if (this._lastP && this._t < 0.25) { this.follow(); return; }
     this._t = 0;
     this._lastP = (this._lastP || new THREE.Vector3()).copy(cam.position);
     this._lastQ = (this._lastQ || new THREE.Quaternion()).copy(cam.quaternion);
@@ -166,16 +171,44 @@ export class StreetNames {
     while (this.pool.length < shown.length) {
       const e = document.createElement('div'); e.className = 'sn'; this.root.appendChild(e); this.pool.push(e);
     }
-    this.pool.forEach((e, i) => {
-      const s = shown[i];
-      if (!s) { if (e.style.display !== 'none') e.style.display = 'none'; return; }
+    // (a name already shown keeps its element, so it does not fade in again)
+    const prev = new Map(this.pool.map((e) => [e.textContent + '|' + e.dataset.k, e]));
+    const used = new Set(), order = [];
+    for (const s of shown) {
+      const e = prev.get(s.c.text + '|' + s.c.a.k);
+      if (e && e.style.display !== 'none' && !used.has(e)) { used.add(e); order.push([s, e]); } else order.push([s, null]);
+    }
+    const free = this.pool.filter((e) => !used.has(e));
+    for (const o of order) if (!o[1]) { o[1] = free.shift(); o[1].style.display = 'none'; }
+    for (const e of free) if (e.style.display !== 'none') e.style.display = 'none';
+    this.cur = [];
+    for (const [s, e] of order) {
       const { c } = s;
       if (e.textContent !== c.text) e.textContent = c.text;
+      e.dataset.k = c.a.k;
       e.classList.toggle('major', c.a.major);
       e.style.display = '';
       e.style.transform = `translate(${c.sx.toFixed(1)}px, ${c.sy.toFixed(1)}px) translate(-50%, -50%) rotate(${c.ang.toFixed(3)}rad)`;
-    });
+      this.cur.push({ a: c.a, e });
+    }
     this.shown = shown.map((s) => s.c.text);
+  }
+
+  // between the choices, the names shown stay on their streets as the camera moves
+  follow() {
+    const app = this.app, cam = app.camera, v = this._v, w = this._w;
+    this._lastP.copy(cam.position); this._lastQ.copy(cam.quaternion);
+    cam.updateMatrixWorld();
+    const W = app.container.clientWidth, H = app.container.clientHeight;
+    for (const { a, e } of this.cur || []) {
+      v.set(a.x, a.y, a.z).project(cam);
+      w.set(a.x + a.ux * 10, a.y, a.z + a.uz * 10).project(cam);
+      if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) { if (e.style.display !== 'none') e.style.display = 'none'; continue; }
+      const sx = (v.x * 0.5 + 0.5) * W, sy = (-v.y * 0.5 + 0.5) * H;
+      let ang = Math.atan2((-w.y * 0.5 + 0.5) * H - sy, (w.x * 0.5 + 0.5) * W - sx);
+      if (ang > Math.PI / 2) ang -= Math.PI; else if (ang < -Math.PI / 2) ang += Math.PI;
+      e.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -50%) rotate(${ang.toFixed(3)}rad)`;
+    }
   }
 }
 

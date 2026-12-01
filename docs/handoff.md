@@ -1,4 +1,4 @@
-# Handoff: Georgia Tech through time (1 December 2026)
+# Handoff: Georgia Tech through time (1 December 2026, feedback pass)
 
 ## Where things stand
 
@@ -23,8 +23,23 @@ Then: **street names** along the streets by year (6.18); **the campus map of 197
 stand in 1999, was 9); old Sanborn houses no longer stand inside campus buildings; trees and lamp
 posts are off the streets; a Georgia Tech loading screen with "Best viewed on desktop" (6.19).
 
+Then, from the owner's walk through the site (guidebook 6.20): the **year bar no longer changes
+size** (a shared `.note` margin and a line that came and went); **two history tours**, a quick one
+of the highlights (the default) and the full one, which now stays on the main campus (at most three
+views a stop, no crossing the campus for one building); **street names** hidden while the tour
+plays and following the camera every frame; the toolbar in order **Tour, Your years, Explore, Fly,
+Street View, Directions**, Street View a mode you press on and off; **Fly no longer captures the
+mouse** (drag to look, Esc lands); a **Reverse scroll** setting; **people** in greys, browns and
+boaters with shirts and ties instead of black suits and tall black hats; **trees** in lobes, four
+shapes a species.
+
 ## What is left, most useful first
 
+0. **The Greek houses the owner remembers from the 1980s** (17 of 37 houses stand in 1985). Ask the
+   owner which chapters and where (a recollection is a source here, as for ΦΚΘ), and look for the
+   chapters' house histories; the imagery comparison is in guidebook 11.1. **Photographs after
+   1930**: the Blue Prints of 1931–1977 on SMARTech would give most of the 61 older buildings
+   without one, but carry a copyright notice (1940): the owner decides.
 1. **Date the 1984–1999 buildings and the undated ~1,000, and shrink the 2000 and 2014 jumps.**
    The Fulton County assessor's *year built* per parcel would date most; its site
    (`iaspublicaccess.fultoncountyga.gov`) resets the connection from the build machine (tried again

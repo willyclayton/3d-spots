@@ -1,5 +1,6 @@
 // People and traffic on the clock, moved on the GPU (no per-frame work on the CPU and little memory):
-//  - walkers on the campus walks, dressed for their era: suits and hats to 1945; slacks, shirts
+//  - walkers on the campus walks, dressed for their era: suits in greys and browns, shirt and tie,
+//    fedoras and boaters to 1945; slacks, shirts
 //    and (from 1952, when women were admitted) skirts to 1969; jeans, T-shirts and backpacks
 //    after; more of them as enrolment grows; only on walks that exist then (nearYear);
 //  - moving traffic on the main streets: buggies, 1920s sedans, 1950s cars, today's; the Downtown
@@ -17,8 +18,8 @@ export const MOVE = { uTime: { value: 0 } };
 
 // ------------------------------------------------------------------ the figure
 // parts: 0 body, 1 left leg, 2 right leg, 3 left arm, 4 right arm; colour slots: 0 top, 1 bottom,
-// 2 skin, 3 dark (hat, shoes, hair), 4 bag
-function figure({ hat = false, dress = false, bag = false }) {
+// 2 skin, 3 shoes, 4 bag, 5 shirt front, 6 tie, 7 hat, 8 hair (5-8 vary by walker in the shader)
+function figure({ hat = false, dress = false, bag = false, tie = false }) {
   const parts = [];
   const add = (g, part, slot) => {
     g = g.index ? g.toNonIndexed() : g;
@@ -35,21 +36,36 @@ function figure({ hat = false, dress = false, bag = false }) {
     add(box(0.15, 0.84, 0.17, 0.095, 0.42, 0), 1, 1); add(box(0.15, 0.84, 0.17, -0.095, 0.42, 0), 2, 1);
     add(box(0.15, 0.08, 0.24, 0.095, 0.04, 0.04), 1, 3); add(box(0.15, 0.08, 0.24, -0.095, 0.04, 0.04), 2, 3);
   }
-  add(box(0.42, 0.62, 0.24, 0, 1.15, 0), 0, 0);                             // torso
-  add(box(0.1, 0.58, 0.12, 0.27, 1.13, 0), 3, 0); add(box(0.1, 0.58, 0.12, -0.27, 1.13, 0), 4, 0);
-  add(box(0.08, 0.1, 0.1, 0.27, 0.8, 0), 3, 2); add(box(0.08, 0.1, 0.1, -0.27, 0.8, 0), 4, 2);  // hands
-  add(new THREE.BoxGeometry(0.2, 0.24, 0.22).translate(0, 1.6, 0), 0, 2);   // head
-  add(box(0.21, 0.07, 0.23, 0, 1.72, -0.01), 0, 3);                         // hair
-  if (hat) { add(new THREE.CylinderGeometry(0.2, 0.2, 0.02, 10).translate(0, 1.74, 0), 0, 3); add(new THREE.CylinderGeometry(0.12, 0.13, 0.14, 10).translate(0, 1.81, 0), 0, 3); }
+  add(box(0.4, 0.6, 0.23, 0, 1.15, 0), 0, 0);                               // torso
+  if (tie) {                                                                 // shirt front and tie (the figure faces +z)
+    add(box(0.14, 0.27, 0.012, 0, 1.31, 0.118), 0, 5);
+    add(box(0.045, 0.25, 0.012, 0, 1.29, 0.126), 0, 6);
+  } else if (!dress) add(box(0.16, 0.05, 0.012, 0, 1.43, 0.118), 0, 5);     // a collar
+  add(box(0.1, 0.58, 0.12, 0.26, 1.13, 0), 3, 0); add(box(0.1, 0.58, 0.12, -0.26, 1.13, 0), 4, 0);
+  add(box(0.08, 0.1, 0.1, 0.26, 0.8, 0), 3, 2); add(box(0.08, 0.1, 0.1, -0.26, 0.8, 0), 4, 2);  // hands
+  add(box(0.09, 0.07, 0.09, 0, 1.48, 0), 0, 2);                             // neck
+  add(new THREE.IcosahedronGeometry(0.118, 1).scale(0.92, 1.08, 1).translate(0, 1.6, 0), 0, 2);   // head
+  add(new THREE.IcosahedronGeometry(0.124, 1).scale(0.94, 0.62, 1.02).translate(0, 1.665, -0.012), 0, 8);   // hair
+  if (hat) {                                                                 // a fedora or a boater: brim and a low crown
+    add(new THREE.CylinderGeometry(0.17, 0.17, 0.014, 12).translate(0, 1.695, 0), 0, 7);
+    add(new THREE.CylinderGeometry(0.105, 0.115, 0.085, 12).translate(0, 1.745, 0), 0, 7);
+  }
   if (bag) add(box(0.32, 0.4, 0.14, 0, 1.15, -0.19), 0, 4);
   return BufferGeometryUtils.mergeGeometries(parts);
 }
 
-// the styles: [years, figure, share, palettes]
+// the styles: [years, figure, share, palettes]. Before the war: suits of grey, brown, tan and
+// navy (black was for evening and funerals), a shirt and tie, a fedora or a straw boater; some
+// bareheaded, some in shirt-sleeves or a sweater
 const C = (h) => new THREE.Color(h);
+// (lighter than the cloth looks: in linear light and shade a mid grey reads as black)
+const SUITS = ['#7a828e', '#94826c', '#aaa395', '#76849a', '#b9ab8c', '#5f6f86', '#9a8f80', '#c8bea6', '#86827a', '#8c6f55'];
 const STYLES = [
-  { from: 1888, to: 1946, fig: { hat: true }, n: 420, tops: ['#2b2f3a', '#3a3530', '#25262b', '#4a4338', '#5b5a55', '#e9e6dc'], bottoms: ['#2b2f3a', '#3a3530', '#25262b', '#4a4338', '#5b5a55'] },
-  { from: 1946, to: 1970, fig: {}, n: 520, tops: ['#f2f0ea', '#d9dfe8', '#8a9bb0', '#6b5d4a', '#2f3440', '#c9c2a9'], bottoms: ['#8a8170', '#5a5850', '#3c3d42', '#b7a98a', '#2c2f38'] },
+  { from: 1888, to: 1946, fig: { hat: true, tie: true }, n: 250, suit: 0.7, tops: SUITS, bottoms: SUITS },
+  { from: 1888, to: 1946, fig: { tie: true }, n: 100, suit: 0.7, tops: SUITS, bottoms: SUITS },
+  { from: 1888, to: 1946, fig: {}, n: 90, tops: ['#ece8dc', '#d8d2c2', '#c9b994', '#9aa3ad', '#e6e0cf', '#7a2f35', '#3b4a63'], bottoms: ['#4a4338', '#5b5a55', '#6b5d4a', '#3c3d42', '#8a8170'] },
+  { from: 1946, to: 1970, fig: {}, n: 380, tops: ['#f2f0ea', '#d9dfe8', '#8a9bb0', '#6b5d4a', '#2f3440', '#c9c2a9'], bottoms: ['#8a8170', '#5a5850', '#3c3d42', '#b7a98a', '#2c2f38'] },
+  { from: 1946, to: 1970, fig: { tie: true }, n: 140, tops: ['#f2f0ea', '#d9dfe8', '#e8e2d0', '#c9d8e8'], bottoms: ['#8a8170', '#5a5850', '#3c3d42', '#b7a98a', '#2c2f38'] },
   { from: 1952, to: 1970, fig: { dress: true }, n: 130, tops: ['#f2f0ea', '#e8d3d6', '#c9d8e8', '#f0e2b6'], bottoms: ['#7a2f35', '#2f4b6e', '#5d6a3a', '#3c3c44', '#a5733f'] },
   { from: 1970, to: 99999, fig: { bag: true }, n: 1100, tops: ['#b3a369', '#003057', '#ffffff', '#c8102e', '#6a6f78', '#2a2b30', '#5b8fb0', '#e8e2d0', '#8fa66b', '#d98f3e'], bottoms: ['#33445c', '#2b3a52', '#1f2026', '#6b6f75', '#c9b994', '#3d4a5e'] },
   { from: 1970, to: 99999, fig: {}, n: 650, tops: ['#b3a369', '#003057', '#ffffff', '#c8102e', '#e0b8c8', '#2a2b30', '#5b8fb0', '#e8e2d0'], bottoms: ['#33445c', '#2b3a52', '#1f2026', '#c9b994', '#50565e'] },
@@ -110,7 +126,14 @@ const WALK_BODY = /* glsl */`
   if (aPart > 2.5) { float a = (aPart < 3.5 ? -sw : sw) * 0.8; float y0 = 1.4; vec2 q = vec2(transformed.z, transformed.y - y0); transformed.z = q.x * cos(a) - q.y * sin(a); transformed.y = y0 + q.x * sin(a) + q.y * cos(a); }
   transformed.y += abs(cos(ph)) * 0.03;
   transformed = vec3(transformed.z, transformed.y, -transformed.x);
-  vPC = aSlot < 0.5 ? aTop : aSlot < 1.5 ? aBot : aSlot < 2.5 ? aSkin : aSlot < 3.5 ? vec3(0.06, 0.05, 0.045) : aBot * 0.6;
+  // (shirt, tie, hat and hair vary by walker: a hash of the walker's phase; linear colours)
+  float h1 = fract(aMove.w * 91.7), h2 = fract(aMove.w * 53.3), h3 = fract(aMove.w * 17.1);
+  vec3 tie = h1 < 0.33 ? vec3(0.30, 0.03, 0.04) : h1 < 0.66 ? vec3(0.04, 0.07, 0.20) : vec3(0.42, 0.30, 0.09);
+  vec3 hat = h2 < 0.35 ? vec3(0.58, 0.45, 0.22) : h2 < 0.6 ? vec3(0.20, 0.20, 0.21) : h2 < 0.85 ? vec3(0.14, 0.08, 0.045) : vec3(0.05, 0.05, 0.055);
+  vec3 hair = h3 < 0.4 ? vec3(0.045, 0.028, 0.016) : h3 < 0.65 ? vec3(0.012, 0.011, 0.01) : h3 < 0.85 ? vec3(0.16, 0.09, 0.04) : vec3(0.42, 0.30, 0.13);
+  vec3 shirt = h2 < 0.8 ? vec3(0.78, 0.78, 0.76) : vec3(0.55, 0.63, 0.74);
+  vPC = aSlot < 0.5 ? aTop : aSlot < 1.5 ? aBot : aSlot < 2.5 ? aSkin : aSlot < 3.5 ? vec3(0.05, 0.04, 0.035)
+      : aSlot < 4.5 ? aBot * 0.6 : aSlot < 5.5 ? shirt : aSlot < 6.5 ? tie : aSlot < 7.5 ? hat : hair;
 `;
 
 function instanced(geo, n, mat) {
@@ -191,7 +214,7 @@ export function buildPeople({ osm, terrain, quality, nearYear = () => 1900, reco
       A('aOff')[i] = (rnd() - 0.5) * 1.2;
       A('aKind')[i] = 1;
       const pick = (list) => C(list[Math.floor(rnd() * list.length)]).convertSRGBToLinear();
-      const top = pick(st.tops), bot = st.fig.hat && rnd() < 0.7 ? top : pick(st.bottoms);
+      const top = pick(st.tops), bot = st.suit && rnd() < st.suit ? top : pick(st.bottoms);   // (a suit: jacket and trousers alike)
       A('aTop').set([top.r, top.g, top.b], i * 3); A('aBot').set([bot.r, bot.g, bot.b], i * 3);
       const sk = pick(SKIN); A('aSkin').set([sk.r, sk.g, sk.b], i * 3);
     }

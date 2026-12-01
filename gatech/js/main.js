@@ -34,7 +34,7 @@ const CONFIG = {
   site: { lat: SITE.lat, lon: SITE.lon, utcOffset: SITE.utcOffset, timeZone: SITE.timeZone },
   atmosphere: { groundY: -40, scaleHeight: 260, sunGlow: 0.45 },
   bounds: { x0: -2100, x1: 1800, z0: -2300, z1: 2800 },
-  fly: { margin: 500, yMax: 1800, style: 'block' },          // creative-mode flight
+  fly: { margin: 500, yMax: 1800, style: 'block', lock: false },   // creative-mode flight; drag to look (the mouse is never captured)
   maxDistance: 4600,
   hour: 15.2,
   fogDensity: 0.00023,
@@ -193,6 +193,7 @@ class GaTech extends SpotApp {
     };
     trackDock();
     this.startStadiumTour = () => { this.ui.hideInfo(); this.tour.start(0, stadiumTour(this)); };
+    this.startFullTour = () => { this.ui.hideInfo(); this.tour.start(0, gtTour(this, this.tourHelpers())); };
     // game day: the stands full (also in the More menu)
     const gameDay = { label: 'Game day: fill the stands', run: () => { const c = document.querySelector('[data-toggle="gameday"]'); if (c) { c.checked = !c.checked; c.dispatchEvent(new Event('change')); } else this.applyToggle('gameday', !CROWD.uCrowd.value); } };
     if (st) st.actions = [{ label: 'Its history, stand by stand', run: () => this.startStadiumTour() }, gameDay];
@@ -225,7 +226,33 @@ class GaTech extends SpotApp {
     this.blueprint = new Blueprint(this);
     // leaving the plan for walking or flying
     const setMode0 = this.setMode.bind(this);
-    this.setMode = (m, o) => { if (m !== 'orbit' && this.blueprint.active) this.toggleBlueprint(false); return setMode0(m, o); };
+    // Street View is the walk mode: the Street View button (or V) stands you where the map is
+    // looking, as a press on Buzz does, and Explore (or Esc) takes you back to that map view
+    this.setMode = (m, o) => {
+      if (m !== 'orbit' && this.blueprint.active) this.toggleBlueprint(false);
+      if (this.streetView && !this._svBusy && m !== this.state.mode && (m === 'walk' || this.state.mode === 'walk') && m !== 'fly') {
+        this._svBusy = true;
+        try { if (m === 'walk') this.streetView.dropAtCentre(); else this.streetView.exit(); } finally { this._svBusy = false; }
+        this.ui?.syncMode?.(this.state.mode);
+        return;
+      }
+      return setMode0(m, o);
+    };
+    // a second press on Street View goes back to the map
+    document.querySelector('#modeSeg [data-v="walk"]')?.addEventListener('click', (e) => {
+      if (this.state.mode !== 'walk') return;
+      e.stopImmediatePropagation();
+      this.setMode('orbit');
+    }, true);
+    // reverse the wheel (a setting, remembered)
+    const rw = document.getElementById('reverseWheel');
+    if (rw) {
+      rw.checked = !!this.reverseWheel;
+      rw.addEventListener('change', () => {
+        this.reverseWheel = this.flyer.reverseWheel = rw.checked;
+        try { localStorage.setItem('reverse-wheel', rw.checked ? '1' : '0'); } catch (e) { /* private mode */ }
+      });
+    }
     if (p.get('view') === 'blueprint') this.toggleBlueprint(true);
     // the GT switch, as the visitor left it (or ?gt=1)
     let gt0 = p.get('gt') === '1';
@@ -391,7 +418,7 @@ class GaTech extends SpotApp {
       return null;
     };
     dom.addEventListener('pointerup', (e) => {
-      if (!down || this.state.mode !== 'orbit') return;
+      if (!down || this.state.mode === 'walk' || document.pointerLockElement) return;
       const d = down; down = null;
       // a finger wobbles more than a mouse, and is wider: a looser tap, and a building just
       // beside the point counts (the nearest of a ring of points round it)
@@ -634,7 +661,9 @@ class GaTech extends SpotApp {
     }
   }
 
-  tourStops(h) { return gtTour(this, h); }
+  // the Tour button's first choice (and T, and the welcome screen): the highlights; the full tour
+  // goes era by era (startFullTour)
+  tourStops(h) { return gtTour(this, h, { quick: true }); }
 }
 
 new GaTech().start();

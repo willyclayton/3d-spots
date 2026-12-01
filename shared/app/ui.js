@@ -267,7 +267,8 @@ export function createUI(app, act) {
       if (cfg.fly?.style === 'block') {
         $('walkHint').textContent = coarse ? 'Joystick to fly · drag to look · ▲▼ up and down'
           : locked ? 'W A S D fly · Space up · Shift down · double-tap W to sprint · wheel: speed · Esc frees the mouse'
-            : 'Click the view to look with the mouse · W A S D fly · Space up · Shift down';
+            : cfg.fly.lock === false ? 'Drag to look · W A S D fly · Space up · Shift down · wheel: speed · click a building for its story · Esc to leave'
+              : 'Click the view to look with the mouse · W A S D fly · Space up · Shift down';
         return;
       }
       $('walkHint').textContent = coarse ? 'Joystick to fly · drag to look · ▲▼ climb' : 'W A S D fly · Q / E down, up · drag to look · Shift faster';
@@ -417,6 +418,8 @@ export function createUI(app, act) {
       case 'Escape':
         showHelp(false); closeMore(); $('welcome').classList.add('hidden');
         if (innerWidth <= 860) togglePlaces(false);
+        // (with the mouse captured, the browser takes the first Esc to free it)
+        if (state.mode === 'fly' && !document.pointerLockElement) act.setMode('orbit');
         break;
       default: break;
     }

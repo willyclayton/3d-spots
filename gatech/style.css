@@ -14,14 +14,14 @@
   backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2);
 }
 .yb-play { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); font-size: 14px; font-weight: 700; cursor: pointer; flex: none; }
-.yb-when { min-width: 150px; line-height: 1.1; }
+.yb-when { width: 232px; min-width: 0; line-height: 1.1; }   /* a fixed width: the bar never changes size as the year runs */
 .yb-yearrow { display: flex; align-items: center; gap: 2px; }
 .yb-year { border: 0; background: transparent; color: var(--text); font: 650 24px/1.05 var(--serif); padding: 0 4px; cursor: text; font-variant-numeric: tabular-nums; border-radius: 6px; }
 .yb-year:hover { background: rgba(255, 255, 255, .07); }
 .yb-input { width: 76px; font: 650 20px var(--serif); background: rgba(0, 0, 0, .35); color: var(--text); border: 1px solid var(--accent); border-radius: 8px; padding: 1px 6px; }
 .yb-step { width: 24px; height: 24px; border-radius: 7px; border: 1px solid var(--line); background: transparent; color: var(--text); font-size: 16px; line-height: 1; cursor: pointer; padding: 0; }
 .yb-step:hover { background: rgba(255, 255, 255, .08); }
-.yb-stats { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 230px; }
+.yb-stats { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .yb-stats b { color: var(--accent); font-weight: 650; }
 .yb-track { position: relative; min-width: 0; height: 30px; display: flex; align-items: center; }
 .yb-track input { width: 100%; margin: 0; accent-color: var(--accent); position: relative; z-index: 1; }
@@ -34,8 +34,8 @@
 .yb-mark.past { background: var(--accent); border-color: var(--accent); }
 .yb-speed { min-width: 40px; height: 30px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--text); font: 600 12.5px var(--sans); cursor: pointer; }
 .yb-speed:hover { background: rgba(255, 255, 255, .07); }
-.yb-news { grid-column: 2 / 5; font-size: 12px; color: #e9dcc3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 15px; padding-left: 4px; }
-.yb-news:empty { display: none; }
+.yb-news { grid-column: 2 / 5; min-width: 0; font-size: 12px; line-height: 15px; color: #e9dcc3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 15px; padding-left: 4px; }
+/* (the line is always there, empty or not: a line that came and went made the bar jump) */
 
 /* one-tap views */
 .view-chips { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 19; display: flex; gap: 4px; padding: 4px;
@@ -68,10 +68,10 @@ body.clean .yearbar, body.clean .view-chips { display: none !important; }
   .yearbar { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 68px); column-gap: 8px; padding: 5px 8px 5px 5px; grid-template-columns: auto auto 1fr; }
   .yb-speed { display: none; }
   .yb-play { width: 36px; height: 36px; }
-  .yb-when { min-width: 118px; }
+  .yb-when { width: 128px; }
   .yb-year { font-size: 20px; }
-  .yb-stats { font-size: 10.5px; max-width: 120px; }
-  .yb-news { grid-column: 1 / 4; font-size: 11px; }
+  .yb-stats { font-size: 10.5px; }
+  .yb-news { grid-column: 1 / 4; font-size: 11px; line-height: 14px; height: 14px; }
   .view-chips { left: 112px; padding: 3px; max-width: calc(100vw - 120px); }
   .view-chips button { padding: 5px 10px; font-size: 12.5px; }
   body.touring .tour { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 140px); }
@@ -392,8 +392,7 @@ body.riding .joystick, body.riding #walkHud .climb { display: none !important; }
   #homeBtn { display: none; }            /* (the Overview chip does the same) */
   /* the year bar: the year, the slider, how many buildings, what is new; no more */
   #ybName { display: none; }
-  .yb-news.note { display: none; }
-  .yb-stats { max-width: 150px; }
+  .yb-news.yb-note { visibility: hidden; }
   /* fewer, smaller names on the map */
   .lbl .txt { font-size: 11.5px; }
   .lbl.p1 .txt { font-size: 13.5px; }
@@ -417,9 +416,10 @@ body.riding .joystick, body.riding #walkHud .climb { display: none !important; }
 }
 /* during a tour Buzz stays out of the way (the tour card is where he sits) */
 body.touring .buzz-btn { display: none; }
-.dir-btn i { font-style: normal; }
-.dir-btn .lbl-sm { display: none; }
+.dir-btn i, #modeSeg i { font-style: normal; }
+.dir-btn .lbl-sm, #modeSeg .lbl-sm { display: none; }
 @media (max-width: 360px) { .dir-btn .lbl-lg { display: none; } .dir-btn .lbl-sm { display: inline; } }
+@media (max-width: 600px) { #modeSeg .lbl-lg { display: none; } #modeSeg .lbl-sm { display: inline; } }
 /* riding: Buzz steps aside (End leaves the ride), and the names going by sit just above the ride bar */
 body.riding .buzz-btn { display: none; }
 .ride-cap { top: auto !important; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 70px); }
@@ -490,7 +490,8 @@ body.blueprint-on .gt-key, body.walking .gt-key, body.years-open .gt-key { displ
 /* street names along the streets (streetnames.js): white on a dark halo, as on a satellite map */
 #streetNames { position: fixed; inset: 0; pointer-events: none; z-index: 9; overflow: hidden; }
 #streetNames .sn { position: absolute; left: 0; top: 0; white-space: nowrap; font: 600 12px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: .02em;
-  color: #fff; text-shadow: 0 0 2px rgba(0,0,0,.95), 0 0 4px rgba(0,0,0,.7), 0 1px 1px rgba(0,0,0,.9); will-change: transform; }
+  color: #fff; text-shadow: 0 0 2px rgba(0,0,0,.95), 0 0 4px rgba(0,0,0,.7), 0 1px 1px rgba(0,0,0,.9); will-change: transform; animation: snIn .35s ease-out; }
+@keyframes snIn { from { opacity: 0; } to { opacity: 1; } }   /* (replays each time a name comes back) */
 #streetNames .sn.major { font-weight: 650; font-size: 13px; }
 body.blueprint-on #streetNames, body.walking #streetNames { display: none; }
 

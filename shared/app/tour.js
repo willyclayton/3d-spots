@@ -41,6 +41,7 @@ export function createTour(app, stops) {
     get stops() { return stops; },
     get index() { return i; },
     get waiting() { return waiting; },
+    get playing() { return playing; },
     start(at = 0, list = null) {
       stops = list || base;
       active = true;

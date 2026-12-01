@@ -94,14 +94,15 @@ export class Scooter {
     this.buildMenu();
   }
 
-  // the Tour button offers the tours: history, the scooter loop, Bobby Dodd
+  // the Tour button offers the tours: the highlights, the full history, the scooter loop, Bobby Dodd
   buildMenu() {
     const app = this.app, btn = document.getElementById('tourBtn');
     if (!btn) return;
     const fresh = btn.cloneNode(true); btn.replaceWith(fresh);      // (drop the default handler)
     const m = document.createElement('div'); m.id = 'tourMenu'; m.className = 'panel tour-menu hidden'; m.setAttribute('role', 'menu');
     m.innerHTML = `
-      <button role="menuitem" data-t="history"><b>History tour</b><span>The campus going up, 1885 to today</span></button>
+      <button role="menuitem" data-t="history"><b>Quick tour: the highlights</b><span>Tech Tower to Tech Square, about a minute and a half</span></button>
+      <button role="menuitem" data-t="full"><b>Full history tour</b><span>Era by era, 1885 to today, about three minutes</span></button>
       <button role="menuitem" data-t="ride"><b>Ride a scooter</b><span>A quick loop past the landmarks; drag to look round</span></button>
       <button role="menuitem" data-t="stadium"><b>Bobby Dodd Stadium</b><span>Grant Field, stand by stand</span></button>`;
     document.body.appendChild(m);
@@ -120,6 +121,7 @@ export class Scooter {
       const b = e.target.closest('button'); if (!b) return;
       close();
       if (b.dataset.t === 'history') app.tour.start();
+      else if (b.dataset.t === 'full') app.startFullTour?.();
       else if (b.dataset.t === 'stadium') app.startStadiumTour?.();
       else this.loop();
     });

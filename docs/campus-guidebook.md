@@ -1790,6 +1790,57 @@ Sounding the whistle (the steam whistle that blows before the hour). The shared 
 `gatech/style.css`. To look at it, serve an empty `main.js` so the screen stays up and call
 `__setProgress(p, msg)`.
 
+### 6.20 Feedback pass of 1 December 2026: the year bar, the tours, the toolbar, Fly
+
+From the owner's walk through the site.
+
+- **The year bar never changes size.** It grew and shrank as the tour ran: the "what is new" line
+  came and went (`.yb-news:empty { display: none }`), and the long "buildings with no recorded
+  date" note carried the class `note`, which the shared stylesheet gives a 14 px top margin. The
+  line is now always there (fixed height, `min-width: 0`), the note's class is `yb-note`, and the
+  year block has a fixed width. Checked over every third year 1885–2026: 820 × 76 px throughout.
+- **Two history tours.** The Tour button (and T, and the welcome screen) starts the **quick
+  tour** of the highlights (`gtTour(app, h, { quick: true })`): Tech Tower, the Hill, Grant Field,
+  Techwood Homes, the library and the Coliseum, the modern campus, the Olympic Village, Technology
+  Square, Clough Commons, today; one steady view per stop (`span(..., { pick })` frames the named
+  landmarks while the clock runs on through all the stop's years). The **full tour** (the Tour
+  menu, `app.startFullTour`) is the era-by-era one of 6.3.
+- **The full tour stays on the main campus.** Stops had up to seven views and flew across the
+  campus for one building and back. Now: a building more than 650 m from the middle of the
+  campus standing that year is flown to only if it went up with others (three or more within
+  300 m in the stop; `mainCampus` in `tour.js`); a lone far one still goes up, out of shot, and
+  the card still names it. Parts start at 800 m across and a stop has at most three
+  (`chunks(recs, { start: 800, most: 3 })`); flights are a little slower (2.2–2.4 s).
+  `tests/tour_test.js main|full|stadium`.
+- **Street names during the tour.** Hidden while the tour plays (the camera is always moving, and
+  the names are not what it shows); they come back the moment the visitor takes over (the tour
+  pauses: `tour.playing`). Generally, the names shown now follow the streets every frame
+  (`follow()`), and which names to show is decided four times a second, a name kept on screen
+  keeping its element; they jumped ten times a second before. New names fade in.
+- **Toolbar order**: Tour, Your years, Explore, Fly, Street View, Directions, then the time of day,
+  GT, labels, More, Help. **Street View** is the walk mode under its usual name: the button (or V)
+  stands you where the map is looking (as a press on Buzz does), a second press, Explore or Esc
+  takes you back to the map view you left. The site's `setMode` routes walk in and out through
+  `streetView.enter` / `exit` (`_svBusy` stops the loop).
+- **Fly never captures the mouse.** Clicking the view in Fly took the pointer (pointer lock) and
+  only Esc gave it back, which read as a stuck mouse. `cfg.fly.lock = false`: drag to look,
+  W A S D, Space and Shift, the wheel for speed, a click on a building opens its card, Esc lands.
+  The shared engine keeps capture for the other spots (`FlyController.lockOnClick`).
+- **Scrolling**: the wheel zooms the usual way (forward / up = closer, as in map apps; measured).
+  A trackpad with natural scrolling turns that round, so More has **Reverse scroll to zoom**
+  (remembered, `reverse-wheel`; pinches are left alone): the shell flips `deltaY` in
+  OrbitControls' `_customWheelEvent`, and Fly's speed wheel with it.
+- **People** (5.10b): suits in greys, browns, tans and navy instead of near-black, a shirt front
+  and tie, fedoras and straw boaters in four colours with low crowns (the tall black hats read as
+  undertakers), round heads, hair in five colours, and bareheaded students in shirt-sleeves and
+  sweaters before 1946; shirts and ties for some after the war. Colour slots 5–8 (shirt, tie, hat,
+  hair) vary by a hash of the walker's phase in the shader, so they cost no attributes. A mid grey
+  in linear light and shade reads as black: the suit colours are lighter than the cloth looks.
+- **Trees** (5.8): each crown is now three to six lobes (an oak's irregular dome; a pine in four
+  tiers) fed by limbs from the trunk, with leaf cards turned mostly outward (random cards seen
+  edge-on were slivers), and four shapes of each species (two on low quality), so neighbours do
+  not share a silhouette. Twelve instanced meshes instead of three.
+
 ## 7. Testing
 
 The scripts are in `tests/` (see its README): run them from a scratch folder.
@@ -2142,6 +2193,12 @@ Rendering and testing
   the write's callback.
 - **Fixed panels have no `offsetParent`** (it is null for `position: fixed`): to keep something
   off a panel, test the panel's rectangle, not `offsetParent`.
+- **A class name the shared stylesheet already styles.** The year bar's long note carried `note`,
+  which `shared/ui.css` gives a 14 px top margin, so the bar grew whenever the note showed. Give a
+  spot's state classes a prefix (`yb-note`).
+- **Playwright clicks on a page that renders every frame** time out in software GL: test UI with
+  `?still=2` and `click({ force: true })`, and refresh `camera.updateMatrixWorld()` before
+  picking after a camera move without a render.
 
 - **Trunks and lamp posts in the street.** Keep them off the streets **as drawn**: `roads.js`
   widens a street by its lanes (up to 1.7 times the class width), so a fixed half-width per class
@@ -2192,10 +2249,26 @@ Known gaps at Georgia Tech:
   covers their blocks). The sheets' storey numbers are not read (no OCR): heights are by
   material and size. Only the campus and the blocks south of North Avenue are done: 1911 sheets
   47, 57, 60 and 73–88 (west of Cherry Street, Home Park, Tenth Street, Spring Street) remain.
-- People are blocky up close; the walkers keep to segments (no turning at junctions); traffic
+- People are simple up close (5.10b, 6.20); the walkers keep to segments (no turning at junctions); traffic
   drives through junctions without stopping and restarts at each segment's end.
 - Clark Howell: a skewed group of rows by Gresham Street is left out of the trace.
 - The stadium's corners: the lower bowl's corners close at 45°, the upper decks end square.
+
+- **Greek houses of the 1980s** (the owner remembers houses then that the site does not show).
+  Of the 37 houses, 17 stand in 1985; the rest are dated from 2000 or later (the 2000 photograph,
+  OpenStreetMap, chapter pages). The 1972 map and the aerial photographs 2000–2010 were compared
+  lot by lot (`gen_map1972.py` and `gen_aerial.py` mosaics; December 2026): ΠΚΦ and ΦΚΘ stand on
+  1972 playing fields; ΔΥ's lot has a smaller house in 1972 and today's by 2000; the ΑΓΔ lot is
+  unclear. A web search found no build years for the houses not already dated. What would date
+  them: the chapters' own house histories, the county assessor's year built, Blue Print yearbook
+  fraternity pages (see the next item), or someone who knew the campus (a source this site
+  already takes: "reported by someone who knew the campus", ΦΚΘ).
+- **Historical photographs after 1930.** 61 of the 87 campus buildings standing before 1975 have
+  none. Commons and the Library of Congress are exhausted (4.9b); the Blue Prints of 1931–1977 are
+  all on SMARTech (`/server/api/discover/search/objects?query="Blue print"`), split into section
+  PDFs with TEXT bitstreams, and show most of these buildings, but the 1940 volume prints
+  COPYRIGHT on its title page: public domain only if not renewed (1931–1963) and not checked here.
+  Needs the owner's decision (or the Copyright Office renewal records, or the Archives' permission).
 
 Found while writing this guide (not fixed; this guide changes no code):
 
@@ -2266,3 +2339,9 @@ Append newest last, one line per change, with the date.
   a pipe at 64 KB.
 - **2026-12-01 (streets, houses, loading)**: no trunk or lamp post in a street (`streetIndex`); old
   houses never inside another building (`oldHousesClear`); 6.19 the loading screen.
+- **2026-12-01 (feedback pass)**: 6.20 the year bar a fixed size, the quick and full tours (the
+  full one on the main campus, at most three views a stop), street names hidden while the tour
+  plays and following the camera every frame, the toolbar order with Street View as a mode, Fly
+  without capturing the mouse, Reverse scroll, people in period dress that does not read as
+  undertakers, lobed trees in four shapes; open items for the Greek houses of the 1980s and the
+  post-1930 yearbooks.

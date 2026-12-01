@@ -30,6 +30,8 @@ export class FlyController {
     this.joy = { x: 0, y: 0, active: false };
     this.climb = 0;          // -1 .. 1 from the touch buttons
     this.glide = 0;          // wheel impulse
+    this.lockOnClick = true; // (block style) a click captures the mouse; false: drag to look
+    this.reverseWheel = false;
     this._bind(joystickEl, upEl, downEl);
   }
 
@@ -50,7 +52,7 @@ export class FlyController {
     if (this.style === 'block') {
       // capture the mouse on click and look with it, as in a game
       this.dom.addEventListener('click', () => {
-        if (this.enabled && !this.touch && document.pointerLockElement !== this.dom) this.dom.requestPointerLock?.();
+        if (this.enabled && this.lockOnClick && !this.touch && document.pointerLockElement !== this.dom) this.dom.requestPointerLock?.();
       });
       document.addEventListener('pointerlockchange', () => { if (this.enabled) this.onLockChange?.(document.pointerLockElement === this.dom); });
       document.addEventListener('mousemove', (e) => {
@@ -79,8 +81,9 @@ export class FlyController {
     this.dom.addEventListener('wheel', (e) => {
       if (!this.enabled) return;
       e.preventDefault();
-      if (this.style === 'block') { this.speedMul = THREE.MathUtils.clamp(this.speedMul * (e.deltaY > 0 ? 1 / 1.25 : 1.25), 0.25, 12); this.onSpeed?.(this.speedMul); return; }
-      this.glide = THREE.MathUtils.clamp(this.glide - Math.sign(e.deltaY) * 0.6, -3, 3);
+      const dy = this.reverseWheel && !e.ctrlKey ? -e.deltaY : e.deltaY;
+      if (this.style === 'block') { this.speedMul = THREE.MathUtils.clamp(this.speedMul * (dy > 0 ? 1 / 1.25 : 1.25), 0.25, 12); this.onSpeed?.(this.speedMul); return; }
+      this.glide = THREE.MathUtils.clamp(this.glide - Math.sign(dy) * 0.6, -3, 3);
     }, { passive: false });
     if (joyEl) {
       const knob = joyEl.querySelector('.knob');

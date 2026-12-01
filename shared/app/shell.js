@@ -94,6 +94,11 @@ export class SpotApp {
     controls.maxDistance = cfg.maxDistance ?? 4200;
     controls.zoomToCursor = true;
     controls.screenSpacePanning = false;
+    // "Reverse scroll" (a setting, remembered): a trackpad with natural scrolling zooms the
+    // other way round. Pinches (ctrl + wheel) are left alone.
+    try { this.reverseWheel = localStorage.getItem('reverse-wheel') === '1'; } catch (e) { this.reverseWheel = false; }
+    const wheelEv = controls._customWheelEvent.bind(controls);
+    controls._customWheelEvent = (e) => { const n = wheelEv(e); if (this.reverseWheel && !e.ctrlKey) n.deltaY = -n.deltaY; return n; };
 
     const { lat, lon, utcOffset, timeZone } = cfg.site;
     this.sky = new SkySystem(renderer, scene, { lat, lon, utcOffset, timeZone, shadowSize: quality === 'high' ? 4096 : 2048 });
@@ -203,6 +208,8 @@ export class SpotApp {
       onLockChange: (locked) => this.ui?.setWalkHint(locked),
       bounds: { x0: B.x0 - m, x1: B.x1 + m, z0: B.z0 - m, z1: B.z1 + m, yMax: cfg.fly?.yMax ?? 2600 },
     });
+    this.flyer.lockOnClick = cfg.fly?.lock !== false;
+    this.flyer.reverseWheel = this.reverseWheel;
     this.setupWorld();
 
     // pooled point lights for interiors + a hand torch
