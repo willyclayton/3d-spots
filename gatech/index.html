@@ -12,7 +12,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M26 6h12l4 10v42H22V16z' fill='%23b3a369'/%3E%3Cpath d='M22 16h20v6H22z' fill='%23003057'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../shared/ui.css?v=79b4836d06">
 <link rel="stylesheet" href="style.css?v=cd9e2dc6f0">
-<script id="stamp">window.__dataV={"data/aerial.json":"0d6db8e66c","data/atlsurvey.json":"996796ccaa","data/canopy.json":"05adb935fb","data/factbook.json":"e24f1efe5c","data/histphotos.json":"2ef106ad76","data/inventory.json":"f45b657eab","data/lidar.json":"44682cae33","data/osm.json":"86107096d0","data/photos.json":"ecde823952","data/roofs.json":"d00f4aa9cc","data/terrain.png":"7f8f105ed5","data/topo.json":"384315fc01","data/wiki.json":"88cec2f7f4"};(function(){var V="029d6e32e9ba";function check(){try{fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===V)return;var k="stamp-reload-"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){}location.reload()}).catch(function(){})}catch(e){}}check();addEventListener("pageshow",function(e){if(e.persisted)check()})})();</script>
+<script id="stamp">window.__dataV={"data/aerial.json":"0d6db8e66c","data/atlsurvey.json":"996796ccaa","data/canopy.json":"05adb935fb","data/factbook.json":"e24f1efe5c","data/histphotos.json":"ecb2a0ee0c","data/inventory.json":"f45b657eab","data/lidar.json":"44682cae33","data/osm.json":"86107096d0","data/photos.json":"ecde823952","data/roofs.json":"d00f4aa9cc","data/sanborn.json":"096fc9a72f","data/terrain.png":"7f8f105ed5","data/topo.json":"384315fc01","data/wiki.json":"88cec2f7f4"};(function(){var V="5acb1d18d162";function check(){try{fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===V)return;var k="stamp-reload-"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){}location.reload()}).catch(function(){})}catch(e){}}check();addEventListener("pageshow",function(e){if(e.persisted)check()})})();</script>
 <script type="importmap">
 { "imports": {
   "three": "../vendor/three/three.module.js",
@@ -33,16 +33,16 @@
   "../shared/engine/walk.js": "../shared/engine/walk.js?v=dc4546c1aa",
   "../shared/engine/walkworld.js": "../shared/engine/walkworld.js?v=2d364d3306",
   "./js/blueprint.js": "./js/blueprint.js?v=45efe8ec9a",
-  "./js/buildings.js": "./js/buildings.js?v=c43d4cef8b",
+  "./js/buildings.js": "./js/buildings.js?v=b48dd724ce",
   "./js/cars.js": "./js/cars.js?v=9f11a36b93",
-  "./js/catalog.js": "./js/catalog.js?v=137eb5fd9c",
+  "./js/catalog.js": "./js/catalog.js?v=6631f5bcad",
   "./js/clock.js": "./js/clock.js?v=cc443ae1bd",
   "./js/clouds.js": "./js/clouds.js?v=8fda2046c4",
   "./js/data/clarkhowell.js": "./js/data/clarkhowell.js?v=1517580f2f",
   "./js/data/gtplan.js": "./js/data/gtplan.js?v=6b401c4fbc",
   "./js/data/habs.js": "./js/data/habs.js?v=a01ebc7d8e",
   "./js/data/history.js": "./js/data/history.js?v=f28a68d89a",
-  "./js/data/places.js": "./js/data/places.js?v=4f3333ffc9",
+  "./js/data/places.js": "./js/data/places.js?v=70c214c97f",
   "./js/data/site.js": "./js/data/site.js?v=0f52312f38",
   "./js/data/techwood.js": "./js/data/techwood.js?v=d77e797943",
   "./js/data/towers.js": "./js/data/towers.js?v=05e69c3cac",
@@ -52,8 +52,8 @@
   "./js/ground.js": "./js/ground.js?v=568d5d4bd8",
   "./js/landmarks.js": "./js/landmarks.js?v=38f459586c",
   "./js/layout.js": "./js/layout.js?v=369cba0236",
-  "./js/main.js": "./js/main.js?v=89eadb42be",
-  "./js/roads.js": "./js/roads.js?v=c5568dfdb8",
+  "./js/main.js": "./js/main.js?v=b654c29050",
+  "./js/roads.js": "./js/roads.js?v=d6ea220b8d",
   "./js/scooter.js": "./js/scooter.js?v=df87407f67",
   "./js/streetview.js": "./js/streetview.js?v=ac10188e49",
   "./js/tour.js": "./js/tour.js?v=e5ec1b57be",
@@ -338,6 +338,6 @@
     var m = document.getElementById('loadMsg'); if (m && msg) m.textContent = msg;
   };
 </script>
-<script type="module" src="js/main.js?v=89eadb42be"></script>
+<script type="module" src="js/main.js?v=b654c29050"></script>
 </body>
 </html>

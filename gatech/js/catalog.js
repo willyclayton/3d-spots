@@ -97,6 +97,9 @@ export function buildCatalog(osm, terrain, topo = null, more = {}) {
   const hex = (h) => [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255];
   const mapSeen = topo?.seen || {};
   const mapLost = topo?.lost || [];
+  // the Sanborn fire-insurance maps of 1899 and 1911 (tools/gen_sanborn.py): buildings of today
+  // they draw (standing by then) and the buildings since demolished
+  const SB = more.sanborn || {}, SBSEEN = SB.seen || {};
   const EDS = topo?.editions || [];
   const conv = (polys) => polys.map((p) => p.map((r) => r.map(([x, z]) => [x / S, z / S])));
   const out = [];
@@ -186,6 +189,8 @@ export function buildCatalog(osm, terrain, topo = null, more = {}) {
     if (undated && H?.by && (!seenBy || H.by < seenBy)) { seenBy = H.by; seenHow = 'record'; }
     const AY = undated ? aerial[b.id] : null;       // [first photograph showing it, the one before it]
     if (AY && (!seenBy || AY[0] < seenBy)) { seenBy = AY[0]; seenHow = 'aerial'; }
+    const sbBy = undated ? SBSEEN[b.id] : null;     // on a Sanborn map (1899, 1911)
+    if (sbBy && (!seenBy || sbBy < seenBy)) { seenBy = sbBy; seenHow = 'sanborn'; }
     const ms = undated ? mapSeen[b.id] : null;      // [first edition showing it, last edition clearly without it]
     const mapBy = ms && (!seenBy || ms[0] < seenBy) ? ms[0] : null;
     if (mapBy) { seenBy = mapBy; seenHow = 'usgs'; }
@@ -212,7 +217,7 @@ export function buildCatalog(osm, terrain, topo = null, more = {}) {
       built: nbhd ? 1925 : built, gone: H?.g ?? FOREVER, approx, undated, seenBy: nbhd ? 1925 : seenBy, nbhd, yt: H?.yt || '',
       mapBy: nbhd ? null : mapBy, mapAfter: mapBy && !nbhd ? ms[1] : 0, seenHow: nbhd ? '' : seenHow,
       airAfter: seenHow === 'aerial' ? AY[1] : 0,
-      src: (mapBy && !H?.y ? 'USGS topographic maps' : H?.src) || (H?.y && WIKI[b.id]?.[0] === H.y ? `Wikipedia: ${WIKI[b.id][1]}` : '')
+      src: (seenHow === 'sanborn' && !H?.y ? `Sanborn fire-insurance map of ${seenBy} (Library of Congress)` : mapBy && !H?.y ? 'USGS topographic maps' : H?.src) || (H?.y && WIKI[b.id]?.[0] === H.y ? `Wikipedia: ${WIKI[b.id][1]}` : '')
         || (H?.y && campus ? 'Georgia Tech’s histories (the National Register nomination of 1978, the preservation plans, the Archives, Georgia Tech News)' : '') || (WK ? `Wikipedia: ${WK[1]}` : SV ? 'City of Atlanta survey of historic buildings (2005–2006)' : b.year && !H?.y ? 'OpenStreetMap (start date)' : nbhd ? '' : seenHow === 'aerial' ? 'Fulton County aerial photographs' : seenHow === 'lidar' ? 'USGS lidar survey (2018)' : seenHow === 'gt' ? 'Georgia Tech’s building data (in OpenStreetMap, 2009)' : seenBy ? 'first mapped in OpenStreetMap' : ''), polys, minH: b.minH ?? (b.minLevel ? b.minLevel * storey : 0), h,
       levels: lv, storey, look: look2, roof: roof || 'flat', note: H?.note || '', arch: H?.arch || '', from: 'osm', type: b.type, crown: H?.crown || '',
       cx: b.cx, cz: b.cz, area: b.area, base: 0, ...extra,
@@ -318,7 +323,7 @@ export function buildCatalog(osm, terrain, topo = null, more = {}) {
   const campusRecs = out.filter((r) => r.campus && !r.lost);
   for (const M of mapLost) {
     if (usedMap.has(M.id) || (M.kind && M.kind !== 'church')) continue;
-    const eds = M.editions, first = eds[0], last = eds[eds.length - 1];
+    const eds = M.editions, last = eds[eds.length - 1], sbFirst = SBSEEN['map-' + M.id], first = sbFirst && sbFirst < eds[0] ? sbFirst : eds[0];
     const next = EDS[EDS.indexOf(last) + 1];
     // gone: by the next map that leaves it off; else before the building that rose on its
     // ground; else (still on the last map) after the last map
@@ -331,18 +336,65 @@ export function buildCatalog(osm, terrain, topo = null, more = {}) {
     const [cx, cz] = centroid(ring);
     const church = M.kind === 'church';
     const campus = !church && campusRecs.some((r) => Math.abs(r.cx - cx) < 160 && Math.abs(r.cz - cz) < 160);
-    const list = eds.length > 2 ? `maps of ${first}–${last}` : eds.length === 2 ? `maps of ${eds.join(' and ')}` : `map of ${first}`;
+    const list = eds.length > 2 ? `maps of ${eds[0]}–${last}` : eds.length === 2 ? `maps of ${eds.join(' and ')}` : `map of ${eds[0]}`;
     const note = (church ? `A church (marked with a cross on the USGS topographic ${list}).` : `A building on the USGS topographic ${list}, gone today.`)
       + (M.cleared ? ` ${M.cleared[1] || 'A later building'} (${M.cleared[2]}) stands on its ground.` : '')
       + ` Its name, height and the years it was built and pulled down are not recorded here: it appears from the first map that draws it, in the outline the map gives`
-      + (!offMap && !cleared ? ', until the last; the revised maps did not always take demolished buildings off, so it may have gone sooner.' : '.');
+      + (!offMap && !cleared ? ', until the last; the revised maps did not always take demolished buildings off, so it may have gone sooner.' : '.')
+      + (sbFirst && sbFirst < eds[0] ? ` It is also on the Sanborn fire-insurance map of ${sbFirst}, and appears from then.` : '');
     out.push({
       id: 'map-' + M.id, name: church ? 'Church' : 'Building', fullName: '', num: '', campus, built: first, gone, approx: false, undated: true,
-      seenBy: first, mapBy: first, mapAfter: M.before || 0, goneText, yt: '', src: 'USGS topographic maps', polys: [[ring]], minH: 0,
+      seenBy: first, mapBy: first, mapAfter: sbFirst && sbFirst < eds[0] ? 0 : M.before || 0, goneText, yt: '', src: sbFirst && sbFirst < eds[0] ? `Sanborn fire-insurance map of ${sbFirst}; USGS topographic maps` : 'USGS topographic maps', polys: [[ring]], minH: 0,
       h: church ? 12 : 2 * 3.8 + 1.2, levels: church ? 1 : 2, storey: church ? 9 : 3.8, look: church ? 'oldbrick' : 'brick',
       roof: church && ring.length === 4 ? 'gable' : 'flat', note, arch: '', from: 'map', lost: true, maplost: true,
       cx, cz, area: Math.abs(ringArea(ring)), base: 0,
     });
+  }
+
+  // Buildings on the Sanborn fire-insurance maps of 1899 and 1911 since demolished: the frame
+  // houses round the campus, the campus's own early buildings. Shown from the first map that
+  // draws them until the first evidence they were gone (a building recorded on their ground, a
+  // housing project's cleared site, a map without them); without any, until the last evidence
+  // they stood (a later map that draws them, or the 1954 USGS map's tint over their blocks)
+  {
+    const MAT = { frame: 'frame', brick: 'brick', fireproof: 'fireproof (concrete or steel)', stone: 'stone' };
+    for (const L of SB.lost || []) {
+      const ring = L.ring.map(([x, z]) => [x, z]);
+      if (ringArea(ring) < 0) ring.reverse();      // wound as OpenStreetMap's outlines (the eaves go outward)
+      const [cx, cz] = centroid(ring);
+      const area = Math.abs(ringArea(ring));
+      const first = L.eds[0], lastMap = L.eds[L.eds.length - 1];
+      const lastSeen = Math.max(lastMap, ...(L.usgs || []), ...(L.tint || []));
+      // (with no recorded end: whole through the last year of evidence; the renderer takes a
+      // building down in the months before its end)
+      const gone = L.gone || lastSeen + 1.4;
+      if (gone <= first) continue;
+      const named = L.goneWhy && !/^(not on|its site)/.test(L.goneWhy);
+      const successor = named ? (/^[wr]\d+$|^map-|^air-/.test(L.goneWhy) ? 'a later building' : L.goneWhy) : '';
+      const goneText = !L.gone ? `not recorded (last seen ${lastSeen > lastMap ? `on the USGS map of ${lastSeen}` : `on the Sanborn map of ${lastMap}`})`
+        : named ? `before ${L.gone} (${successor} stands on its ground)` : /^its site/.test(L.goneWhy) ? `by ${L.gone}: ${L.goneWhy}` : `by ${L.gone} (${L.goneWhy})`;
+      const house = L.mat === 'frame' && area < 260;
+      const lv = L.mat === 'frame' ? (area < 125 ? 1 : 2) : area < 120 ? 1 : 2;
+      const eds = L.eds.length > 1 ? `maps of ${L.eds.join(' and ')}` : `map of ${first}`;
+      // Georgia Tech's own: on the campus block between Cherry and Fowler Streets, North Avenue and
+      // Third Street (the houses round it were the neighbours')
+      const campus = cx > -62 && cx < 95 && cz > -140 && cz < 143 && area >= 40;   // (not the privies and sheds)
+      const note = `A ${MAT[L.mat]} building on the Sanborn fire-insurance ${eds} (Library of Congress), drawn in the outline the map gives.`
+        + (L.usgs?.length ? ` The USGS topographic map of ${L.usgs[L.usgs.length - 1]} still draws a building in its place.` : '')
+        + (L.tint?.length && !L.usgs?.length ? ` The USGS map of 1954 still shows its blocks built up (it does not draw single houses there).` : '')
+        + ` Its name, use and the years it was built and pulled down are not recorded here: it appears from ${first}`
+        + (!L.gone ? `, and is shown until ${lastSeen}, the last evidence that it stood; it may have gone sooner.`
+          : named ? `, until ${successor} rose on its ground; it may have gone sooner.` : '.');
+      out.push({
+        id: L.id, name: campus ? 'Georgia Tech building' : house ? 'House' : 'Building', fullName: '', num: '', campus, built: first, gone, approx: false, undated: true,
+        seenBy: first, seenHow: 'sanborn', mapBy: null, mapAfter: 0, goneText, yt: '', src: `Sanborn fire-insurance ${eds} (Library of Congress)`,
+        polys: [[ring]], minH: 0, h: lv * (house ? 3.1 : 3.8) + (house ? 0.4 : 1.2), levels: lv, storey: house ? 3.1 : 3.8,
+        look: house ? 'house' : 'oldbrick', roof: house || (L.mat === 'frame' && area < 400) ? ((cx * 7 + cz * 13) % 2 > 1 ? 'gable' : 'hip') : 'flat',
+        note, arch: '', from: 'sanborn', lost: true, maplost: true, sanborn: true, cx, cz, area, base: 0,
+        // frame houses: painted clapboard (white, cream, grey, buff), not the house style's brick
+        wallC: L.mat === 'frame' ? hex(['e6e1d4', 'efe6cf', 'cfcbc2', 'dccfa8', 'e9e4da'][Math.abs(Math.round(cx * 3 + cz * 7)) % 5]) : null,
+      });
+    }
   }
 
   // Techwood Homes, from the architects' site plan of 1934 (tools/gen_techwood.py):

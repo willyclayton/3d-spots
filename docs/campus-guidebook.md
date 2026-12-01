@@ -371,6 +371,7 @@ Run the tools with the venv's interpreter from the repository root, e.g.
 | `gen_atlsurvey.py` | the city's ArcGIS server (`gis.atlantaga.gov`) |
 | `gen_gtplan.py` | the university facilities site (`facilities.gatech.edu`) |
 | `gen_factbook.py` | the university repository (`repository.gatech.edu`, DSpace REST API) |
+| `gen_sanborn.py` | `tile.loc.gov` (IIIF images), `www.loc.gov` (item JSON, to find sheets) |
 | `gen_wiki.py`, `gen_photos.py` | `en.wikipedia.org` (it answers for Commons files too) |
 | the page itself, for viewers | `thumb.wikimedia.org` (card photo thumbnails are hot-linked from `photos.json`) |
 
@@ -933,6 +934,63 @@ Four kinds of record in `catalog.js`, all with `lost: true`:
 
 Stadiums grow stand by stand: model each stand and its removal as its own timed piece
 (`STADIUM` in `history.js`); the athletics department's history usually lists every expansion.
+
+### 4.8b The Sanborn fire-insurance maps: the neighbourhoods of 1899 and 1911 (`gen_sanborn.py`)
+
+The Sanborn Map Company drew every building of a city's built-up blocks for the fire insurers:
+its outline, its material by colour (pink brick, yellow frame, brown fireproof, blue stone),
+storeys and use, and every street. The Library of Congress has them online, public domain, as
+IIIF images (`tile.loc.gov`; the item JSON at `www.loc.gov/item/sanborn<id>/?fo=json` lists the
+sheets). For Atlanta: 1886, 1892, 1899 and 1911 (four volumes). **1924–1962 are catalogued but not
+scanned** (`"digitized": false`): do not plan on them.
+
+```
+node tools/dump_catalog.mjs gatech --full > /tmp/cat.json
+python3 tools/gen_sanborn.py /tmp/cat.json [--debug dir]   # gatech/data/sanborn.json, tools/data/sanborn_report.md
+```
+
+1. **Find the sheets.** Each volume's key map (the first image after the title and index) shows
+   the sheet numbers over the streets; the index lists "specials" by name (1899: "School of
+   Technology ... 109"). Georgia Tech: 1899 sheet 109 (the campus alone; nothing round it was
+   mapped yet), 1911 volume 1 sheets 48–50 and 58–59 (the campus, the athletic field, and the
+   blocks south of North Avenue where Techwood and Clark Howell Homes went).
+2. **Buildings are the colour fills** (HSV at half resolution, about 0.1 m a pixel): close 7 px
+   over the lettering and wall lines, open 5 px, outer contours, drop under 5 m² and anything
+   touching the sheet's edge (the binding is brown). Porches and sheds are drawn uncoloured and
+   drop out by themselves.
+3. **Put each sheet on the frame by street crossings that still exist**, read off a 13–15%
+   preview (affine with four or more, a similarity with two). Check each street first: Williams
+   Street moved for the Downtown Connector, Spring Street now ends at Pine, Fowler no longer runs
+   south of North Avenue. Residuals 1–4 m.
+4. **A sheet may not be to scale everywhere**: 1899's sheet 109 shortens the open ground between
+   the buildings and Third Street by about 55 m (Third Street would land on Chapin and Holland).
+   It is placed roughly, then fitted by ICP on the 1911 outlines of the same brick buildings
+   (median 0.5 m).
+5. **Matching**: an outline over most of a present building of about its size is that building
+   ("standing by 1911" for an undated one; a sourced year after the map means the map's building
+   was a predecessor: drawn as demolished, and reported). The rest are demolished buildings (749
+   here, 707 of them frame houses).
+6. **When they came down**, in this order: a building with a sourced year on their ground; a
+   housing project's cleared site (the hull of Techwood or Clark Howell Homes' buildings); a later
+   map without them; otherwise the last evidence they stood: a USGS map that draws a building
+   there, or the **1954** USGS tint over their blocks (the 1954 survey tints built-up blocks
+   instead of drawing houses; the photorevisions of 1968–1983 kept the old tint, so they do not
+   count). Houses are too small for the USGS maps' absence to mean anything (4.7.4). With no end
+   recorded the card says so and the house is shown through its last year of evidence (`gone` =
+   last + 1.4: the renderer takes a building down in the months before its end).
+7. **Streets**: the sheet's streets, traced as centre lines on the preview (in the tool), are
+   kept where they run more than 7 m from any street of today; each is shown until the first
+   sourced building across it or a housing project over it, else while the buildings along it
+   stand. Today's streets that cross a house of the maps are held back until it is gone
+   (`buildRoads(..., { streets, until })`; the kerbs too).
+8. **Looks**: frame houses under 260 m² are `house` with a hipped or gabled roof, one storey
+   under 125 m², two above, painted clapboard (`wallC`), not the house style's random brick;
+   brick ones `oldbrick`. The storeys written on the sheet are not read (no OCR here).
+9. **Campus**: only those on the campus block (Cherry to Fowler, North Avenue to Third Street)
+   count as Georgia Tech's, and not under 40 m² (privies, sheds).
+
+`gen_topo.py`'s `load(site)` gives the USGS editions in the frame (shifted as it fits them) to
+other tools; it needs `pyproj`.
 
 ### 4.9 Photographs for the cards (`gen_photos.py`)
 
@@ -1792,6 +1850,13 @@ houses (schematic), the lost buildings' exact sizes, and the trees' years (sprea
 
 ### 10.2 Pitfalls
 
+- **A building "standing by" a year must be whole in that year.** The shader grew undated
+  buildings over 0.0005 years; at year 1911.0 float precision left them at 0.99, so everything
+  above the walls (the roofs) was cut off in exactly the year of their evidence. A step now.
+- **A kept typed-array view keeps its whole buffer.** The building buffers double when full; the
+  positions kept for picking were a `subarray` of the doubled buffer, so 62,000 more triangles
+  (past 2^22 vertices) cost 50 MB. Copy to the exact size (`slice`) what stays in memory.
+
 Dates
 
 - Showing an estimate: it reads as a fact, and one wrong date costs the reader's trust in all.
@@ -1947,3 +2012,6 @@ Append newest last, one line per change, with the date.
   the 2018 lidar; ballparks; pitfalls (machine-traced outlines, shifted orthophotos, raw dumps).
 - **2026-11-30 (Fact Books)**: 4.7.3b the Fact Books 2001–2011 date 70 more buildings (editions
   outvoted, annexes left out, disagreements reported).
+- **2026-12-01 (Sanborn maps)**: 4.8b the neighbourhoods of 1899 and 1911 from the Sanborn maps
+  (749 demolished buildings, 30 old street stretches); undated buildings whole in their year;
+  the picking positions copied to size (phone heap back to 199 MB).

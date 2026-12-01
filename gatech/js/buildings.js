@@ -367,7 +367,10 @@ export function buildBuildings(records, terrain = null) {
   const recA = new Float32Array(n);
   for (const rg of ranges) recA.fill(rg.rec, rg.start, rg.end);
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(B.pos.subarray(0, n * 3), 3));
+  // (the positions stay in memory for picking: a copy of their exact size, not a view that
+  // would keep the whole doubled buffer alive)
+  g.setAttribute('position', new THREE.BufferAttribute(B.pos.slice(0, n * 3), 3));
+  B.pos = null;
   g.setAttribute('aWall', new THREE.BufferAttribute(B.wall.subarray(0, n * 4), 4));
   g.setAttribute('aGround', new THREE.BufferAttribute(B.gnd.subarray(0, n), 1));
   g.setAttribute('aMisc', new THREE.BufferAttribute(B.misc.subarray(0, n * 2), 2));
@@ -415,7 +418,8 @@ const REC_GLSL = /* glsl */`
 const GROW = /* glsl */`
   vec4 L = recT(0), K = recT(1);
   float gb = abs(L.x), gd = L.x < 0.0 ? 0.0005 : uGrowT;
-  float gk = clamp((uYear - (gb - gd)) / gd, 0.0, 1.0);
+  // (an undated building is whole from its year: a step, as float precision at ~2000 is 1e-4)
+  float gk = L.x < 0.0 ? step(gb - 0.01, uYear) : clamp((uYear - (gb - gd)) / gd, 0.0, 1.0);
   float gs = clamp((L.y - uYear) / 0.35, 0.0, 1.0);
   float vis = min(gk, gs);
   vK = gk;
@@ -767,7 +771,7 @@ export function buildSkirts(records, terrain) {
     sh.uniforms.uYear = BUILD.uYear;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 aLife; attribute float aA; uniform float uYear; varying float vK; varying float vA;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  float gb = abs(aLife.x), gd = aLife.x < 0.0 ? 0.0005 : 0.85;\n  float gk = clamp((uYear - (gb - gd)) / gd, 0.0, 1.0);\n  gk = min(gk, clamp((aLife.y - uYear) / 0.3, 0.0, 1.0));\n  vK = gk; vA = aA;');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  float gb = abs(aLife.x), gd = aLife.x < 0.0 ? 0.0005 : 0.85;\n  float gk = aLife.x < 0.0 ? step(gb - 0.01, uYear) : clamp((uYear - (gb - gd)) / gd, 0.0, 1.0);\n  gk = min(gk, clamp((aLife.y - uYear) / 0.3, 0.0, 1.0));\n  vK = gk; vA = aA;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vK; varying float vA;')
       .replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\n  diffuseColor.a = 0.42 * vA * vA * vK;');

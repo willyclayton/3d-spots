@@ -140,9 +140,10 @@ def raster(rings_list, shape, x0, z0):
     return m.astype(bool)
 
 
-def main():
-    site = sys.argv[1] if len(sys.argv) > 1 else 'gatech'
-    debug = sys.argv[sys.argv.index('--debug') + 1] if '--debug' in sys.argv else None
+def load(site):
+    """Each edition resampled into the frame and shifted onto the outlines of buildings that
+    sources say stood then: the catalogue, today's outlines and [{year, ink (solid), tint, ...}].
+    (Also used by gen_sanborn.py, to see when a building of the Sanborn maps was gone.)"""
     S = SITES[site]
     x0, z0, x1, z1 = S['crop']; W, H = x1 - x0, z1 - z0
     cache = os.path.join(ROOT, 'tools', '.topo-cache')
@@ -209,6 +210,16 @@ def main():
         outside[0] = 0
         print(f'{year}: shift {dx:+d} {dz:+d} m, fit {best[0]:.2f} on {int(ref.sum())} px', file=sys.stderr)
         E.append(dict(year=year, title=title, solid=solid.astype(bool), lab=lab, stats=stats, outside=outside, tint=tint, shift=(dx, dz)))
+    return dict(S=S, x0=x0, z0=z0, W=W, H=H, cache=cache, osm=osm, cat=cat, byid=byid, blds=blds,
+                allfp=allfp, allfp_d=allfp_d, sourced_standing=sourced_standing, E=E)
+
+
+def main():
+    site = sys.argv[1] if len(sys.argv) > 1 else 'gatech'
+    debug = sys.argv[sys.argv.index('--debug') + 1] if '--debug' in sys.argv else None
+    L = load(site)
+    S, x0, z0, W, H, cache, osm, cat, byid, blds, allfp, allfp_d, sourced_standing, E = (L[k] for k in (
+        'S', 'x0', 'z0', 'W', 'H', 'cache', 'osm', 'cat', 'byid', 'blds', 'allfp', 'allfp_d', 'sourced_standing', 'E'))
 
     # ---------------------------------------------------- today's buildings
     for b in blds:

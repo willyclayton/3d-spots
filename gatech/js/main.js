@@ -75,9 +75,9 @@ class GaTech extends SpotApp {
     // (each data file with its content hash, from tools/stamp.py: a changed one is fetched afresh)
     const ver = (u) => (window.__dataV?.[u] ? `${u}?v=${window.__dataV[u]}` : u);
     const opt = (u) => fetch(ver(u)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const [osm, topo, survey, aerial, lidar, roofs, wiki, photos, canopy, hist, inventory, factbook] = await Promise.all([
+    const [osm, topo, survey, aerial, lidar, roofs, wiki, photos, canopy, hist, inventory, factbook, sanborn] = await Promise.all([
       fetch(ver('data/osm.json')).then((r) => r.json()),
-      opt('data/topo.json'), opt('data/atlsurvey.json'), opt('data/aerial.json'), opt('data/lidar.json'), opt('data/roofs.json'), opt('data/wiki.json'), opt('data/photos.json'), opt('data/canopy.json'), opt('data/histphotos.json'), opt('data/inventory.json'), opt('data/factbook.json'),
+      opt('data/topo.json'), opt('data/atlsurvey.json'), opt('data/aerial.json'), opt('data/lidar.json'), opt('data/roofs.json'), opt('data/wiki.json'), opt('data/photos.json'), opt('data/canopy.json'), opt('data/histphotos.json'), opt('data/inventory.json'), opt('data/factbook.json'), opt('data/sanborn.json'),
       loadTextures({ grass: ['grass_albedo.jpg', 'grass_normal.jpg'], soil: ['soil_albedo.jpg', 'soil_normal.jpg'], cobble: ['cobble_albedo.jpg', 'cobble_normal.jpg'], asphalt: ['asphalt_albedo.jpg', null], brick: ['brick_albedo.jpg', 'brick_normal.jpg'] }, mgr, renderer, '../colosseum/textures/'),
     ]);
     // Georgia Tech's own: American brick, Southern lawn, road asphalt, sidewalk concrete
@@ -92,7 +92,7 @@ class GaTech extends SpotApp {
     // level the pitch and the stands' footprint before anything is placed on the ground
     const pitch = osm.areas.find((ar) => ar.name && /Grant Field/.test(ar.name));
     if (pitch) terrain.addFlat(obb(pitch.p[0].map(([x, z]) => [x / osm.scale, z / osm.scale])), 34, 42, 26);
-    const records = buildCatalog(osm, terrain, topo, { survey: survey || {}, aerial, lidar, roofs, wiki: wiki || {}, inventory, factbook });
+    const records = buildCatalog(osm, terrain, topo, { survey: survey || {}, aerial, lidar, roofs, wiki: wiki || {}, inventory, factbook, sanborn });
     this.records = records;
     // photographs from the Wikipedia articles about the buildings (tools/gen_photos.py)
     for (const r of records) if (photos?.[r.id]) r.photos = photos[r.id];
@@ -126,7 +126,10 @@ class GaTech extends SpotApp {
     scene.add(buildSkirts(records, terrain));
 
     progress(0.58, 'Laying the streets'); await this.nextFrame();
-    this.roads = buildRoads(osm, terrain, nearYear);
+    // the streets of the Sanborn maps since gone, and today's streets kept back where they cross a
+    // house of those maps until it was gone
+    const sbUntil = (x, z) => { let g = 0; for (const q of this.recordsAt(x, z)) if (q.sanborn && q.gone > g) g = q.gone; return g; };
+    this.roads = buildRoads(osm, terrain, nearYear, { streets: sanborn?.streets || [], until: sbUntil });
     scene.add(this.roads);
 
     progress(0.65, 'Building Grant Field'); await this.nextFrame();
@@ -239,7 +242,8 @@ class GaTech extends SpotApp {
     for (const i of list) { const r = this.records[i]; if (x > r.bb[0] && x < r.bb[1] && z > r.bb[2] && z < r.bb[3] && inPolys(r.polys, x, z)) out.push(r); }
     return out;
   }
-  anyFootprint(x, z) { return this.recordsAt(x, z).length > 0; }
+  // (the Sanborn maps' houses of 1899-1955 do not keep today's cars and lamps off the streets)
+  anyFootprint(x, z) { return this.recordsAt(x, z).some((r) => !r.sanborn); }
   // the first year a dated building stands within r metres (today if none):
   // walks and car parks, whose own dates are unknown, come with the buildings they serve
   nearYear(x, z, r = 30) {

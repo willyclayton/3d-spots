@@ -27,19 +27,27 @@ const SURF = { concrete: 0, pavers: 1, brick: 2, asphalt: 3, gravel: 4, dirt: 5,
 
 // nearYear(x, z): the first year a dated building stands near a point; walks
 // (their own dates are not recorded) appear with the buildings they serve.
-export function buildRoads(osm, terrain, nearYear = () => 0) {
+// old: the streets of the Sanborn maps since gone ({ streets: [{ p: [[x, z]], w, gone }] }) and
+// until(x, z): the year a demolished building standing on a point of today's streets was gone
+// (the street was not there while it stood)
+export function buildRoads(osm, terrain, nearYear = () => 0, old = {}) {
   const S = osm.scale;
+  const until = old.until || (() => 0);
+  const roads = osm.roads.concat((old.streets || []).map((o) => ({
+    c: o.w <= 5 ? 'service' : o.w >= 12 ? 'tertiary' : 'residential', name: o.name, gone: o.gone,
+    p: o.p.map(([x, z]) => [x * S, z * S]),
+  })));
   // nodes shared by two or more ways are junctions: paint stops short of them
   const key = (p) => p[0] * 100003 + p[1];
   const count = new Map();
-  for (const r of osm.roads) {
+  for (const r of roads) {
     if (!CLS[r.c] || r.tunnel) continue;
     for (const p of r.p) count.set(key(p), (count.get(key(p)) || 0) + 1);
   }
-  const pos = [], uvs = [], rd = [], yr = [], idx = [];
-  const kPos = [], kIdx = [];          // kerbs
+  const pos = [], uvs = [], rd = [], yr = [], gn = [], idx = [];
+  const kPos = [], kYr = [], kIdx = [];          // kerbs
   const ePos = [], eYr = [], eIdx = [];   // the edges of the walks: the slab's side, down into the lawn
-  for (const r of osm.roads) {
+  for (const r of roads) {
     const c = CLS[r.c];
     if (!c || r.tunnel) continue;
     let [w, code, major, lift] = c;
@@ -83,14 +91,16 @@ export function buildRoads(osm, terrain, nearYear = () => 0) {
         k = 1 / Math.max(0.5, m);
       }
       const dj = Math.min(...js.map((x) => Math.abs(x - s[i])));
-      const y0 = isWalk || code === 5 ? nearYear(P[i][0], P[i][1]) : (code === 0 || code === 5) && westCampus(P[i][0], P[i][1]) && !['primary', 'secondary', 'trunk'].includes(r.c) && r.name !== 'Hemphill Avenue Northwest' ? 1966 : 0;
+      let y0 = isWalk || code === 5 ? nearYear(P[i][0], P[i][1]) : (code === 0 || code === 5) && westCampus(P[i][0], P[i][1]) && !['primary', 'secondary', 'trunk'].includes(r.c) && r.name !== 'Hemphill Avenue Northwest' ? 1966 : 0;
+      if (!r.gone && (code === 0 || code === 5)) y0 = Math.max(y0, until(P[i][0], P[i][1]));
       // kerbs along the streets: a 15 cm face and an 18 cm top
-      if (code === 0 && !r.bridge) {
+      if (code === 0 && !r.bridge && !r.gone) {
         const kb = kPos.length / 3;
         for (const side of [-1, 1]) {
           for (const [o, dy] of [[0, 0], [0, 0.15], [0.18, 0.15]]) {
             const x = P[i][0] + nx * side * (w / 2 + o) * k, z = P[i][1] + nz * side * (w / 2 + o) * k;
             kPos.push(x, terrain.heightAt(x, z) + lift + dy, z);
+            kYr.push(y0);
           }
         }
         if (i > 0) for (const base6 of [0, 3]) for (const q of [0, 1]) {
@@ -116,7 +126,7 @@ export function buildRoads(osm, terrain, nearYear = () => 0) {
         pos.push(x, terrain.heightAt(x, z) + lift, z);
         uvs.push(s[i], side * w / 2);
         rd.push(w, code + major * 10, dj, lanes);
-        yr.push(y0);
+        yr.push(y0); gn.push(r.gone || 99999);
       }
       if (i > 0) { const v = base + i * 2; idx.push(v - 2, v, v - 1, v - 1, v, v + 1); }
     }
@@ -126,6 +136,7 @@ export function buildRoads(osm, terrain, nearYear = () => 0) {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   g.setAttribute('aRd', new THREE.Float32BufferAttribute(rd, 4));
   g.setAttribute('aYr', new THREE.Float32BufferAttribute(yr, 1));
+  g.setAttribute('aGone', new THREE.Float32BufferAttribute(gn, 1));
   g.setIndex(idx);
   g.computeVertexNormals();
   const nrm = g.attributes.normal;
@@ -139,6 +150,7 @@ export function buildRoads(osm, terrain, nearYear = () => 0) {
   // the kerbs, from the 1920s (dirt streets had none)
   const kg = new THREE.BufferGeometry();
   kg.setAttribute('position', new THREE.Float32BufferAttribute(kPos, 3));
+  kg.setAttribute('aYr', new THREE.Float32BufferAttribute(kYr, 1));
   kg.setIndex(kIdx);
   kg.computeVertexNormals();
   for (const k in kg.attributes) freeAfterUpload(kg.attributes[k], kg);
@@ -146,8 +158,8 @@ export function buildRoads(osm, terrain, nearYear = () => 0) {
   const km = new THREE.MeshStandardMaterial({ color: 0xb4afa6, roughness: 0.9, side: THREE.DoubleSide });
   km.onBeforeCompile = (sh) => {
     sh.uniforms.uYear = BUILD.uYear;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uYear;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  if (uYear < 1922.0) transformed.y -= 0.3;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uYear; attribute float aYr;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  if (uYear < 1922.0 || uYear < aYr - 0.5) transformed.y -= 0.3;');
   };
   km.customProgramCacheKey = () => 'gt-kerb';
   const kerbs = new THREE.Mesh(kg, km);
@@ -182,13 +194,13 @@ function roadMaterial() {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { uYear: BUILD.uYear, uHi: ROADU.uHi, tRoad: { value: TEX.road }, tConc: { value: TEX.concrete }, uNoise: { value: TEX.noise } });
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aRd; attribute float aYr; varying vec4 vRd; varying vec2 vRUv; varying vec3 vRW; varying float vYr;')
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvRd = aRd; vRUv = uv; vYr = aYr;')
+      .replace('#include <common>', '#include <common>\nattribute vec4 aRd; attribute float aYr, aGone; varying vec4 vRd; varying vec2 vRUv; varying vec3 vRW; varying float vYr, vGone;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvRd = aRd; vRUv = uv; vYr = aYr; vGone = aGone;')
       .replace('#include <fog_vertex>', '#include <fog_vertex>\nvRW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform float uYear, uHi; uniform sampler2D tRoad, tConc, uNoise;
-        varying vec4 vRd; varying vec2 vRUv; varying vec3 vRW; varying float vYr;
+        varying vec4 vRd; varying vec2 vRUv; varying vec3 vRW; varying float vYr, vGone;
         vec3 S2Lr(vec3 c) { return pow(c, vec3(2.2)); }
         // an antialiased band: 1 where |x - c| < half
         float band(float x, float c, float hh) { float d = abs(x - c) - hh; float w = fwidth(x) * 0.75; return 1.0 - smoothstep(-w, w, d); }
@@ -201,6 +213,7 @@ function roadMaterial() {
           vec4 nz = texture2D(uNoise, wp / 60.0);
           if (code > 0.5 && code < 1.5 && uYear < 1951.0) discard;          // no Connector yet
           if (uYear < vYr - 0.5) discard;                                    // a walk to buildings not yet built
+          if (uYear >= vGone) discard;                                       // a street of the Sanborn maps, gone
           float paved = smoothstep(1912.0, 1930.0, uYear);
           float paint = smoothstep(1948.0, 1955.0, uYear) * (1.0 - smoothstep(0.35, 0.7, fwidth(v) * 4.0));
           vec3 asph = texture2D(tRoad, wp / 4.0).rgb * mix(0.9, 1.15, nz.r);
