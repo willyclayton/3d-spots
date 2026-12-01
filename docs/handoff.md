@@ -44,8 +44,8 @@ no more cars popping at every segment end.
    chapters' house histories; the imagery comparison is in guidebook 11.1. The **Blue Print
    fraternity sections give each chapter's house address** by year (to 1980): match them to the
    footprints (OpenStreetMap's addresses, in the raw download) to date the houses (4.9c).
-   **Photographs after 1930**: the owner said yes; 16 added from 1939–1955 (4.9c). Next: the
-   1956–1962 and 1964–1970 volumes (no notice found) for the 1950s–60s buildings.
+   **Photographs after 1930**: the owner said yes; 16 added from 1939–1955 (4.9c) and 5 from
+   1958–1969 (4.9d).
 1. **Date the 1984–1999 buildings and the undated ~1,000, and shrink the 2000 and 2014 jumps.**
    The Fulton County assessor's *year built* per parcel would date most; its site
    (`iaspublicaccess.fultoncountyga.gov`) resets the connection from the build machine (tried again
@@ -71,9 +71,9 @@ no more cars popping at every segment end.
    traffic stopping at signals and behind cars, walkers stepping aside for each other.
 7. **The Bill Moore Student Success Center**: the Fact Book says 1992, our sources 1996; and the
    other seven disagreements in `tools/data/factbook_report.md`.
-8. **Photographs still missing** for Emerson, Old Civil Engineering, Guggenheim, Cloudman, Couch,
-   the 1939–47 East Campus halls, the Naval Armory, Hightower, Price Gilbert and the fraternity
-   houses (`tools/data/histphotos_report.md`).
+8. **Photographs still missing** for about 50 campus buildings of before 1975, among them Emerson,
+   Couch, Howell, Harrison, the 1961 and 1969 dormitories, Crosland Tower, Weber and the Greek
+   houses (the yearbooks of 1956–1970 name few buildings under photographs: guidebook 4.9d).
 9. Smaller: the stadium's upper-deck corners end square; the Clark Howell rows by Gresham
    Street.
 10. **Weathering** (5.14) is by age only; a building known to have been cleaned or re-clad could

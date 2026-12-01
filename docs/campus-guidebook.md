@@ -1103,6 +1103,30 @@ Weber, Howey, Crosland); the fraternity sections print chapter-house photographs
 addresses** (720 Fowler Street, 179 Fourth Street, 764 Williams Street, ...), which could date the
 Greek houses (11.1).
 
+### 4.9d The Blue Prints of 1956–1970 (fourth batch, December 2026)
+
+The same method as 4.9c on the volumes 1956–1962 and 1964–1970 (1963 prints a notice; 1971–1973
+and 1975 are not on SMARTech's search). No volume shows a copyright notice in its text or on its
+title pages (looked at by eye: 1958, 1964, 1966, 1968, 1969).
+
+- **Captions rarely name buildings after 1955.** The section texts were searched for every
+  building of before 1975 still without a photograph (51 then): the names occur in rosters,
+  dormitory sports and history pages, rarely under a photograph. Pages worth a look are found by
+  `pdftotext -f p -l p` on each page of the campus, administration and department sections.
+- Added 5 photographs: Alexander Memorial Coliseum (1958, "THE DOME SHAPE OF THE ALEXANDER
+  MEMORIAL COLISEUM ..."; 1964 at twilight), the Electrical Engineering Building, now Van Leer
+  (1966 at night; 1969, its name on the wall), and the new Physics Building, now Howey (1968,
+  under "New Physics Building: A Step Toward the Future"), its first photograph.
+- Left out: the 1959 "new dormitories", Electrical Engineering Building and Nuclear Reactor
+  (architects' drawings, not photographs); the Rich Computer Center (1956: the computer inside,
+  not the building); the 1964 "Hill" at dusk (Tech Tower, which has five already).
+- **The fraternity sections' houses are drawings** in 1956–1957 (ΒΘΠ, ΧΦ, ΦΔΘ); their photographs
+  show homecoming displays in front of the houses, captioned for the display. Chi Phi's text
+  ("its present house at 720 Fowler Street", 1956 and 1957) matches the 1929 house's address in
+  OpenStreetMap: the way to tie a chapter's photograph to today's footprint when one turns up.
+- A volume's first section can be filed under the year before (the 1966 volume's "1 1965 Intro &
+  Departments.pdf"): take the year from the title page.
+
 ### 4.10 Towers and landmarks the sources describe (`towers.js`)
 
 The skyline's towers are what people recognise. For each, take the material and the crown from
@@ -2417,3 +2441,5 @@ Append newest last, one line per change, with the date.
   through them (route graphs, routes resampled into a float texture, headings turning through
   corners); vehicles grow in and out at the ends of routes up to 1 km instead of popping at every
   segment end.
+- **2026-12-01 (yearbooks 1956–1970)**: 4.9d five photographs from the 1958, 1964, 1966, 1968 and
+  1969 Blue Prints (the Coliseum, Van Leer, Howey's first); fraternity houses there are drawings.

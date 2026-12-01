@@ -490,6 +490,15 @@
  ],
  "w42706132": [
   [
+   "img/hist/smartech-bp1966-intro_p6_1.jpg",
+   "https://repository.gatech.edu/handle/1853/33001",
+   "The Blue Print 1966, Georgia Institute of Technology (Georgia Tech Library, SMARTech)",
+   "Public domain (published 1966 without a copyright notice)",
+   1966,
+   "The Electrical Engineering Building (now the Van Leer Building) at night, from the 1966 Blue Print yearbook.",
+   "img/hist/smartech-bp1966-intro_p6_1_s.jpg"
+  ],
+  [
    "https://upload.wikimedia.org/wikipedia/commons/a/ab/Blake_R._Van_Leer_Building%2C_circa_1967.png",
    "https://commons.wikimedia.org/wiki/File:Blake_R._Van_Leer_Building,_circa_1967.png",
    "Blueprint, 1967, p. 15, Wikimedia Commons",
@@ -497,6 +506,15 @@
    1967,
    "The Blake R. Van Leer Building, from the 1967 Blue Print yearbook (about 1967).",
    "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Blake_R._Van_Leer_Building%2C_circa_1967.png/500px-Blake_R._Van_Leer_Building%2C_circa_1967.png"
+  ],
+  [
+   "img/hist/smartech-bp1969-admin_p33_1.jpg",
+   "https://repository.gatech.edu/handle/1853/35276",
+   "The Blue Print 1969, Georgia Institute of Technology (Georgia Tech Library, SMARTech)",
+   "Public domain (published 1969 without a copyright notice)",
+   1969,
+   "The Blake Ragsdale Van Leer Electrical Engineering Building, from the 1969 Blue Print yearbook.",
+   "img/hist/smartech-bp1969-admin_p33_1_s.jpg"
   ]
  ],
  "r302115": [
@@ -533,6 +551,24 @@
   ]
  ],
  "lost-coliseum": [
+  [
+   "img/hist/smartech-bp1958-college_p27_1.jpg",
+   "https://repository.gatech.edu/handle/1853/30579",
+   "The Blue Print 1958, Georgia Institute of Technology (Georgia Tech Library, SMARTech)",
+   "Public domain (published 1958 without a copyright notice)",
+   1958,
+   "Alexander Memorial Coliseum, two years after it opened, from the 1958 Blue Print yearbook.",
+   "img/hist/smartech-bp1958-college_p27_1_s.jpg"
+  ],
+  [
+   "img/hist/smartech-bp1964-college_p10_1.jpg",
+   "https://repository.gatech.edu/handle/1853/32429",
+   "The Blue Print 1964, Georgia Institute of Technology (Georgia Tech Library, SMARTech)",
+   "Public domain (published 1964 without a copyright notice)",
+   1964,
+   "Alexander Memorial Coliseum at twilight, from the 1964 Blue Print yearbook.",
+   "img/hist/smartech-bp1964-college_p10_1_s.jpg"
+  ],
   [
    "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Alexander_Coliseum_interior_1980_GA1.jpg/1280px-Alexander_Coliseum_interior_1980_GA1.jpg",
    "https://commons.wikimedia.org/wiki/File:Alexander_Coliseum_interior_1980_GA1.jpg",
@@ -822,6 +858,17 @@
    1955,
    "Towers Dormitory (Towers Hall), seen from the Quadrangle, from the 1955 Blue Print yearbook.",
    "img/hist/smartech-bp1955-school_p26_2_s.jpg"
+  ]
+ ],
+ "r3178624": [
+  [
+   "img/hist/smartech-bp1968-academics_p52_1.jpg",
+   "https://repository.gatech.edu/handle/1853/34899",
+   "The Blue Print 1968, Georgia Institute of Technology (Georgia Tech Library, SMARTech)",
+   "Public domain (published 1968 without a copyright notice)",
+   1968,
+   "The new Physics Building (now the Howey Physics Building), just completed, from the 1968 Blue Print yearbook.",
+   "img/hist/smartech-bp1968-academics_p52_1_s.jpg"
   ]
  ]
 }
