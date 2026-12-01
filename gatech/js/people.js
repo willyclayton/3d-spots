@@ -5,8 +5,9 @@
 //    after; more of them as enrolment grows; only on walks that exist then (nearYear);
 //  - moving traffic on the main streets: buggies, 1920s sedans, 1950s cars, today's; the Downtown
 //    Connector from 1952.
-// Each instance carries its segment (a, b), its ground heights, its speed and phase, and its years;
-// the vertex shader places it: walkers go to and fro, vehicles drive on and start again.
+// Each follows a route through the junctions (resampled into a float texture; see `routeTexture`)
+// and carries its route, speed, phase and years; the vertex shader places it: walkers go to and fro,
+// vehicles drive on and come round again.
 import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../../shared/engine/util.js';
@@ -72,29 +73,113 @@ const STYLES = [
 ];
 const SKIN = ['#e8c4a6', '#d9a982', '#b98563', '#8d5b3e', '#6a412b', '#f1d3bd'];
 
-// the place, heading and stride of an instance (shared by walkers and vehicles)
+// ------------------------------------------------------------------ routes
+// Walkers and vehicles follow routes through the junctions of the walk and street graphs. Each
+// route is resampled every `step` metres along its length, with the ground height, into a float
+// texture (W samples a route, R routes a texture row); the vertex shader reads the samples about
+// it (texelFetch) and turns the heading smoothly through corners. The samples leave the JS heap
+// once the texture is on the GPU.
+const q01 = (v) => Math.round(v * 10);
+function graph(edges) {
+  // edges: { a: [x, z], b: [x, z], ...props, oneway }; nodes where coordinates meet
+  const nodes = new Map(), key = (p) => q01(p[0]) * 1e7 + q01(p[1]);
+  const node = (p) => { const k = key(p); if (!nodes.has(k)) nodes.set(k, { p, out: [] }); return nodes.get(k); };
+  for (const e of edges) {
+    const A = node(e.a), B = node(e.b);
+    e.L = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]);
+    e.fwd = { e, to: B, from: A }; A.out.push(e.fwd);
+    if (!e.oneway) { e.back = { e, to: A, from: B }; B.out.push(e.back); }
+  }
+  return nodes;
+}
+// a route from a directed edge on, through junctions, up to maxL metres; `ok(edge)` says which
+// edges it may take; `straight` how strongly it keeps its heading (cars more than walkers)
+function route(first, maxL, rnd, ok, straight) {
+  const pts = [first.from.p, first.to.p];
+  let len = first.e.L, cur = first;
+  const seen = new Set([first.e]);
+  while (len < maxL) {
+    const dx = cur.to.p[0] - cur.from.p[0], dz = cur.to.p[1] - cur.from.p[1], dl = Math.hypot(dx, dz) || 1;
+    const opts = [];
+    for (const o of cur.to.out) {
+      if (o.e === cur.e || seen.has(o.e) || !ok(o.e)) continue;
+      const ex = o.to.p[0] - o.from.p[0], ez = o.to.p[1] - o.from.p[1], el = Math.hypot(ex, ez) || 1;
+      const c = (dx * ex + dz * ez) / dl / el;                 // 1 straight on, -1 back
+      if (c < -0.5) continue;                                  // no hairpins
+      opts.push([o, Math.pow(1.6 + c, straight)]);
+    }
+    if (!opts.length) break;
+    let t = rnd() * opts.reduce((s, o) => s + o[1], 0), pick = opts[0][0];
+    for (const [o, w] of opts) if ((t -= w) <= 0) { pick = o; break; }
+    seen.add(pick.e); pts.push(pick.to.p); len += pick.e.L; cur = pick;
+  }
+  return pts;
+}
+// resample a polyline every `step` m (at most W samples), with ground heights; returns the length
+function resample(pts, step, W, heightAt, lift, out, o) {
+  let seg = 0, acc = 0, n = 0;
+  const segL = []; for (let i = 0; i < pts.length - 1; i++) segL.push(Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]));
+  const total = segL.reduce((s, v) => s + v, 0);
+  const count = Math.min(W, Math.floor(total / step) + 1);
+  for (let k = 0; k < count; k++) {
+    const d = k * step;
+    while (seg < segL.length - 1 && acc + segL[seg] < d) { acc += segL[seg]; seg++; }
+    const f = segL[seg] > 0 ? Math.min(1, (d - acc) / segL[seg]) : 0;
+    const x = pts[seg][0] + (pts[seg + 1][0] - pts[seg][0]) * f, z = pts[seg][1] + (pts[seg + 1][1] - pts[seg][1]) * f;
+    out.set([x, z, heightAt(x, z) + lift, 0], (o + k) * 4); n++;
+  }
+  return (n - 1) * step;
+}
+const R = 4;   // routes a texture row
+function routeTexture(n, W) {
+  const rows = Math.max(1, Math.ceil(n / R));
+  const data = new Float32Array(W * R * rows * 4);
+  const tex = new THREE.DataTexture(data, W * R, rows, THREE.RGBAFormat, THREE.FloatType);
+  tex.minFilter = tex.magFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  // (once uploaded the samples are only needed on the GPU)
+  tex.onUpdate = () => { tex.image.data = null; };
+  return { tex, data, offset: (i) => ((Math.floor(i / R) * R * W) + (i % R) * W) };
+}
+
+// the place, heading and stride of an instance (shared by walkers and vehicles): the distance along
+// its route (walkers to and fro, vehicles on and round again), the samples about it, the heading
 const PLACE = /* glsl */`
-  float L = max(0.5, length(aSeg.zw - aSeg.xy));
-  float u = fract(uTime * aMove.z / L + aMove.w);
+  float L = max(0.5, aRoute.y);
+  float u = fract(uTime * aMove.x / L + aMove.y);
   float dir = 1.0;
-  if (aKind > 0.5) { if (u > 0.5) { u = 1.0 - u; dir = -1.0; } u *= 2.0; }   // walkers: to and fro
-  vec2 d2 = normalize(aSeg.zw - aSeg.xy) * dir;
+  if (aKind > 0.5) { if (u > 0.5) { u = 1.0 - u; dir = -1.0; } u *= 2.0; }
+  int id = int(aRoute.x + 0.5);
+  int last = max(1, int(L / uStep + 0.5));
+  float s = u * L / uStep;
+  int i0 = min(int(floor(s)), last - 1);
+  float f = s - float(i0);
+  int col = (id - (id / ${R}) * ${R}) * uW, row = id / ${R};
+  vec4 P0 = texelFetch(uRoutes, ivec2(col + i0, row), 0);
+  vec4 P1 = texelFetch(uRoutes, ivec2(col + i0 + 1, row), 0);
+  vec4 Pm = texelFetch(uRoutes, ivec2(col + max(i0 - 1, 0), row), 0);
+  vec4 P2 = texelFetch(uRoutes, ivec2(col + min(i0 + 2, last), row), 0);
+  vec2 dA = P1.xy - Pm.xy, dB = P2.xy - P0.xy;
+  vec2 dd = mix(dA, dB, f);
+  vec2 d2 = (length(dd) > 1e-4 ? normalize(dd) : normalize(P1.xy - P0.xy + vec2(1e-5, 0.0))) * dir;
   vec2 side = vec2(-d2.y, d2.x);
-  vec2 p2 = mix(aSeg.xy, aSeg.zw, u) + side * aOff;
-  float gy = mix(aMove.x, aMove.y, u);
+  vec2 p2 = mix(P0.xy, P1.xy, f) + side * aOff;
+  float gy = mix(P0.z, P1.z, f);
   float yaw = atan(-d2.y, d2.x);
   float cy = cos(yaw), sy = sin(yaw);
+  // (vehicles come and go at a route's ends: grown and shrunk over the first and last metres)
+  float grow = aKind > 0.5 ? 1.0 : clamp(min(u * L, (1.0 - u) * L) / 4.0, 0.0, 1.0);
   bool hide = uYear < aYr.x || uYear >= aYr.y;
 `;
 
-function moverMaterial(kind, body) {
+function moverMaterial(kind, body, routes) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: kind === 'walk' ? 0.85 : 0.35, metalness: kind === 'walk' ? 0 : 0.45, vertexColors: kind !== 'walk' });
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uYear: BUILD.uYear, uTime: MOVE.uTime });
+    Object.assign(sh.uniforms, { uYear: BUILD.uYear, uTime: MOVE.uTime, uRoutes: routes.uRoutes, uStep: routes.uStep });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
-        uniform float uYear, uTime;
-        attribute vec4 aSeg, aMove; attribute vec2 aYr; attribute float aOff, aKind;
+        uniform float uYear, uTime, uStep; uniform highp sampler2D uRoutes; const int uW = ${routes.W};
+        attribute vec2 aRoute, aMove, aYr; attribute float aOff, aKind;
         ${kind === 'walk' ? 'attribute float aPart, aSlot; attribute vec3 aTop, aBot, aSkin; varying vec3 vPC;' : 'attribute vec3 aPaint; varying vec3 vPaint;'}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
         ${PLACE}
@@ -102,6 +187,7 @@ function moverMaterial(kind, body) {
         objectNormal = vec3(objectNormal.x * cy + objectNormal.z * sy, objectNormal.y, -objectNormal.x * sy + objectNormal.z * cy);`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         ${body}
+        transformed *= grow;
         transformed = vec3(transformed.x * cy + transformed.z * sy, transformed.y, -transformed.x * sy + transformed.z * cy);
         transformed += vec3(p2.x, gy, p2.y);
         if (hide) transformed = vec3(0.0, -9999.0, 0.0);`);
@@ -113,21 +199,21 @@ function moverMaterial(kind, body) {
         .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb = vColor.r > 0.99 ? vPaint : vColor.rgb;');
     }
   };
-  m.customProgramCacheKey = () => 'gt-mover-' + kind;
+  m.customProgramCacheKey = () => 'gt-mover-' + kind + '-' + routes.W;
   return m;
 }
 
 // walkers' bodies: legs and arms swing about the hip and shoulder with the stride; the figure is
 // built facing +z: turn it to face +x (the shader's heading)
 const WALK_BODY = /* glsl */`
-  float ph = uTime * aMove.z * 2.6 + aMove.w * 40.0;
+  float ph = uTime * aMove.x * 2.6 + aMove.y * 40.0;
   float sw = sin(ph) * 0.45;
   if (aPart > 0.5 && aPart < 2.5) { float a = (aPart < 1.5 ? sw : -sw); float y0 = 0.86; vec2 q = vec2(transformed.z, transformed.y - y0); transformed.z = q.x * cos(a) - q.y * sin(a); transformed.y = y0 + q.x * sin(a) + q.y * cos(a); }
   if (aPart > 2.5) { float a = (aPart < 3.5 ? -sw : sw) * 0.8; float y0 = 1.4; vec2 q = vec2(transformed.z, transformed.y - y0); transformed.z = q.x * cos(a) - q.y * sin(a); transformed.y = y0 + q.x * sin(a) + q.y * cos(a); }
   transformed.y += abs(cos(ph)) * 0.03;
   transformed = vec3(transformed.z, transformed.y, -transformed.x);
   // (shirt, tie, hat and hair vary by walker: a hash of the walker's phase; linear colours)
-  float h1 = fract(aMove.w * 91.7), h2 = fract(aMove.w * 53.3), h3 = fract(aMove.w * 17.1);
+  float h1 = fract(aMove.y * 91.7), h2 = fract(aMove.y * 53.3), h3 = fract(aMove.y * 17.1);
   vec3 tie = h1 < 0.33 ? vec3(0.30, 0.03, 0.04) : h1 < 0.66 ? vec3(0.04, 0.07, 0.20) : vec3(0.42, 0.30, 0.09);
   vec3 hat = h2 < 0.35 ? vec3(0.58, 0.45, 0.22) : h2 < 0.6 ? vec3(0.20, 0.20, 0.21) : h2 < 0.85 ? vec3(0.14, 0.08, 0.045) : vec3(0.05, 0.05, 0.055);
   vec3 hair = h3 < 0.4 ? vec3(0.045, 0.028, 0.016) : h3 < 0.65 ? vec3(0.012, 0.011, 0.01) : h3 < 0.85 ? vec3(0.16, 0.09, 0.04) : vec3(0.42, 0.30, 0.13);
@@ -149,67 +235,75 @@ function attrs(g, n, list) {
 }
 
 // ------------------------------------------------------------------ walkers
+const WALK = { W: 64, step: 2.5 };   // routes of up to 157 m, to and fro
 export function buildPeople({ osm, terrain, quality, nearYear = () => 1900, records = [] }) {
   const S = osm.scale, rnd = mulberry32(1888);
   const scale = quality === 'low' ? 0.45 : quality === 'medium' ? 0.75 : 1;
-  // the campus walks, in pieces of at most 40 m
-  const segs = [];
+  // the campus walks as a graph; each piece exists from the year of the buildings it serves
+  const edges = [];
   for (const r of osm.roads) {
-    if (!['footway', 'path', 'pedestrian', 'steps'].includes(r.c) || r.tunnel || r.fw === 'crossing') continue;
+    if (!['footway', 'path', 'pedestrian', 'steps'].includes(r.c) || r.tunnel) continue;
     const p = r.p.map(([x, z]) => [x / S, z / S]);
     for (let i = 0; i < p.length - 1; i++) {
-      const [ax, az] = p[i], [bx, bz] = p[i + 1];
-      const L = Math.hypot(bx - ax, bz - az);
-      if (L < 6 || !inCore((ax + bx) / 2, (az + bz) / 2)) continue;
-      const k = Math.ceil(L / 40);
-      for (let j = 0; j < k; j++) {
-        const t0 = j / k, t1 = (j + 1) / k;
-        const a = [ax + (bx - ax) * t0, az + (bz - az) * t0], b = [ax + (bx - ax) * t1, az + (bz - az) * t1];
-        segs.push([a, b, nearYear((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 40)]);
-      }
+      const a = p[i], b = p[i + 1], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+      if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.2 || !inCore(mx, mz)) continue;
+      edges.push({ a, b, mx, mz, year: nearYear(mx, mz, 40), cross: r.fw === 'crossing' });
     }
   }
+  graph(edges);
   const group = new THREE.Group(); group.name = 'people';
   // the campus's buildings with their years: each walker goes about one standing in their year
   const campus = records.filter((r) => r.campus && !r.partOf && !r.hidden && !r.undated && r.built < 9000 && r.area > 150);
-  if (!segs.length || !campus.length) return group;
+  if (!edges.length || !campus.length) return group;
   const CELL = 40, grid = new Map();
-  segs.forEach((q, k) => {
-    const cx = Math.floor((q[0][0] + q[1][0]) / 2 / CELL), cz = Math.floor((q[0][1] + q[1][1]) / 2 / CELL);
-    const key = cx * 65536 + cz; if (!grid.has(key)) grid.set(key, []); grid.get(key).push(k);
+  edges.forEach((e) => {
+    if (e.cross || e.L < 4) return;   // (walkers start on a walk, not a crossing)
+    const key = Math.floor(e.mx / CELL) * 65536 + Math.floor(e.mz / CELL);
+    if (!grid.has(key)) grid.set(key, []); grid.get(key).push(e);
   });
   const near = (x, z, year) => {
     const out = [];
-    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const k of grid.get((Math.floor(x / CELL) + i) * 65536 + Math.floor(z / CELL) + j) || []) {
-      const q = segs[k];
-      if (q[2] <= year && Math.hypot((q[0][0] + q[1][0]) / 2 - x, (q[0][1] + q[1][1]) / 2 - z) < 70) out.push(q);
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const e of grid.get((Math.floor(x / CELL) + i) * 65536 + Math.floor(z / CELL) + j) || []) {
+      if (e.year <= year && Math.hypot(e.mx - x, e.mz - z) < 70) out.push(e);
     }
     return out;
   };
+  const total = STYLES.reduce((s, st) => s + Math.round(st.n * scale), 0);
+  const RT = routeTexture(total, WALK.W);
+  const routes = { W: WALK.W, uRoutes: { value: RT.tex }, uStep: { value: WALK.step } };
+  let id = 0;
   for (const st of STYLES) {
     const n = Math.round(st.n * scale);
     const geo = figure(st.fig);
-    const mesh = instanced(geo, n, moverMaterial('walk', WALK_BODY));
+    const mesh = instanced(geo, n, moverMaterial('walk', WALK_BODY, routes));
     const g = mesh.geometry;
-    attrs(g, n, [['aSeg', 4], ['aMove', 4], ['aYr', 2], ['aOff', 1], ['aKind', 1], ['aTop', 3], ['aBot', 3], ['aSkin', 3]]);
+    attrs(g, n, [['aRoute', 2], ['aMove', 2], ['aYr', 2], ['aOff', 1], ['aKind', 1], ['aTop', 3], ['aBot', 3], ['aSkin', 3]]);
     const A = (k) => g.attributes[k].array;
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < n; i++, id++) {
       // more of them as the school grows: each appears from a year in its era, weighted early
       // for the later eras (enrolment rose most after the war and again from the 1990s)
       const grow = st.from + Math.pow(rnd(), 1.6) * Math.min(60, (Math.min(st.to, 2026) - st.from)) * 0.8;
-      // a building standing then, and a walk near it that exists then (else along its front)
+      // a building standing then, and a walk near it that exists then (else along its front);
+      // from there on through the walks of that year
       const pool = campus.filter((r) => r.built <= grow && r.gone > grow);
       const r = pool.length ? pool[Math.floor(rnd() * pool.length)] : campus[Math.floor(rnd() * campus.length)];
       const cand = near(r.cx, r.cz, grow);
-      let a, b;
-      if (cand.length) [a, b] = cand[Math.floor(rnd() * cand.length)];
-      else {
+      let pts;
+      if (cand.length) {
+        const e = cand[Math.floor(rnd() * cand.length)];
+        const maxL = WALK.step * (WALK.W - 1), ok = (q) => q.year <= grow, [f, b] = rnd() < 0.5 ? [e.fwd, e.back] : [e.back, e.fwd];
+        pts = route(f, maxL, rnd, ok, 1.5);
+        // (a walk that ends soon: go on the other way from the start as well)
+        const got = pts.reduce((s, p, k) => k ? s + Math.hypot(p[0] - pts[k - 1][0], p[1] - pts[k - 1][1]) : 0, 0);
+        if (got < maxL - 20) pts = route(b, maxL - got, rnd, ok, 1.5).reverse().concat(pts.slice(2));
+      } else {
         const d = Math.sqrt(r.area) / 2 + 6, ang = rnd() * Math.PI * 2, ca = Math.cos(ang), sa = Math.sin(ang);
         const ox = r.cx + ca * d, oz = r.cz + sa * d;
-        a = [ox - sa * 12, oz + ca * 12]; b = [ox + sa * 12, oz - ca * 12];
+        pts = [[ox - sa * 12, oz + ca * 12], [ox + sa * 12, oz - ca * 12]];
       }
-      A('aSeg').set([a[0], a[1], b[0], b[1]], i * 4);
-      A('aMove').set([terrain.heightAt(a[0], a[1]) + 0.12, terrain.heightAt(b[0], b[1]) + 0.12, 1.1 + rnd() * 0.5, rnd()], i * 4);
+      const L = resample(pts, WALK.step, WALK.W, terrain.heightAt.bind(terrain), 0.12, RT.data, RT.offset(id));
+      A('aRoute').set([id, L], i * 2);
+      A('aMove').set([1.1 + rnd() * 0.5, rnd()], i * 2);
       A('aYr').set([Math.max(st.from, grow), st.to], i * 2);
       A('aOff')[i] = (rnd() - 0.5) * 1.2;
       A('aKind')[i] = 1;
@@ -220,48 +314,59 @@ export function buildPeople({ osm, terrain, quality, nearYear = () => 1900, reco
     }
     group.add(mesh);
   }
+  RT.tex.needsUpdate = true;
   return group;
 }
 
 // ------------------------------------------------------------------ traffic
 const LANE = { motorway: 6.5, trunk: 4.2, primary: 3.6, secondary: 3.2, tertiary: 2.8 };
+const DRIVE = { W: 256, step: 4 };   // routes of up to 1 km
 export function buildTraffic({ osm, terrain, quality, until = () => 0 }) {
   const S = osm.scale, rnd = mulberry32(1913);
   const per = quality === 'low' ? 260 : quality === 'medium' ? 170 : 120;   // m of street per vehicle
-  const segs = [];
+  const edges = [];
   for (const r of osm.roads) {
     const lane = LANE[r.c];
     if (!lane || r.tunnel || r.bridge && r.c !== 'motorway') continue;
     const p = r.p.map(([x, z]) => [x / S, z / S]);
     for (let i = 0; i < p.length - 1; i++) {
-      const [ax, az] = p[i], [bx, bz] = p[i + 1];
-      const L = Math.hypot(bx - ax, bz - az);
-      if (L < 25) continue;
+      const a = p[i], b = p[i + 1];
+      if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.2) continue;
       // a street through houses of the Sanborn maps came after them
-      const y0 = Math.max(until(ax, az), until(bx, bz), until((ax + bx) / 2, (az + bz) / 2), r.c === 'motorway' ? 1952 : 0);
-      segs.push({ a: [ax, az], b: [bx, bz], L, lane, y0, motor: r.c === 'motorway', oneway: !!r.oneway });
+      const y0 = Math.max(until(a[0], a[1]), until(b[0], b[1]), until((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), r.c === 'motorway' ? 1952 : 0);
+      edges.push({ a, b, lane, y0, motor: r.c === 'motorway', oneway: !!r.oneway });
     }
   }
-  const total = segs.reduce((s, q) => s + q.L, 0);
+  const nodes = graph(edges);
+  const steps = []; for (const nd of nodes.values()) steps.push(...nd.out);
+  const total = edges.reduce((s, q) => s + q.L, 0);
   const n = Math.round(total / per);
   const group = new THREE.Group(); group.name = 'traffic';
   if (!n) return group;
-  // pick segments by length
-  const cum = []; let acc = 0; for (const q of segs) { acc += q.L; cum.push(acc); }
-  const pickSeg = () => { const t = rnd() * acc; let lo = 0, hi = cum.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] < t) lo = m + 1; else hi = m; } return segs[lo]; };
-  const chosen = Array.from({ length: n }, () => ({ s: pickSeg(), fwd: rnd() < 0.5, ph: rnd(), r: rnd() }));
+  // start on a street piece picked by length, in either direction it may be driven; drive on
+  // through the junctions on streets of the same kind that were there as early
+  const cum = []; let acc = 0; for (const o of steps) { acc += o.e.L; cum.push(acc); }
+  const pickStep = () => { const t = rnd() * acc; let lo = 0, hi = cum.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] < t) lo = m + 1; else hi = m; } return steps[lo]; };
+  const RT = routeTexture(n, DRIVE.W);
+  const routes = { W: DRIVE.W, uRoutes: { value: RT.tex }, uStep: { value: DRIVE.step } };
+  const chosen = Array.from({ length: n }, (_, i) => {
+    const o = pickStep(), s = o.e;
+    const pts = route(o, DRIVE.step * (DRIVE.W - 1), rnd, (q) => q.motor === s.motor && q.y0 <= s.y0, 6);
+    const L = resample(pts, DRIVE.step, DRIVE.W, terrain.heightAt.bind(terrain), 0.08, RT.data, RT.offset(i));
+    return { s, L, ph: rnd(), r: rnd() };
+  });
+  RT.tex.needsUpdate = true;
   for (const era of ERAS) {
     const geo = MODELS[era.model]();
-    const mesh = instanced(geo, n, moverMaterial('car-' + era.model, 'vPaint = aPaint;'));
+    const mesh = instanced(geo, n, moverMaterial('car-' + era.model, 'vPaint = aPaint;', routes));
     const g = mesh.geometry;
-    attrs(g, n, [['aSeg', 4], ['aMove', 4], ['aYr', 2], ['aOff', 1], ['aKind', 1], ['aPaint', 3]]);
+    attrs(g, n, [['aRoute', 2], ['aMove', 2], ['aYr', 2], ['aOff', 1], ['aKind', 1], ['aPaint', 3]]);
     const A = (k) => g.attributes[k].array;
     const totalW = era.palette.reduce((s, c) => s + c[3], 0);
-    chosen.forEach(({ s, fwd, ph, r }, i) => {
-      const [a, b] = fwd || s.oneway ? [s.a, s.b] : [s.b, s.a];
-      A('aSeg').set([a[0], a[1], b[0], b[1]], i * 4);
+    chosen.forEach(({ s, L, ph, r }, i) => {
+      A('aRoute').set([i, L], i * 2);
       const v = era.model === 'buggy' ? 3 : s.motor ? 22 : era.model === 'old' ? 9 : 11;
-      A('aMove').set([terrain.heightAt(a[0], a[1]) + 0.08, terrain.heightAt(b[0], b[1]) + 0.08, v * (0.85 + r * 0.3), ph], i * 4);
+      A('aMove').set([v * (0.85 + r * 0.3), ph], i * 2);
       // the buggies were fewer than the cars that followed; not on the motorway
       const off = (era.share && r > era.share) || (s.motor && era.model === 'buggy');
       A('aYr').set(off ? [99999, 0] : [Math.max(era.from, s.y0), era.to], i * 2);

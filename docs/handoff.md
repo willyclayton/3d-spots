@@ -33,6 +33,10 @@ mouse** (drag to look, Esc lands); a **Reverse scroll** setting; **people** in g
 boaters with shirts and ties instead of black suits and tall black hats; **trees** in lobes, four
 shapes a species.
 
+Then: **walkers follow the walks through junctions and traffic drives through them** (5.10c):
+route graphs, routes resampled into a float texture on the GPU, headings turning through corners,
+no more cars popping at every segment end.
+
 ## What is left, most useful first
 
 0. **The Greek houses the owner remembers from the 1980s** (17 of 37 houses stand in 1985). Ask the
@@ -63,8 +67,8 @@ shapes a species.
    volumes, if a scan turns up elsewhere.
 5. **Storeys from the Sanborn sheets** (the numbers in each building's corner) need OCR; heights
    are by material and size now.
-6. **People**: walkers turn back at segment ends instead of following the walks; traffic ignores
-   junctions. A route graph from `directions.js` could drive both.
+6. **People**: walkers and traffic now follow routes through junctions (guidebook 5.10c). Left:
+   traffic stopping at signals and behind cars, walkers stepping aside for each other.
 7. **The Bill Moore Student Success Center**: the Fact Book says 1992, our sources 1996; and the
    other seven disagreements in `tools/data/factbook_report.md`.
 8. **Photographs still missing** for Emerson, Old Civil Engineering, Guggenheim, Cloudman, Couch,

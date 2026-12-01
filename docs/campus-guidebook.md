@@ -1397,6 +1397,30 @@ advanced in `onFrame`). No per-frame CPU work and almost no memory (the phone he
   seats' shader: a spectator on most 0.5 m seats, mostly gold and white, a head at the back of
   each tread, the aisles left clear. No geometry, so 55,000 fans cost nothing.
 
+### 5.10c Routes through the junctions (`people.js`: `graph`, `route`, `routeTexture`)
+
+Walkers used to pace one piece of walk (at most 40 m) to and fro, and cars drove one street
+segment and started again at its beginning, popping every few seconds. Both now follow routes:
+
+- **Graphs**: the walks (footway, path, pedestrian, steps, crossings) and the arterials are cut
+  at their OpenStreetMap nodes; pieces meet where their coordinates agree to 0.1 m. One-way
+  streets get one direction only.
+- **A route** starts on a directed piece and goes on at each junction by a weighted draw that
+  favours straight on (cars strongly, walkers mildly), never back the way it came and no hairpins,
+  up to 157 m for walkers and 1 km for vehicles. It only takes pieces that stand in its year: a
+  walker's walks exist by the walker's first year (`nearYear`), a vehicle's streets are as old as
+  the one it starts on (the Sanborn `until`) and a car on the Connector stays on it. A walk that
+  ends soon is extended the other way from the start too, so few walkers pace a few metres.
+- **On the GPU**: each route is resampled every 2.5 m (walkers) or 4 m (vehicles), with ground
+  heights, into a float `DataTexture` (64 or 256 samples a route, four routes a row, so the
+  texture stays far below 2048 rows). An instance carries only its route number and length,
+  speed and phase. The vertex shader reads four samples (texelFetch) and blends the heading
+  between them, so figures and cars turn through a corner instead of snapping. Walkers go to and
+  fro along the route; vehicles drive on and come round again, growing in and shrinking out over
+  their first and last 4 m.
+- **Memory**: the texture's samples are dropped from the JS heap once uploaded (`onUpdate`);
+  after a context loss they are not rebuilt.
+
 ### 5.11 The stadium: raked stands, measured by lidar
 
 Do not draw a stadium as the lidar surface. A heightfield draped over the stands (the first
@@ -2285,8 +2309,9 @@ Known gaps at Georgia Tech:
   covers their blocks). The sheets' storey numbers are not read (no OCR): heights are by
   material and size. Only the campus and the blocks south of North Avenue are done: 1911 sheets
   47, 57, 60 and 73–88 (west of Cherry Street, Home Park, Tenth Street, Spring Street) remain.
-- People are simple up close (5.10b, 6.20); the walkers keep to segments (no turning at junctions); traffic
-  drives through junctions without stopping and restarts at each segment's end.
+- People are simple up close (5.10b, 6.20). Walkers and traffic follow routes through junctions
+  (5.10c), but nobody stops: walkers pass through each other, traffic ignores signals, crossings
+  and the cars ahead, and vehicles still come round again at a route's end.
 - Clark Howell: a skewed group of rows by Gresham Street is left out of the trace.
 - The stadium's corners: the lower bowl's corners close at 45°, the upper decks end square.
 
@@ -2388,3 +2413,7 @@ Append newest last, one line per change, with the date.
   Old Civil Engineering, Smith, Bradley, Glenn, the Heisman Gymnasium, the Naval Armory, Price
   Gilbert, Towers); the fraternity sections' house addresses noted as the way to date the Greek
   houses.
+- **2026-12-01 (routes)**: 5.10c walkers follow the walks through junctions and traffic drives on
+  through them (route graphs, routes resampled into a float texture, headings turning through
+  corners); vehicles grow in and out at the ends of routes up to 1 km instead of popping at every
+  segment end.
