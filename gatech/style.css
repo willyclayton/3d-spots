@@ -493,3 +493,16 @@ body.blueprint-on .gt-key, body.walking .gt-key, body.years-open .gt-key { displ
   color: #fff; text-shadow: 0 0 2px rgba(0,0,0,.95), 0 0 4px rgba(0,0,0,.7), 0 1px 1px rgba(0,0,0,.9); will-change: transform; }
 #streetNames .sn.major { font-weight: 650; font-size: 13px; }
 body.blueprint-on #streetNames, body.walking #streetNames { display: none; }
+
+/* the loading screen: Georgia Tech's navy and old gold, Tech Tower, a note for phones */
+#loading.gt-load { background: radial-gradient(ellipse at 50% 38%, #0d3f6e 0%, #002447 46%, #00111f 100%); }
+.gt-load .load-card { width: min(360px, 86vw); }
+.gt-load .load-logo { width: 74px; height: 89px; filter: drop-shadow(0 6px 18px rgba(179,163,105,.25)); }
+.gt-load .load-kicker { margin: 14px 0 0; color: #b3a369; font: 650 10.5px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .22em; text-transform: uppercase; }
+.gt-load h2 { margin: 6px 0 4px; color: #fff; font-size: 32px; letter-spacing: .01em; }
+.gt-load .load-sub { margin: 0 0 22px; color: rgba(255,255,255,.72); font-size: 14px; }
+.gt-load .bar { height: 3px; background: rgba(179,163,105,.18); }
+.gt-load .bar i { background: linear-gradient(90deg, #b3a369, #e9d9a0); }
+.gt-load #loadMsg { margin: 12px 0 0; color: rgba(255,255,255,.78); font-size: 13px; min-height: 1.3em; }
+.gt-load .load-desk { display: inline-flex; align-items: center; gap: 7px; margin: 28px 0 0; padding: 6px 12px; border: 1px solid rgba(179,163,105,.35); border-radius: 999px; color: rgba(233,217,160,.9); font-size: 12px; }
+.gt-load .load-desk svg { width: 15px; height: 15px; }

@@ -17,7 +17,7 @@ async function run(browser, name, ctx) {
     route.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'content-type': TYPES[pathm.extname(f)] || 'application/octet-stream' } });
   });
   const errs = []; page.on('pageerror', (e) => errs.push(e.message));
-  await page.goto('http://localhost:8123/gatech/?still=2&year=1999', { waitUntil: 'load' });
+  await page.goto('http://localhost:8123/gatech/?still=2&year=1999', { waitUntil: 'load', timeout: 180000 });
   await page.waitForFunction(() => window.__stillDone || window.__error, null, { timeout: 300000 });
   const bad = [];
   const waves = await page.evaluate(() => window.__app.clock.waves.map((w) => `${w.y} ${w.key} ${w.n}`));

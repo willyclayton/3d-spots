@@ -77,37 +77,17 @@ const SPECIES = {
 // the top of each species' tree as drawn (for fitting measured trees)
 const TOP = Object.fromEntries(Object.entries(SPECIES).map(([k, s]) => [k, s.crown.y + s.crown.h]));
 
-export function buildTrees({ osm, terrain, blocked, quality, leafTex, canopy = null }) {
+export function buildTrees({ osm, terrain, blocked, quality, leafTex, canopy = null, streets = null }) {
   const S = osm.scale, rnd = mulberry32(1888);
   const pts = [];
   const okAt = (x, z) => !blocked(x, z);
   // the streets, to keep trunks off them: a crown the survey measured over a street is a street
   // tree on the verge, so its trunk goes to the verge (half the street's width and a metre more)
-  const HW = { motorway: 11.5, motorway_link: 4, trunk: 7.5, trunk_link: 3.5, primary: 7, primary_link: 3.5, secondary: 6.3, secondary_link: 3,
-    tertiary: 5.3, tertiary_link: 3, residential: 4.3, unclassified: 3.8, living_street: 3, service: 2.5 };
-  const G = 40, segs = new Map();
-  for (const r of osm.roads) {
-    const w = HW[r.c];
-    if (!w || r.tunnel) continue;
-    for (let i = 0; i < r.p.length - 1; i++) {
-      const a = [r.p[i][0] / S, r.p[i][1] / S], b = [r.p[i + 1][0] / S, r.p[i + 1][1] / S];
-      const x0 = Math.floor((Math.min(a[0], b[0]) - w) / G), x1 = Math.floor((Math.max(a[0], b[0]) + w) / G);
-      const z0 = Math.floor((Math.min(a[1], b[1]) - w) / G), z1 = Math.floor((Math.max(a[1], b[1]) + w) / G);
-      for (let gx = x0; gx <= x1; gx++) for (let gz = z0; gz <= z1; gz++) {
-        const k = gx * 100003 + gz; if (!segs.has(k)) segs.set(k, []); segs.get(k).push([a, b, w]);
-      }
-    }
-  }
+  // (the streets as roads.js draws them, lanes and all: streetIndex)
   const offRoad = (x, z) => {
     let moved = false;
     for (let it = 0; it < 3; it++) {
-      let hit = null;
-      for (const [a, b, w] of segs.get(Math.floor(x / G) * 100003 + Math.floor(z / G)) || []) {
-        const dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1;
-        const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / L2));
-        const px = a[0] + dx * t, pz = a[1] + dz * t, d = Math.hypot(x - px, z - pz);
-        if (d < w + 0.9) { hit = { px, pz, d, w, nx: d > 0.01 ? (x - px) / d : -dz / Math.sqrt(L2), nz: d > 0.01 ? (z - pz) / d : dx / Math.sqrt(L2) }; break; }
-      }
+      const hit = streets?.hit(x, z, 0.9);
       if (!hit) return [x, z, moved];
       x = hit.px + hit.nx * (hit.w + 1.2); z = hit.pz + hit.nz * (hit.w + 1.2); moved = true;
     }
@@ -136,7 +116,9 @@ export function buildTrees({ osm, terrain, blocked, quality, leafTex, canopy = n
       const sp = h >= 16 && r / h < 0.2 ? 'pine' : h < 8 ? 'small' : 'oak';
       const sv = h / TOP[sp], sh = Math.min(Math.max(r / SPECIES[sp].crown.r, sv * 0.55), sv * 1.8);
       const n = around(x0, z0), q = rnd();
-      const yr = street ? 1905 + q * 55 : n >= 14 ? (q < 0.8 ? 1860 : 1885 + q * 30) : n >= 6 ? 1880 + Math.pow(q, 0.9) * 55 : 1898 + q * 67;
+      let yr = street ? 1905 + q * 55 : n >= 14 ? (q < 0.8 ? 1860 : 1885 + q * 30) : n >= 6 ? 1880 + Math.pow(q, 0.9) * 55 : 1898 + q * 67;
+      // not in a street of the old maps while it was there
+      yr = Math.max(yr, streets?.oldGone(x, z, 1.5) || 0);
       pts.push([x, z, 1, sp, sh, sv, yr]);
     }
   } else {

@@ -480,6 +480,13 @@ export function buildCatalog(osm, terrain, topo = null, more = {}) {
     }
   }
 
+  // An old house (the Sanborn maps', the schematic West Hemphill's) never stands inside another
+  // building. Where one already stands on its ground in the house's first year, the house is a
+  // misfit of the maps (a campus building drawn twice, a house fitted a few metres off) and is
+  // left out; where one goes up later, the house is gone before that building's work begins.
+  const drop = oldHousesClear(out);
+  if (drop.size) for (let i = out.length - 1; i >= 0; i--) if (drop.has(out[i])) out.splice(i, 1);
+
   // a footprint that a later one replaced on the same ground: keep the
   // lost building out of the way of its successor's dates
   for (const r of out) Object.assign(r, groundOf(r.polys));
@@ -550,3 +557,51 @@ function applyLidar(out, surveyYear) {
 
 // is a record standing in `year` (fractional years: under construction in the year before)
 export const standing = (r, year) => year >= r.built && year < r.gone;
+
+// the old houses that overlap another building: those to leave out (returned), and the ends of
+// those a later building replaced (set here). Overlap: at least 30% of the house's points (a 1 m
+// grid, at most about 300 points) inside the other's outline, in a year both stand.
+function oldHousesClear(out) {
+  const C = 60, cells = new Map();
+  const box = (ring) => ring.reduce((b, [x, z]) => [Math.min(b[0], x), Math.min(b[1], z), Math.max(b[2], x), Math.max(b[3], z)], [1e9, 1e9, -1e9, -1e9]);
+  for (const o of out) {
+    if (o.partOf || o.hidden || o.sanborn || o.schematic || !o.polys?.length) continue;
+    const b = box(o.polys[0][0]);
+    o._box = b;
+    for (let i = Math.floor(b[0] / C); i <= Math.floor(b[2] / C); i++) for (let j = Math.floor(b[1] / C); j <= Math.floor(b[3] / C); j++) {
+      const k = i + ',' + j; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(o);
+    }
+  }
+  const drop = new Set();
+  for (const h of out) {
+    if (!(h.sanborn || h.schematic) || h.partOf || h.hidden) continue;
+    const ring = h.polys[0][0], b = box(ring);
+    const step = Math.max(1, Math.sqrt(((b[2] - b[0]) * (b[3] - b[1])) / 300));
+    const pts = [];
+    for (let x = b[0] + step / 2; x < b[2]; x += step) for (let z = b[1] + step / 2; z < b[3]; z += step) if (inRing(ring, x, z)) pts.push([x, z]);
+    if (!pts.length) continue;
+    const seen = new Set();
+    let end = h.gone, by = null;
+    for (let i = Math.floor(b[0] / C); i <= Math.floor(b[2] / C); i++) for (let j = Math.floor(b[1] / C); j <= Math.floor(b[3] / C); j++) {
+      for (const o of cells.get(i + ',' + j) || []) {
+        if (seen.has(o)) continue; seen.add(o);
+        const ob = o._box;
+        if (ob[2] < b[0] || ob[0] > b[2] || ob[3] < b[1] || ob[1] > b[3]) continue;
+        if (o.gone <= h.built || o.built - 0.85 >= h.gone) continue;          // never both standing
+        let n = 0; for (const [x, z] of pts) if (inPolys(o.polys, x, z)) n++;
+        if (n < pts.length * 0.3) continue;
+        // (a schematic house is placed by pattern, not evidence: one in a real building's way goes)
+        if (o.built - 0.85 <= h.built || h.schematic) { drop.add(h); break; }
+        if (o.built - 0.85 < end) { end = o.built - 0.85; by = o; }
+      }
+      if (drop.has(h)) break;
+    }
+    if (drop.has(h) || !by) continue;
+    h.gone = end;
+    const what = by.name && !/^(Building|House)$/.test(by.name) ? by.name : 'another building';
+    h.goneText = `by ${Math.floor(by.built)}, when ${what} went up on its ground`;
+    if (h.note) h.note = h.note.replace(/, and is shown until [^.]*\.|, until [^.]*\.|\.$/, '') + `, until ${what} went up on its ground (${Math.floor(by.built)}); it may have gone sooner.`;
+  }
+  for (const o of out) delete o._box;
+  return drop;
+}

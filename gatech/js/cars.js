@@ -180,7 +180,7 @@ export function buildCars({ osm, terrain, blocked, quality, nearYear = () => 195
 
 // Lamp posts along the walks: cast-iron posts with a globe until the
 // mid-1960s, then lantern posts; lit at dusk.
-export function buildLamps({ osm, terrain, blocked, nearYear = () => 1900 }) {
+export function buildLamps({ osm, terrain, blocked, nearYear = () => 1900, streets = null }) {
   const S = osm.scale, rnd = mulberry32(1910);
   const pts = [];
   for (const r of osm.roads) {
@@ -193,8 +193,14 @@ export function buildLamps({ osm, terrain, blocked, nearYear = () => 1900 }) {
       const L = Math.hypot(bx - ax, bz - az);
       while (next <= walked + L) {
         const t = (next - walked) / L, nx = -(bz - az) / L, nz = (bx - ax) / L;
-        const x = ax + (bx - ax) * t + nx * 1.6, z = az + (bz - az) * t + nz * 1.6;
-        if (!blocked(x, z) && (inCore(x, z) || rnd() < 0.25)) pts.push([x, z, Math.max(1905, nearYear(x, z, 40))]);
+        // beside the walk, on the side away from any street (a sidewalk's street side is the
+        // roadway); none where both sides are street
+        const mx = ax + (bx - ax) * t, mz = az + (bz - az) * t;
+        let x = mx + nx * 1.6, z = mz + nz * 1.6;
+        if (streets?.hit(x, z, 0.6)) { x = mx - nx * 1.6; z = mz - nz * 1.6; }
+        if (!streets?.hit(x, z, 0.6) && !blocked(x, z) && (inCore(x, z) || rnd() < 0.25)) {
+          pts.push([x, z, Math.max(1905, nearYear(x, z, 40), streets?.oldGone(x, z, 1) || 0)]);
+        }
         next += 28;
       }
       walked += L;

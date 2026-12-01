@@ -198,6 +198,44 @@ export function buildRoads(osm, terrain, nearYear = () => 0, old = {}) {
   return mesh;
 }
 
+// The streets as drawn (the same classes, widths and lanes as buildRoads), for keeping trunks and
+// lamp posts off them: hit(x, z, margin) is the nearest street the point is on (within its half
+// width and the margin), with the point on its centre line and the way out; oldGone(x, z) is the
+// last year a street of the Sanborn maps, since gone, covered the point (0 if none), so a tree or
+// a lamp there comes in after it.
+export function streetIndex(osm, old = {}) {
+  const S = osm.scale, G = 40, cells = [new Map(), new Map()];
+  const add = (k, a, b, hw, gone) => {
+    const m = cells[k];
+    const x0 = Math.floor((Math.min(a[0], b[0]) - hw - 3) / G), x1 = Math.floor((Math.max(a[0], b[0]) + hw + 3) / G);
+    const z0 = Math.floor((Math.min(a[1], b[1]) - hw - 3) / G), z1 = Math.floor((Math.max(a[1], b[1]) + hw + 3) / G);
+    for (let gx = x0; gx <= x1; gx++) for (let gz = z0; gz <= z1; gz++) {
+      const c = gx * 100003 + gz; if (!m.has(c)) m.set(c, []); m.get(c).push([a, b, hw, gone]);
+    }
+  };
+  for (const r of osm.roads) {
+    const c = CLS[r.c];
+    if (!c || r.tunnel || r.bridge || r.fw === 'crossing') continue;
+    let [w, code] = c;
+    if (code !== 0 && code !== 1 && code !== 5) continue;
+    if (r.lanes && code === 0) w = Math.max(w * 0.7, Math.min(w * 1.7, r.lanes * 3.4 + 1.2));
+    for (let i = 0; i < r.p.length - 1; i++) add(0, [r.p[i][0] / S, r.p[i][1] / S], [r.p[i + 1][0] / S, r.p[i + 1][1] / S], w / 2, 0);
+  }
+  for (const o of old.streets || []) for (let i = 0; i < o.p.length - 1; i++) add(1, o.p[i], o.p[i + 1], (o.w || 8) / 2, o.gone || 0);
+  const near = (k, x, z, margin, each) => {
+    for (const [a, b, hw, gone] of cells[k].get(Math.floor(x / G) * 100003 + Math.floor(z / G)) || []) {
+      const dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1;
+      const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / L2));
+      const px = a[0] + dx * t, pz = a[1] + dz * t, d = Math.hypot(x - px, z - pz);
+      if (d < hw + margin) each({ px, pz, d, w: hw, gone, nx: d > 0.01 ? (x - px) / d : -dz / Math.sqrt(L2), nz: d > 0.01 ? (z - pz) / d : dx / Math.sqrt(L2) });
+    }
+  };
+  return {
+    hit(x, z, margin = 0) { let h = null; near(0, x, z, margin, (q) => { if (!h || q.d - q.w < h.d - h.w) h = q; }); return h; },
+    oldGone(x, z, margin = 0.5) { let g = 0; near(1, x, z, margin, (q) => { g = Math.max(g, q.gone); }); return g; },
+  };
+}
+
 // while Buzz is carried over the map, the walks and streets light up (uHi)
 export const ROADU = { uHi: { value: 0 } };
 

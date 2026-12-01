@@ -93,6 +93,7 @@ forms for a new campus:
 | USGS map, earlier edition clear | `not recorded; between 1954 and 1968 (USGS maps)` |
 | USGS map only | `not recorded; standing by 1954 (USGS map)` |
 | aerial photograph | `not recorded; standing by 2000 (aerial photograph)` |
+| a campus map (Archives) | `not recorded; standing by 1972 (campus map)` |
 | OSM first mapping, or a record | `not recorded; standing by 2014` |
 | nothing | `not confirmed` (shown only today) |
 | a whole neighbourhood with a known history but no house dates (Home Park) | `not recorded (Home Park was built up from 1901; shown from 1925)` |
@@ -370,10 +371,13 @@ Run the tools with the venv's interpreter from the repository root, e.g.
 | `gen_topo.py` | `prd-tnm.s3.amazonaws.com` (the TNM API itself was blocked; the bucket was not) |
 | `gen_atlsurvey.py` | the city's ArcGIS server (`gis.atlantaga.gov`) |
 | `gen_gtplan.py` | the university facilities site (`facilities.gatech.edu`) |
-| `gen_factbook.py` | the university repository (`repository.gatech.edu`, DSpace REST API) |
+| `gen_factbook.py`, `gen_map1972.py` | the university repository (`repository.gatech.edu`, DSpace REST API) |
 | `gen_sanborn.py` | `tile.loc.gov` (IIIF images), `www.loc.gov` (item JSON, to find sheets) |
 | `gen_wiki.py`, `gen_photos.py` | `en.wikipedia.org` (it answers for Commons files too) |
 | the page itself, for viewers | `thumb.wikimedia.org` (card photo thumbnails are hot-linked from `photos.json`) |
+
+The city's open-data Building Footprints layer (`gis.atlantaga.gov`, `OpenDataService1`, layer
+10) has a `YEARBUILT` field, but it is empty for all 104,598 footprints (December 2026).
 
 Blocked from the build machine and worth trying first elsewhere: the county assessor's site
 (year built for every parcel), the 2009 and 2023 preservation-plan
@@ -904,6 +908,26 @@ the National Register nomination of the historic district (1978), the preservati
 housing office pages, the archives' finding aids, the news office ("Hidden [campus]" features),
 the athletics department (stadium history), the alumni magazine ("ghost buildings"), the student
 newspaper, chapter histories, SAH Archipedia, Living New Deal.
+
+#### 4.7.10 Georgia Tech's campus map of 1972 (`gen_map1972.py`)
+
+The university repository (SMARTech, `repository.gatech.edu`) holds the Archives' campus maps
+(Campus Map Collection, VAC355). The map of 1972 is building footprints only, no labels: Georgia
+Tech's buildings filled, everyone else's (the fraternity houses, Home Park) in outline. A 210 MB
+TIFF.
+
+- `fit` turns it round (south is at its top) and matches its filled buildings against Georgia
+  Tech's buildings standing in 1972: 1.11 px/m at quarter size, 1° (correlation 0.49). Locally out
+  by about 6 m (`local` measures it round a group of footprints).
+- Read it **by eye** (`sheet <ids>`: each footprint on the map with the contrast raised, plain and
+  outlined). A building counts as standing in 1972 only where the map draws the same shape in the
+  same place. An automatic score (share of the outline on a drawn line) did not separate old from
+  new: the map is busy with contours, lot lines and hatching.
+- Results go into `history.js` as `by: 1972` with the source; the card says "not recorded;
+  standing by 1972 (campus map)". Nine Greek houses so far (`tools/data/map1972_report.md`).
+- Other maps in the collection: 1947 (campus), 1968 (parking), 1991 (a master-plan slide:
+  plans draw proposed buildings, do not date from them), 2002 ("Period of Construction",
+  colour by era, the Greek houses in gold as not the Institute's).
 
 ### 4.8 Lost and demolished buildings
 
@@ -1753,6 +1777,19 @@ with the labels off).
   names are too: Tech Parkway in 1950.
 - `tests/streets_test.js`.
 
+### 6.19 The loading screen
+
+Georgia Tech's own: navy (#003057 into the dark) and old gold (#b3a369), Tech Tower with its
+TECH sign drawn in SVG, "Georgia Institute of Technology" over the name, "The campus in any year,
+1885 to today", a gold bar, and a "Best viewed on desktop" pill (the map works on phones, but the
+street view, the cards and the tours are roomier on a desktop). The progress lines nod to the
+campus without jokes: Laying the red brick, Surveying the Hill, Dating 6,000 buildings, Seeding
+Tech Green, Raising the buildings, Paving North Avenue, Building Grant Field, Planting the oaks,
+Sounding the whistle (the steam whistle that blows before the hour). The shared shell's
+`#loading` styles stay for the other spots; Georgia Tech's are `#loading.gt-load` in
+`gatech/style.css`. To look at it, serve an empty `main.js` so the screen stays up and call
+`__setProgress(p, msg)`.
+
 ## 7. Testing
 
 The scripts are in `tests/` (see its README): run them from a scratch folder.
@@ -2100,6 +2137,25 @@ Rendering and testing
 
 ---
 
+- **`process.exit()` right after `process.stdout.write()` cuts a pipe at 64 KB.** `dump_catalog.mjs`
+  did it: redirected to a file the dump was whole, piped into Python it ended mid-JSON. Exit in
+  the write's callback.
+- **Fixed panels have no `offsetParent`** (it is null for `position: fixed`): to keep something
+  off a panel, test the panel's rectangle, not `offsetParent`.
+
+- **Trunks and lamp posts in the street.** Keep them off the streets **as drawn**: `roads.js`
+  widens a street by its lanes (up to 1.7 times the class width), so a fixed half-width per class
+  left 124 trunks in the traffic lanes; and a lamp set to one side of a footway lands in the
+  roadway when the footway is a sidewalk (2,332 did). `streetIndex(osm, old)` in `roads.js` is the
+  one test (today's streets as drawn; the Sanborn streets with the year each went); trees and
+  lamps use it, and anything new placed along the streets should too.
+- **Old houses inside other buildings.** The Sanborn houses are kept until the last map that draws
+  a building on their ground, so 25 sat inside campus buildings (two in Tech Tower until 1951) and
+  127 overlapped their successors' construction. `oldHousesClear` in `catalog.js`: a house whose
+  ground already has a building in its first year is left out (a misfit of the maps); otherwise it
+  is gone before the next building's work begins; a schematic West Hemphill house in a real
+  building's way is left out.
+
 ## 11. Open items and changelog
 
 ### 11.1 Open items
@@ -2205,3 +2261,8 @@ Append newest last, one line per change, with the date.
 - **2026-12-01 (street names)**: 6.18 street names along the streets, with the renamings by year;
   `tests/streets_test.js`. The city's Building Footprints layer (`gis.atlantaga.gov`, layer 10) has a
   `YEARBUILT` field, empty round the campus.
+- **2026-12-01 (1972 map)**: 4.7.10 the campus map of 1972 (`gen_map1972.py`): nine Greek houses
+  stand from 1972, two more from 2000 (18 of 37 in 1999, was 9); `dump_catalog.mjs` no longer cuts
+  a pipe at 64 KB.
+- **2026-12-01 (streets, houses, loading)**: no trunk or lamp post in a street (`streetIndex`); old
+  houses never inside another building (`oldHousesClear`); 6.19 the loading screen.

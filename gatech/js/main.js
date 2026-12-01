@@ -19,7 +19,7 @@ import { StreetView } from './streetview.js';
 import { buildClouds } from './clouds.js';
 import { Directions } from './directions.js';
 import { buildBuildings, buildSkirts, BUILD, obb } from './buildings.js';
-import { buildRoads } from './roads.js';
+import { buildRoads, streetIndex } from './roads.js';
 import { StreetNames } from './streetnames.js';
 import { TechYears } from './years.js';
 import { buildPeople, buildTraffic, MOVE } from './people.js';
@@ -72,7 +72,7 @@ class GaTech extends SpotApp {
 
   async build(progress) {
     const { scene, renderer, quality } = this;
-    progress(0.05, 'Loading textures');
+    progress(0.05, 'Laying the red brick');
     const mgr = new THREE.LoadingManager();
     const leafTex = new THREE.TextureLoader(mgr).loadAsync('textures/leaves.png').then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; });
     // (each data file with its content hash, from tools/stamp.py: a changed one is fetched afresh)
@@ -85,7 +85,7 @@ class GaTech extends SpotApp {
     ]);
     // Georgia Tech's own: American brick, Southern lawn, road asphalt, sidewalk concrete
     await loadTextures({ gtbrick: ['brick_albedo.jpg', 'brick_normal.jpg'], lawn: ['lawn_albedo.jpg', 'lawn_normal.jpg'], road: ['road_albedo.jpg', null], concrete: ['concrete_albedo.jpg', null] }, mgr, renderer, 'textures/');
-    progress(0.2, 'Reading the ground'); await this.nextFrame();
+    progress(0.2, 'Surveying the Hill'); await this.nextFrame();
     const terrain = new Terrain();
     await terrain.load(HEIGHTMAP.url);
     this.terrain = terrain;
@@ -120,7 +120,7 @@ class GaTech extends SpotApp {
     this.index = this.makeIndex(records);
     const nearYear = (x, z, r = 30) => this.nearYear(x, z, r);
 
-    progress(0.38, 'Painting the ground'); await this.nextFrame();
+    progress(0.38, 'Seeding Tech Green'); await this.nextFrame();
     terrain.paint(osm, quality, nearYear);
     const t = terrain.build(quality);
     const gmat = terrain.material();
@@ -134,7 +134,7 @@ class GaTech extends SpotApp {
     this.bmesh = mesh; this.triRec = triRec;
     scene.add(buildSkirts(records, terrain));
 
-    progress(0.58, 'Laying the streets'); await this.nextFrame();
+    progress(0.58, 'Paving North Avenue'); await this.nextFrame();
     // the streets of the Sanborn maps since gone, and today's streets kept back where they cross a
     // house of those maps until it was gone
     const sbUntil = (x, z) => { let g = 0; for (const q of this.recordsAt(x, z)) if (q.sanborn && q.gone > g) g = q.gone; return g; };
@@ -149,12 +149,14 @@ class GaTech extends SpotApp {
     scene.add(lm.group);
     this.landmarks = lm;
 
-    progress(0.78, 'Planting trees'); await this.nextFrame();
-    this.trees = buildTrees({ osm, terrain, quality, canopy, blocked: (x, z) => this.anyFootprint(x, z), leafTex: await leafTex });
+    progress(0.78, 'Planting the oaks'); await this.nextFrame();
+    // the streets as drawn, old ones too: no trunk or lamp post stands in one
+    const streets = streetIndex(osm, { streets: sanborn?.streets || [] });
+    this.trees = buildTrees({ osm, terrain, quality, canopy, streets, blocked: (x, z) => this.anyFootprint(x, z), leafTex: await leafTex });
     scene.add(this.trees);
     this.cars = buildCars({ osm, terrain, quality, blocked: (x, z) => this.anyFootprint(x, z), nearYear });
     scene.add(this.cars);
-    this.lampPosts = buildLamps({ osm, terrain, blocked: (x, z) => this.anyFootprint(x, z), nearYear });
+    this.lampPosts = buildLamps({ osm, terrain, streets, blocked: (x, z) => this.anyFootprint(x, z), nearYear });
     scene.add(this.lampPosts);
     // people on the walks, dressed for their years, and traffic on the main streets (moved on the GPU)
     scene.add(buildPeople({ osm, terrain, quality, nearYear, records }));
@@ -262,7 +264,7 @@ class GaTech extends SpotApp {
       addEventListener('keydown', (e) => { if (e.code === 'KeyG') done(); });
       setTimeout(done, 25000);
     }
-    progress(0.95, 'Opening the campus'); await this.nextFrame();
+    progress(0.95, 'Sounding the whistle'); await this.nextFrame();
   }
 
   // ------------------------------------------------- footprints by place --

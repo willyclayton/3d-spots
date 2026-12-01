@@ -94,6 +94,8 @@ export function yearText(r) {
   if (r.undated && r.mapBy) return r.mapAfter ? `not recorded; between ${r.mapAfter} and ${r.mapBy} (USGS maps)` : `not recorded; standing by ${r.mapBy} (USGS map)`;
   if (r.undated && r.seenHow === 'aerial') return `not recorded; standing by ${r.seenBy} (aerial photograph)`;
   if (r.undated && r.seenHow === 'lidar') return 'not recorded; standing by 2018 (lidar survey)';
+  if (r.undated && r.seenHow === 'record' && /campus map of 1972/.test(r.src || '')) return `not recorded; standing by ${r.seenBy} (campus map)`;
+  if (r.undated && r.seenHow === 'record' && /aerial photograph of/.test(r.src || '')) return `not recorded; standing by ${r.seenBy} (aerial photograph)`;
   if (r.undated) return r.seenBy ? `not recorded; standing by ${r.seenBy}` : 'not confirmed';
   return r.yt || String(r.built);
 }

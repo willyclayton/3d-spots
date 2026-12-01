@@ -21,12 +21,12 @@ const recs = full
 if (full) {
   process.stdout.write(JSON.stringify(recs.map((r) => ({ id: r.id, partOf: r.partOf || '', name: r.name || '', num: r.num || '', campus: !!r.campus, built: r.built, gone: r.gone < 9999 ? r.gone : null,
     undated: !!r.undated, hidden: !!r.hidden, from: r.from, src: r.src || '', h: Math.round(r.h), cx: Math.round(r.cx), cz: Math.round(r.cz), area: Math.round(r.area),
-    ring: r.polys[0][0].map(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10]) }))));
-  process.exit(0);
+    ring: r.polys[0][0].map(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10]) }))), () => process.exit(0));   // (exit once written: a pipe takes 64 KB at a time)
+} else {
+  const out = recs.filter((r) => !r.techwood && !r.schematic).map((r) => ({
+    id: r.id, partOf: r.partOf || null, name: r.name, num: r.num, campus: r.campus, built: r.built, gone: r.gone,
+    undated: !!r.undated, seenBy: r.seenBy, nbhd: r.nbhd || '', lost: !!r.lost, cx: Math.round(r.cx), cz: Math.round(r.cz),
+    area: Math.round(r.area), ring: r.lost ? r.polys[0][0].map(([x, z]) => [Math.round(x), Math.round(z)]) : undefined,
+  }));
+  process.stdout.write(JSON.stringify(out));
 }
-const out = recs.filter((r) => !r.techwood && !r.schematic).map((r) => ({
-  id: r.id, partOf: r.partOf || null, name: r.name, num: r.num, campus: r.campus, built: r.built, gone: r.gone,
-  undated: !!r.undated, seenBy: r.seenBy, nbhd: r.nbhd || '', lost: !!r.lost, cx: Math.round(r.cx), cz: Math.round(r.cz),
-  area: Math.round(r.area), ring: r.lost ? r.polys[0][0].map(([x, z]) => [Math.round(x), Math.round(z)]) : undefined,
-}));
-process.stdout.write(JSON.stringify(out));

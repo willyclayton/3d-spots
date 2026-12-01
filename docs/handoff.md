@@ -18,6 +18,11 @@ brick relief, concrete and siding close up (5.14). Card photographs from before 
 left off; caches carry the site's name; tool docstrings fixed (11.1). The assessor's site still
 resets the connection from this build machine.
 
+Then: **street names** along the streets by year (6.18); **the campus map of 1972** (4.7.10,
+`tools/gen_map1972.py`) dates nine Greek houses, the 2000 photograph two more (18 of 37 houses
+stand in 1999, was 9); old Sanborn houses no longer stand inside campus buildings; trees and lamp
+posts are off the streets; a Georgia Tech loading screen with "Best viewed on desktop" (6.19).
+
 ## What is left, most useful first
 
 1. **Date the 1984–1999 buildings and the undated ~1,000, and shrink the 2000 and 2014 jumps.**
@@ -27,25 +32,30 @@ resets the connection from this build machine.
    network. Aerial photographs before 2000 (USGS 1993/1999 orthophotos, EarthExplorer) would move
    the 2000 wave earlier. Many of the 2014 wave may plainly stand on the 2000 photograph: re-run
    the aerial comparison on them (it needs the 1.3 GB aerial cache).
-2. **More Sanborn sheets of 1911**: volume 1 sheets 47, 57, 60 and 73–88 (west of Cherry Street,
+2. **The chapters' houses of 1999 that are gone.** Where today's Greek house went up after 2000
+   (TKE, ZTA, ΑΓΔ, ΔΥ and others), the 1972 map and the 2000 photograph show the older house the
+   chapter lived in; OpenStreetMap does not have them. Trace them from the fitted map and add them
+   as lost buildings, 1972 to 2000 (`tools/data/map1972_report.md`, "Open"). Then read the rest of
+   the 1972 map (Home Park, Techwood) by eye: it could date hundreds of buildings before 2000.
+3. **More Sanborn sheets of 1911**: volume 1 sheets 47, 57, 60 and 73–88 (west of Cherry Street,
    the Hemphill neighbourhood, Home Park, Tenth Street, Spring Street). The tool takes a sheet
    with four control crossings and street centre lines (`SHEETS` in `tools/gen_sanborn.py`).
    That would also replace the schematic West Hemphill houses.
-3. **Ends for 402 Sanborn buildings** shown only through 1911 or 1954: the 1928/1949 Atlanta
+4. **Ends for 402 Sanborn buildings** shown only through 1911 or 1954: the 1928/1949 Atlanta
    aerial photographs (Georgia State University's collection) or the 1932 and 1950 Sanborn
    volumes, if a scan turns up elsewhere.
-4. **Storeys from the Sanborn sheets** (the numbers in each building's corner) need OCR; heights
+5. **Storeys from the Sanborn sheets** (the numbers in each building's corner) need OCR; heights
    are by material and size now.
-5. **People**: walkers turn back at segment ends instead of following the walks; traffic ignores
+6. **People**: walkers turn back at segment ends instead of following the walks; traffic ignores
    junctions. A route graph from `directions.js` could drive both.
-6. **The Bill Moore Student Success Center**: the Fact Book says 1992, our sources 1996; and the
+7. **The Bill Moore Student Success Center**: the Fact Book says 1992, our sources 1996; and the
    other seven disagreements in `tools/data/factbook_report.md`.
-7. **Photographs still missing** for Emerson, Old Civil Engineering, Guggenheim, Cloudman, Couch,
+8. **Photographs still missing** for Emerson, Old Civil Engineering, Guggenheim, Cloudman, Couch,
    the 1939–47 East Campus halls, the Naval Armory, Hightower, Price Gilbert and the fraternity
    houses (`tools/data/histphotos_report.md`).
-8. Smaller: the stadium's upper-deck corners end square; the Clark Howell rows by Gresham
+9. Smaller: the stadium's upper-deck corners end square; the Clark Howell rows by Gresham
    Street.
-9. **Weathering** (5.14) is by age only; a building known to have been cleaned or re-clad could
+10. **Weathering** (5.14) is by age only; a building known to have been cleaned or re-clad could
    reset it (a `cleaned` year in the history table). Pale stone and painted trim do not weather
    yet.
 

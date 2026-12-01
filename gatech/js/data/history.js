@@ -187,8 +187,21 @@ Object.assign(BY_NUM, {
   '334': { ...GREEK, y: 1995, yt: 'begun 1995', note: 'Alpha Delta Pi (Zeta Omicron) took its first house on campus, a house of 1932, in 1980, and began this new house in 1995.', src: 'Alpha Delta Pi, Zeta Omicron chapter history' },
   '335': { ...GREEK, y: 2018, note: 'Delta Chi’s house at 176 Fifth Street, finished in 2018 in place of the chapter’s house of 2005 on the same lot. Before 2005 the chapter lived in a house of 1920 that it bought in 1997.', src: 'Georgia Tech Delta Chi (gtdeltachi.com)' },
   '318': { ...GREEK, by: 2002, note: 'Phi Kappa Theta’s house at 800 Fowler Street.', src: 'reported by someone who knew the campus: the Fowler Street fraternity houses stood before 2003' },
-  '302': { ...GREEK, by: 1992, note: 'Alpha Tau Omega, the first fraternity at Georgia Tech (1888), at 205 Fourth Street. Georgia Tech’s archives hold drawings for renovating its house dated February 1992, so it stood by then.', src: 'Georgia Tech Archives (house renovation drawings, 1992)' },
+  '302': { ...GREEK, by: 1972, note: 'Alpha Tau Omega, the first fraternity at Georgia Tech (1888), at 205 Fourth Street. Georgia Tech’s campus map of 1972 draws this house in today’s outline, so it stood by then; the archives also hold drawings for renovating it dated February 1992.', src: 'Georgia Tech campus map of 1972 (Georgia Tech Archives, Campus Map Collection VAC355); Georgia Tech Archives (house renovation drawings, 1992)' },
 });
+// Houses that Georgia Tech's campus map of 1972 draws in today's outline (the map was fitted to the
+// campus and each house compared by eye: same shape, same place; tools/data/map1972_report.md).
+// The map draws Georgia Tech's buildings filled and everyone else's in outline. It shows the
+// houses stood by 1972, not when they went up.
+const MAP72 = { by: 1972, src: 'Georgia Tech campus map of 1972 (Georgia Tech Archives, Campus Map Collection VAC355)' };
+for (const [n, who] of [['308', 'Delta Tau Delta'], ['307', 'Delta Sigma Phi'], ['311', 'Kappa Sigma'], ['312', 'Lambda Chi Alpha'], ['323', 'Sigma Alpha Epsilon'], ['326', 'Sigma Phi Epsilon'], ['317', 'Phi Kappa Tau'], ['321', 'Psi Upsilon']]) {
+  BY_NUM[n] = { ...GREEK, ...MAP72, note: `${who}’s house. Georgia Tech’s campus map of 1972 draws it in today’s outline, so it stood by then; when it went up is not recorded here.` };
+}
+// on the county's aerial photograph of 2000 in today's outline (compared by eye; the photograph
+// comparison of gen_aerial.py had left them undated)
+for (const [n, who] of [['331', 'Alpha Chi Omega'], ['329A', 'Theta Xi']]) {
+  BY_NUM[n] = { ...GREEK, by: 2000, src: 'Fulton County aerial photograph of 2000 (compared by eye)', note: `${who}’s house. It is on Fulton County’s aerial photograph of 2000, the earliest the county has, in today’s outline, so it stood by then; when it went up is not recorded here.` };
+}
 
 // ---------------------------------------- by name (buildings without a number)
 export const BY_NAME = {
