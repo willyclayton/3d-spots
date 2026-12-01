@@ -146,6 +146,9 @@ export function makePlaces(records, terrain, extras) {
   for (const r of records) {
     if (r.partOf || !r.name || r.techwood || r.clarkhowell) continue;
     if (!r.campus && !byKey(r)) continue;
+    // (the fire-insurance maps' unnamed buildings stay on the map but out of the list: a list of
+    // "Georgia Tech building" tells the visitor nothing)
+    if (r.sanborn && !byKey(r) && /^(Georgia Tech building|House|Building)$/.test(r.name)) continue;
     const key = r.name + '|' + r.built + '|' + r.num;
     if (used.has(key)) continue;
     used.add(key);

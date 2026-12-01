@@ -105,7 +105,7 @@ export class TechYears {
     app.tour?.active && app.tour.stop();
     app.tourPrepare?.();
     app.clock.pause();
-    app.clock.set(Math.min(y - 0.5, YEAR1));
+    app.clock.set(Math.min(y - 0.5, YEAR1), { quiet: true });
     app.follow = false;
     if (fly) this.dormRec() ? this.flyToDorm() : app.flyToView('default');
   }
@@ -128,7 +128,7 @@ export class TechYears {
     const r = this.app.records.find((q) => q.id === id);
     if (!r) return;
     const y = this.app.clock.year;
-    if (!(y >= r.built && y < r.gone)) { this.app.clock.pause(); this.app.clock.set(Math.min(Math.floor(r.built) + 0.5, YEAR1)); }
+    if (!(y >= r.built && y < r.gone)) { this.app.clock.pause(); this.app.clock.set(Math.min(Math.floor(r.built) + 0.5, YEAR1), { quiet: true }); }
     this.close();
     this.app.showRecord(r);
     const g = this.app.terrain.heightAt(r.cx, r.cz), d = Math.max(80, Math.sqrt(r.area) * 3);

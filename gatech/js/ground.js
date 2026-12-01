@@ -36,9 +36,11 @@ export class Terrain {
     this.flats = [];
   }
   async load(url) { await this.hf.load(url); return this; }
-  heightAt(x, z) {
+  // (year: the ground of that year; a platform cut later is not there yet)
+  heightAt(x, z, _unused, year = Infinity) {
     let h = this.hf.at(x, z);
     for (const f of this.flats) {
+      if (year < f.from) continue;
       const dx = x - f.cx, dz = z - f.cz;
       const u = Math.abs(dx * f.ex + dz * f.ez) - f.L, v = Math.abs(-dx * f.ez + dz * f.ex) - f.W;
       const d = Math.hypot(Math.max(u, 0), Math.max(v, 0));
@@ -49,9 +51,20 @@ export class Terrain {
     return h;
   }
   // level the ground round a rectangle (centre, axis, half sizes) at the height of its centre
-  addFlat(O, padL, padW, blend) {
+  // from the year it was cut (before it, the hillside as it was)
+  addFlat(O, padL, padW, blend, from = -Infinity) {
     const h = this.hf.at(O.cx, O.cz);
-    this.flats.push({ cx: O.cx, cz: O.cz, ex: O.ex, ez: O.ez, L: O.L + padL, W: O.W + padW, h, blend });
+    this.flats.push({ cx: O.cx, cz: O.cz, ex: O.ex, ez: O.ez, L: O.L + padL, W: O.W + padW, h, blend, from });
+  }
+  // the hillside before a platform was cut: a patch of ground over it, drawn only before that year
+  // (the main ground leaves the same rectangle out then: see the material's uPit)
+  pitPatch() {
+    const f = this.flats.find((q) => q.from > -Infinity);
+    if (!f) return null;
+    const hl = f.L + f.blend + 8, hw = f.W + f.blend + 8, step = 4;
+    const ext = [Math.abs(f.ex) * hl + Math.abs(f.ez) * hw, Math.abs(f.ez) * hl + Math.abs(f.ex) * hw];   // (L runs along (ex, ez))
+    const line = (c, e) => { const a = []; for (let v = c - e; v < c + e + step; v += step) a.push(v); return a; };
+    return gridGeometry(line(f.cx, ext[0]), line(f.cz, ext[1]), (x, z) => this.hf.at(x, z));
   }
 
   build(quality = 'high') {
@@ -134,13 +147,17 @@ export class Terrain {
     return { land1: this.land1, land2: this.land2 };
   }
 
-  material() {
+  // patch: the material of the hillside patch (pitPatch) rather than of the main ground
+  material(patch = false) {
     const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96 });
+    const f = this.flats.find((q) => q.from > -Infinity);
     const U = {
       uNoise: { value: TEX.noise }, tLand1: { value: this.land1 }, tLand2: { value: this.land2 }, tLand3: { value: this.land3 }, tLeaf: { value: this.leafTex || null },
       uLand: { value: new THREE.Vector3(LAND.x0, LAND.z0, LAND.size) }, uYear: BUILD.uYear,
       tGrass: { value: TEX.lawn || TEX.grass }, tGrassN: { value: TEX.lawnN || TEX.grassN }, tSoil: { value: TEX.soil }, tSoilN: { value: TEX.soilN },
       tCob: { value: TEX.cobble }, tCobN: { value: TEX.cobbleN }, tAsph: { value: TEX.asphalt },
+      uPit: { value: new THREE.Vector4(f?.cx ?? 0, f?.cz ?? 0, f?.ex ?? 1, f?.ez ?? 0) },
+      uPitS: { value: new THREE.Vector4(f ? f.L + f.blend : 0, f ? f.W + f.blend : 0, f ? f.from : -1e9, patch ? 1 : 0) },
     };
     this.uniforms = U;
     m.onBeforeCompile = (sh) => {
@@ -152,12 +169,16 @@ export class Terrain {
         .replace('#include <common>', `#include <common>
           varying vec3 vWPos; varying vec3 vWNrm;
           uniform sampler2D uNoise, tLand1, tLand2, tLand3, tLeaf, tGrass, tGrassN, tSoil, tSoilN, tCob, tCobN, tAsph;
-          uniform vec3 uLand; uniform float uYear;
+          uniform vec3 uLand; uniform float uYear; uniform vec4 uPit, uPitS;
           float wGrass, wRoad, wPave, wSoil;`)
+        .replace('void main() {', `void main() {
+          vec2 pd = vWPos.xz - uPit.xy;
+          bool inPit = uYear < uPitS.z && abs(dot(pd, uPit.zw)) < uPitS.x && abs(pd.y * uPit.z - pd.x * uPit.w) < uPitS.y;
+          if (inPit != (uPitS.w > 0.5)) discard;`)
         .replace('#include <map_fragment>', ALBEDO)
         .replace('#include <normal_fragment_maps>', NORMAL);
     };
-    m.customProgramCacheKey = () => 'gt-ground-4';
+    m.customProgramCacheKey = () => 'gt-ground-5';
     return m;
   }
 }

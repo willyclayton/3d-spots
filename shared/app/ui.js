@@ -33,7 +33,9 @@ export function createUI(app, act) {
   $('search').addEventListener('input', (e) => {
     const q = e.target.value.trim().toLowerCase();
     for (const { b, p } of items.values()) {
-      const hit = !q || p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q);
+      // (the description without its citations in brackets: "library" should not find every
+      // building whose source is the Library of Congress)
+      const hit = !q || p.name.toLowerCase().includes(q) || (p.descQ ??= (p.desc || '').replace(/\([^)]*\)/g, '').toLowerCase()).includes(q);
       b.classList.toggle('hidden', !hit);
     }
     for (const sec of list.children) sec.classList.toggle('hidden', ![...sec.querySelectorAll('.pl-item')].some((x) => !x.classList.contains('hidden')));

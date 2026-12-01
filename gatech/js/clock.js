@@ -40,12 +40,15 @@ export class YearClock {
     return n;
   }
 
-  set(year, { stop = true } = {}) {
+  // quiet: the site moved the clock itself (a class year, a place): no note on the sources' waves
+  set(year, { stop = true, quiet = false } = {}) {
     if (stop) this.anim = null;
     this.year = Math.max(YEAR0, Math.min(YEAR1 + 0.999, year));
     BUILD.uYear.value = this.year;
     this.onYear?.(this.year);
+    this._quiet = quiet;
     this.render();
+    this._quiet = false;
   }
   play() { if (this.year >= YEAR1) this.set(YEAR0); this.playing = true; this.anim = null; this.render(); this.onPlay?.(); }
   pause() { this.playing = false; this.anim = null; this.render(); }
@@ -140,7 +143,7 @@ export class YearClock {
     $('ybPlay').setAttribute('aria-label', this.playing ? 'Pause' : 'Play');
     const Y = Math.floor(y + 1e-6);
     if (Y === this._last) return;
-    if (this._last !== undefined) this.noteWave(this._last, Y);
+    if (this._last !== undefined && !this._quiet) this.noteWave(this._last, Y);
     this._last = Y;
     $('ybYear').textContent = Y;
     $('ybName').textContent = schoolName(Y);
@@ -153,7 +156,7 @@ export class YearClock {
     let cur = null;
     for (const m of MILESTONES) if (m.y === Y) cur = m;
     const hiddenN = Y < YEAR1 ? this.undatedLate(Y) : 0;
-    const note = hiddenN ? `${hiddenN} buildings with no recorded date appear later, from when they were first mapped` : '';
+    const note = hiddenN ? `${hiddenN.toLocaleString('en-US')} more buildings appear later, when they were first recorded (their own dates are not known)` : '';
     $('ybNews').textContent = cur ? cur.label + (parts.length ? ' · ' + parts.join(' · ') : '') : parts.length ? parts.join(' · ') : note;
     $('ybNews').title = cur ? cur.text : '';
     $('ybNews').classList.toggle('yb-note', !cur && !parts.length && !!note);   // (the long note: phones leave it out)
@@ -190,14 +193,14 @@ function waveText(w, fwd) {
     ? `${Y}: Home Park’s ${n} houses appear together. The neighbourhood was built up from 1901; no house’s own date is recorded`
     : `Before ${Y}: Home Park’s ${n} houses leave the map. The neighbourhood was built up from 1901, but no house’s own date is recorded`;
   if (w.src === AERIAL && w.firstAerial) return fwd
-    ? `${Y}: Fulton County’s first aerial photograph. ${n} buildings appear at once: they stood by ${Y}, but when each was built is not recorded`
-    : `Before ${Y}, the county’s first aerial photograph, there is no record of ${n} buildings, so they leave the map (many are older)`;
+    ? `${Y}: ${n} buildings appear at once. Not a building boom: the county’s first aerial photograph, of ${Y}, is the earliest record of them, and many are older`
+    : `Before ${Y}: ${n} buildings disappear. Not a clearance: the county’s first aerial photograph, of ${Y}, is the earliest record of them, and many are older`;
   if (w.src === AERIAL) return fwd
     ? `${Y}: ${n} buildings first seen on the county’s aerial photograph of ${Y}`
     : `Before ${Y}: ${n} buildings first seen on the county’s aerial photograph of ${Y} leave the map`;
   if (w.src === OSMFIRST) return fwd
-    ? `${Y}: ${n} buildings appear because ${Y} is when they were first traced in OpenStreetMap. Many are older; no earlier record of them was found`
-    : `Before ${Y}: ${n} buildings leave the map. Their only record is OpenStreetMap, where they were first traced in ${Y}`;
+    ? `${Y}: ${n} buildings appear at once. Not a building boom: they were first traced in OpenStreetMap in ${Y}, the earliest record found, and many are older`
+    : `Before ${Y}: ${n} buildings disappear. Not a clearance: their earliest record is OpenStreetMap, traced in ${Y}, and many are older`;
   if (w.src === TOPO) return fwd
     ? `${Y}: ${n} buildings first seen on the USGS map of ${Y}`
     : `Before ${Y}: ${n} buildings first seen on the USGS map of ${Y} leave the map`;

@@ -94,7 +94,8 @@ class GaTech extends SpotApp {
     // Grant Field lies level in a bowl cut into the slope (the ground here falls ~8 m west to east):
     // level the pitch and the stands' footprint before anything is placed on the ground
     const pitch = osm.areas.find((ar) => ar.name && /Grant Field/.test(ar.name));
-    if (pitch) terrain.addFlat(obb(pitch.p[0].map(([x, z]) => [x / osm.scale, z / osm.scale])), 34, 42, 26);
+    // (from 1913, the students' first stand: before it the hillside, and the houses there stood on it)
+    if (pitch) terrain.addFlat(obb(pitch.p[0].map(([x, z]) => [x / osm.scale, z / osm.scale])), 34, 42, 26, 1913);
     const records = buildCatalog(osm, terrain, topo, { survey: survey || {}, aerial, lidar, roofs, wiki: wiki || {}, inventory, factbook, sanborn });
     this.records = records;
     // photographs from the Wikipedia articles about the buildings (tools/gen_photos.py)
@@ -127,6 +128,8 @@ class GaTech extends SpotApp {
     const ground = new THREE.Mesh(t.geometry, gmat); ground.receiveShadow = true; ground.name = 'terrain';
     const skirt = new THREE.Mesh(t.skirt, gmat); skirt.name = 'terrain-skirt';
     scene.add(ground, skirt);
+    const pit = terrain.pitPatch();
+    if (pit) { const m = new THREE.Mesh(pit, terrain.material(true)); m.receiveShadow = true; m.name = 'terrain-hillside'; scene.add(m); }
 
     progress(0.45, 'Raising the buildings'); await this.nextFrame();
     const { mesh, triRec } = buildBuildings(records, terrain);
@@ -206,7 +209,8 @@ class GaTech extends SpotApp {
     // the clock
     this.time = 0;
     this.clock = new YearClock({ records, onYear: (y) => this.onYear(y) });
-    this.clock.onNote = (t) => this.ui.toast?.(t, 6500, 'wide');
+    // (not during a tour, whose card tells the story)
+    this.clock.onNote = (t) => { if (!this.tour?.active) this.ui.toast?.(t, 6500, 'wide'); };
     this.BUILD = BUILD;   // (the buildings' uniforms, for tests)
     const p = this.params;
     const start = p.has('year') ? parseFloat(p.get('year')) : p.has('tour') || p.has('place') ? YEAR1 : 1885;
@@ -219,6 +223,7 @@ class GaTech extends SpotApp {
     for (const ev of ['pointerdown', 'wheel']) renderer.domElement.addEventListener(ev, takeOver, { passive: true });
     addEventListener('keydown', (e) => { if (/^(Key[WASDQE]|Arrow)/.test(e.code) && !/INPUT|SELECT|TEXTAREA/.test(e.target?.tagName || '')) takeOver(); });
     this.bindViews();
+    document.getElementById('toolbar')?.addEventListener('click', () => this.closePlacesSheet(), true);
     this.bindPicking();
     this.bindAim();
 
@@ -229,6 +234,7 @@ class GaTech extends SpotApp {
     // Street View is the walk mode: the Street View button (or V) stands you where the map is
     // looking, as a press on Buzz does, and Explore (or Esc) takes you back to that map view
     this.setMode = (m, o) => {
+      this.closePlacesSheet();
       if (m !== 'orbit' && this.blueprint.active) this.toggleBlueprint(false);
       if (this.streetView && !this._svBusy && m !== this.state.mode && (m === 'walk' || this.state.mode === 'walk') && m !== 'fly') {
         this._svBusy = true;
@@ -378,7 +384,7 @@ class GaTech extends SpotApp {
     if (p && p.year !== undefined && this.clock && !opts.keepYear) {
       const y = this.clock.year;
       const gone = p.gone ?? 99999;
-      if (!(y >= p.year && y < gone)) { this.clock.pause(); this.clock.set(Math.min(p.year, YEAR1)); }
+      if (!(y >= p.year && y < gone)) { this.clock.pause(); this.clock.set(Math.min(p.year, YEAR1), { quiet: true }); }
     }
     this.follow = false; this.markView(null);
     return super.selectPlace(id, opts);
@@ -506,6 +512,16 @@ class GaTech extends SpotApp {
     if (this.blueprint?.active) this.blueprint.draw();
   }
 
+  // on a phone the places list is a sheet over most of the screen: it goes away when the visitor
+  // turns to anything else (a toolbar button, a mode, the tour)
+  closePlacesSheet() {
+    if (innerWidth > 860) return;
+    const el = document.getElementById('places');
+    if (!el?.classList.contains('open')) return;
+    el.classList.remove('open');
+    document.getElementById('placesBtn')?.setAttribute('aria-expanded', 'false');
+  }
+
   // ------------------------------------------------------- one-tap views --
   bindViews() {
     const bar = document.getElementById('viewChips');
@@ -544,11 +560,15 @@ class GaTech extends SpotApp {
       const xs = recs.map((r) => r.cx).sort((a, b) => a - b), zs = recs.map((r) => r.cz).sort((a, b) => a - b);
       const mx = xs[xs.length >> 1], mz = zs[zs.length >> 1];
       const ds = recs.map((r) => Math.hypot(r.cx - mx, r.cz - mz)).sort((a, b) => a - b);
-      const lim = Math.max(300, ds[Math.floor(ds.length * 0.85)] * 1.3);
+      const lim = Math.max(300, ds[Math.floor(ds.length * 0.8)] * 1.1);   // (the core: the overview should show buildings, not fog)
       recs = recs.filter((r) => Math.hypot(r.cx - mx, r.cz - mz) <= lim);
     }
     const [p, t] = this.cfg.views.default;
-    return frameRecords(this, recs, { az: Math.atan2(p[0] - t[0], p[2] - t[2]), elev: 0.52, minR: 130, pad: 45 });
+    // (closer and steeper than a frame round every building: from 30 degrees and the whole
+    // circle, half the screen was sky and haze and the campus a patch in the middle)
+    const f = frameRecords(this, recs, { az: Math.atan2(p[0] - t[0], p[2] - t[2]), elev: 0.62, minR: 130, pad: 10 });
+    if (f) f.pos.lerp(f.target, 0.35);
+    return f;
   }
   // the page opens on the campus of its year (unless a view, place, tour or walk was asked for)
   startView(params) {
@@ -623,7 +643,11 @@ class GaTech extends SpotApp {
     if (!this.scooter && this.streetView && this.directions) this.scooter = new Scooter(this);
     this.scooter?.update(dt);
     this.directions?.update(dt);
-    if (this.wantPlay && this.time > 1.0 && !this.tour.active) { this.wantPlay = false; this.clock.play(); }
+    if (this.wantPlay && this.time > 1.0 && !this.tour.active) {
+      this.wantPlay = false; this.clock.play();
+      // (a first visit opens on the empty hillside of 1885: say what is happening)
+      this.ui.toast?.('Georgia Tech from its charter in 1885 to today. Drag the year or press pause to stop at any year.', 7000, 'wide');
+    }
     this.clock.update(dt);
     if (this.state.selected === null && BUILD.uSel.value !== -1) BUILD.uSel.value = -1;
     // lights come on in the windows at dusk

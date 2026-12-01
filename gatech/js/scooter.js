@@ -113,7 +113,9 @@ export class Scooter {
       if (this.active) { this.stop(); return; }
       const r = fresh.getBoundingClientRect();
       m.style.left = Math.max(8, Math.min(innerWidth - 300, r.left)) + 'px';
-      m.style.bottom = (innerHeight - r.top + 10) + 'px';
+      // (above the year bar, which nothing may cover)
+      const yb = document.getElementById('yearBar')?.getBoundingClientRect();
+      m.style.bottom = (innerHeight - Math.min(r.top, yb && yb.height ? yb.top : r.top) + 10) + 'px';
       m.classList.toggle('hidden');
     });
     addEventListener('pointerdown', (e) => { if (!m.contains(e.target) && e.target !== fresh) close(); });

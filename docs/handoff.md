@@ -1,87 +1,90 @@
-# Handoff: Georgia Tech through time (1 December 2026, feedback pass)
+# Handoff: Georgia Tech through time (1 December 2026, first-visit review)
+
+Read this first in a new session; it is written so the chat that produced it can be cleared.
 
 ## Where things stand
 
-Live at `gatech/`. Since the last handoff: official dates from the Fact Books (70 buildings), the
-1899 and 1911 neighbourhoods and streets from the Sanborn maps (749 demolished buildings), "Your
-Tech years" (class year, dorm, share link and picture), people and traffic by era with game-day
-crowds, 15 more yearbook photographs, and the GT switch (Georgia Tech's buildings in gold). All
-tests pass; phone heap 199 MB. Details and the reasons behind each choice: `campus-guidebook.md`
-(4.7.3b, 4.8b, 5.10b, 6.15, 6.16, pitfalls 10.2).
+Live at `gatech/` (on `main`). Georgia Tech's campus in any year 1885–today: about 6,000
+buildings dated from sources, tours, Your Tech years, Street View, walking directions, people and
+traffic by era, yearbook and archive photographs on the cards. Every choice and its reasons are in
+`campus-guidebook.md`; pitfalls in 10.2, open items in 11.1, changelog in 11.2.
 
-Later on 1 December: **why 1999→2000 jumps by about 2,000 buildings**. It is not a boom: 2000 is the
-county's first aerial photograph, and the undated buildings appear from their first evidence.
-2014 does the same (2,728 first traced in OpenStreetMap that year). The clock now says so in a
-passing note whenever it crosses such a year, either way (guidebook 6.17). Buildings now
-**weather with age**: rain run-off, damp, stains, roof ponding and algae, plus per-brick colour,
-brick relief, concrete and siding close up (5.14). Card photographs from before the building are
-left off; caches carry the site's name; tool docstrings fixed (11.1). The assessor's site still
-resets the connection from this build machine.
+Earlier on 1 December (guidebook sections in brackets): Fact Book dates (4.7.3b); the Sanborn
+neighbourhoods of 1899 and 1911 (4.8b); Your Tech years (6.15); the GT switch (6.16); notes on the
+2000 and 2014 jumps, which are sources, not booms (6.17); weathering (5.14); street names (6.18);
+the 1972 campus map dating Greek houses (4.7.10); the loading screen (6.19); the owner's feedback
+pass: fixed-size year bar, quick and full tours, toolbar order, Fly without mouse capture (6.20).
 
-Then: **street names** along the streets by year (6.18); **the campus map of 1972** (4.7.10,
-`tools/gen_map1972.py`) dates nine Greek houses, the 2000 photograph two more (18 of 37 houses
-stand in 1999, was 9); old Sanborn houses no longer stand inside campus buildings; trees and lamp
-posts are off the streets; a Georgia Tech loading screen with "Best viewed on desktop" (6.19).
+## This session (latest last)
 
-Then, from the owner's walk through the site (guidebook 6.20): the **year bar no longer changes
-size** (a shared `.note` margin and a line that came and went); **two history tours**, a quick one
-of the highlights (the default) and the full one, which now stays on the main campus (at most three
-views a stop, no crossing the campus for one building); **street names** hidden while the tour
-plays and following the camera every frame; the toolbar in order **Tour, Your years, Explore, Fly,
-Street View, Directions**, Street View a mode you press on and off; **Fly no longer captures the
-mouse** (drag to look, Esc lands); a **Reverse scroll** setting; **people** in greys, browns and
-boaters with shirts and ties instead of black suits and tall black hats; **trees** in lobes, four
-shapes a species.
+1. **People and traffic follow routes through junctions** (5.10c): route graphs of the walks and
+   arterials, routes resampled into a float texture, headings turning through corners; cars no
+   longer pop at every segment end. Phone heap still 199 MB.
+2. **Yearbook photographs 1956–1970** (4.9d): 5 added (the Coliseum 1958 and 1964, Van Leer 1966
+   and 1969, Howey's first, 1968). Captions after 1955 rarely name buildings; the fraternity
+   pages draw their houses rather than photograph them.
+3. **First-visit review** (6.21), desktop and iPhone 13, and fixes:
+   - phone: the Places sheet closes when the visitor taps the toolbar or changes mode; the Tour
+     menu opens above the year bar instead of over it;
+   - the long dark "shadow" across the empty 1885 field was the stadium bowl's wall: the bowl is
+     now cut only from 1913 (a patch of the natural hillside before);
+   - the opening playback from 1885 says what it is doing;
+   - search ignores bracketed citations ("library" no longer finds every Sanborn building), and
+     the unnamed Sanborn buildings are out of the Places list;
+   - the overview of today is closer and steeper (less sky and haze);
+   - the source notes in plainer words, and not when the site jumps the clock itself (Your
+     years, a place, a tour);
+   - street names keep off the header and open sheets; "tap" wording in Street View on touch;
+   - shaders compile behind the loading screen before "Ready"; "Sun's date" in More.
 
-Then: **walkers follow the walks through junctions and traffic drives through them** (5.10c):
-route graphs, routes resampled into a float texture on the GPU, headings turning through corners,
-no more cars popping at every segment end.
+## Next steps, most useful first
 
-## What is left, most useful first
+**For the visitor (from the review, not done yet)**
 
-0. **The Greek houses the owner remembers from the 1980s** (17 of 37 houses stand in 1985). Ask the
-   owner which chapters and where (a recollection is a source here, as for ΦΚΘ), and look for the
-   chapters' house histories; the imagery comparison is in guidebook 11.1. The **Blue Print
-   fraternity sections give each chapter's house address** by year (to 1980): match them to the
-   footprints (OpenStreetMap's addresses, in the raw download) to date the houses (4.9c).
-   **Photographs after 1930**: the owner said yes; 16 added from 1939–1955 (4.9c) and 5 from
-   1958–1969 (4.9d).
-1. **Date the 1984–1999 buildings and the undated ~1,000, and shrink the 2000 and 2014 jumps.**
-   The Fulton County assessor's *year built* per parcel would date most; its site
-   (`iaspublicaccess.fultoncountyga.gov`) resets the connection from the build machine (tried again
-   1 December; the county's GIS parcel layer has no year built). Try it first on any new
-   network. Aerial photographs before 2000 (USGS 1993/1999 orthophotos, EarthExplorer) would move
-   the 2000 wave earlier. Many of the 2014 wave may plainly stand on the 2000 photograph: re-run
-   the aerial comparison on them (it needs the 1.3 GB aerial cache).
-2. **The chapters' houses of 1999 that are gone.** Where today's Greek house went up after 2000
-   (TKE, ZTA, ΑΓΔ, ΔΥ and others), the 1972 map and the 2000 photograph show the older house the
-   chapter lived in; OpenStreetMap does not have them. Trace them from the fitted map and add them
-   as lost buildings, 1972 to 2000 (`tools/data/map1972_report.md`, "Open"). Then read the rest of
-   the 1972 map (Home Park, Techwood) by eye: it could date hundreds of buildings before 2000.
-3. **More Sanborn sheets of 1911**: volume 1 sheets 47, 57, 60 and 73–88 (west of Cherry Street,
-   the Hemphill neighbourhood, Home Park, Tenth Street, Spring Street). The tool takes a sheet
-   with four control crossings and street centre lines (`SHEETS` in `tools/gen_sanborn.py`).
-   That would also replace the schematic West Hemphill houses.
-4. **Ends for 402 Sanborn buildings** shown only through 1911 or 1954: the 1928/1949 Atlanta
-   aerial photographs (Georgia State University's collection) or the 1932 and 1950 Sanborn
-   volumes, if a scan turns up elsewhere.
-5. **Storeys from the Sanborn sheets** (the numbers in each building's corner) need OCR; heights
-   are by material and size now.
-6. **People**: walkers and traffic now follow routes through junctions (guidebook 5.10c). Left:
-   traffic stopping at signals and behind cars, walkers stepping aside for each other.
-7. **The Bill Moore Student Success Center**: the Fact Book says 1992, our sources 1996; and the
-   other seven disagreements in `tools/data/factbook_report.md`.
-8. **Photographs still missing** for about 50 campus buildings of before 1975, among them Emerson,
-   Couch, Howell, Harrison, the 1961 and 1969 dormitories, Crosland Tower, Weber and the Greek
-   houses (the yearbooks of 1956–1970 name few buildings under photographs: guidebook 4.9d).
-9. Smaller: the stadium's upper-deck corners end square; the Clark Howell rows by Gresham
-   Street.
-10. **Weathering** (5.14) is by age only; a building known to have been cleaned or re-clad could
-   reset it (a `cleaned` year in the history table). Pale stone and painted trim do not weather
-   yet.
+A. **Check the changes on a real phone**: the opening (1885 playback and its note), the closer
+   overview, the Places sheet closing, loading time with the shader compile. The build machine's
+   software WebGL is too slow to judge feel or timing.
+B. **Your years and Help on phones** sit under More (the toolbar has six slots at 390 px). If
+   Your years should be one tap away, it could replace Fly on phones (Fly is awkward on touch).
+C. **Street names in early years** are today's (e.g. Tech Parkway in 1885) because the streets
+   themselves are today's outside the Sanborn sheets (11.1). Hiding names of streets with no
+   dated record before, say, 1950 would be a cheap stop-gap.
+D. **The labels toggle** (tag icon by GT) has only a tooltip; a word on desktop would help.
+
+**History and data**
+
+0. **The Greek houses the owner remembers from the 1980s** (17 of 37 stand in 1985). Ask the owner
+   which chapters and where (a recollection is a source here, as for ΦΚΘ). The Blue Print
+   fraternity sections of the 1930s–1970s give some chapter addresses (Chi Phi "its present house
+   at 720 Fowler Street", 1956–57, matches the 1929 house in OpenStreetMap): match addresses to
+   footprints (OSM addresses are in the raw download, `tools/.osm-cache/*.osm`).
+1. **Date the 1984–1999 buildings and the undated ~1,000; shrink the 2000 and 2014 jumps.** The
+   Fulton County assessor's *year built* would date most; `iaspublicaccess.fultoncountyga.gov`
+   still resets the connection from the build machine (tried again 1 December). Try it first on
+   any new network. USGS 1993/1999 orthophotos would move the 2000 wave earlier; many of the 2014
+   wave may stand on the 2000 photograph (re-run the aerial comparison; 1.3 GB cache).
+2. **The chapters' houses of 1999 that are gone** (TKE, ZTA, ΑΓΔ, ΔΥ and others): trace them from
+   the fitted 1972 map as lost buildings, 1972–2000 (`tools/data/map1972_report.md`, "Open");
+   then read the rest of the 1972 map (Home Park, Techwood).
+3. **More Sanborn sheets of 1911**: volume 1 sheets 47, 57, 60, 73–88 (`SHEETS` in
+   `tools/gen_sanborn.py`); would replace the schematic West Hemphill houses.
+4. **Ends for 402 Sanborn buildings** shown only through 1911 or 1954 (1928/1949 aerials at Georgia
+   State, or the 1932/1950 Sanborn volumes if a scan turns up).
+5. **Photographs still missing** for about 50 campus buildings of before 1975 (Emerson, Couch,
+   Howell, Harrison, the 1961 and 1969 dormitories, Crosland Tower, Weber, the Greek houses).
+   The Blue Prints 1956–1970 are read (4.9d); 1971–1980 are on SMARTech too (1971–73 and 1975 not
+   found by its search); the Technique and the Alumnus are other places to look.
+6. **Storeys from the Sanborn sheets** need OCR; heights are by material and size now.
+7. **People**: traffic does not stop at signals or behind cars; walkers pass through each other.
+   The owner said people are fine for now.
+8. **The Fact Book disagreements** (Bill Moore 1992 vs 1996, seven more in
+   `tools/data/factbook_report.md`).
+9. Smaller: the stadium's upper-deck corners end square; the Clark Howell rows by Gresham Street;
+   weathering by age only (a `cleaned` year could reset it).
 
 ## How to pick up
 
 Read `CLAUDE.md`, then the guidebook's checklist (10.1) and pitfalls (10.2). Run
 `python3 tools/stamp.py gatech` before every commit; run the tests in `tests/README.md` from a
-scratch folder.
+scratch folder (at least `tour_test.js main tour`, `phone_ui.js`, `perf_phone.js`). Work on the
+session branch; the owner has authorized pushing to `main`.

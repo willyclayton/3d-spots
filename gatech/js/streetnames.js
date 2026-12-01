@@ -122,6 +122,12 @@ export class StreetNames {
       const r = el.getBoundingClientRect();        // (offsetParent is null for fixed panels: use the size)
       if (r.width && r.height) reserved.push({ left: r.left - 4, right: r.right + 4, top: r.top - 4, bottom: r.bottom + 4 });
     }
+    // (and the header with the site's name, and whatever sheet or card is open: on a phone a
+    // street name sat on the title)
+    for (const el of document.querySelectorAll('.topbar .brand, .topbar h1, #places.open, #info:not(.hidden), #settings:not(.hidden), #years:not(.hidden), .tour-menu:not(.hidden)')) {
+      const r = el.getBoundingClientRect();
+      if (r.width && r.height) reserved.push({ left: r.left - 4, right: r.right + 4, top: r.top - 4, bottom: r.bottom + 4 });
+    }
     const lab = [...document.querySelectorAll('#labels .lbl.on')].map((e) => e.getBoundingClientRect());
     const max = W < 600 ? 9 : W < 1100 ? 16 : 24;
     const v = this._v, w = this._w;

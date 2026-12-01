@@ -178,7 +178,9 @@ export class StreetView {
     try { app.walkFrom(new THREE.Vector3(x, 0, z), -yawDeg); } finally { app._svBusy = false; }
     app.walk.pitch = 0.02; app.walk.apply();
     document.body.classList.add('street-view');
-    app.ui.toast?.('Street view: drag to look round · click the ground to walk there · click a building to read about it · Esc to go back');
+    app.ui.toast?.(matchMedia('(pointer: coarse)').matches
+      ? 'Street view: drag to look round · tap the ground to walk there · tap a building to read about it · Buzz to go back'
+      : 'Street view: drag to look round · click the ground to walk there · click a building to read about it · Esc to go back');
   }
 
   exit() {

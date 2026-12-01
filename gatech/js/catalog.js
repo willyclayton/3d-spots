@@ -157,7 +157,8 @@ export function buildCatalog(osm, terrain, topo = null, more = {}) {
   // the ground along the walls (every 3 m): a building on a slope stands at the top of it,
   // buried at most 0.6 m, and its walls go down to the lowest ground, where the lower floors
   // come out of the hill (as campus buildings on Atlanta's slopes do), never sunk into it
-  const groundOf = (polys) => {
+  // (a building gone before a platform was cut stood on the hillside as it was)
+  const groundOf = (polys, year = Infinity) => {
     let lo = Infinity, hi = -Infinity;
     for (const p of polys) {
       const r = p[0];
@@ -165,7 +166,7 @@ export function buildCatalog(osm, terrain, topo = null, more = {}) {
         const [ax, az] = r[i], [bx, bz] = r[(i + 1) % r.length];
         const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 3));
         for (let k = 0; k < n; k++) {
-          const h = terrain.heightAt(ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n, false);
+          const h = terrain.heightAt(ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n, false, year);
           lo = Math.min(lo, h); hi = Math.max(hi, h);
         }
       }
@@ -489,7 +490,7 @@ export function buildCatalog(osm, terrain, topo = null, more = {}) {
 
   // a footprint that a later one replaced on the same ground: keep the
   // lost building out of the way of its successor's dates
-  for (const r of out) Object.assign(r, groundOf(r.polys));
+  for (const r of out) Object.assign(r, groundOf(r.polys, r.gone));
   // parts sit on their building's base
   const byId = new Map(out.map((r) => [r.id, r]));
   for (const r of out) if (r.partOf) { const h = byId.get(r.partOf); r.base = h.base; r.low = Math.min(r.low, h.low); }

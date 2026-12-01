@@ -1925,6 +1925,48 @@ From the owner's walk through the site.
   edge-on were slivers), and four shapes of each species (two on low quality), so neighbours do
   not share a silhouette. Twelve instanced meshes instead of three.
 
+### 6.21 A first-visit review (1 December 2026) and what it changed
+
+The site was walked through as a newcomer on desktop (1400 px) and an iPhone 13, a screenshot a
+step (load, first view, tour menu, Your years, Places and search, a card, Street View,
+Directions, Help, More). Under the build machine's software WebGL a continuously animating page
+takes about 2.5 minutes a screenshot: walk the flow with `?still=2&year=…` and call
+`app.onFrame(dt); app.step()` before each shot instead. Found and changed:
+
+- **Sheets on a phone piled up**: the Places sheet stayed open over Street View, Directions and
+  More. It now closes on any toolbar tap and on any mode change (`closePlacesSheet` in
+  `main.js`). The **Tour menu** sat over the year bar; it now opens above it (`scooter.js`).
+- **The first view, 1885, had a long dark "shadow" across the empty field.** It was the ground:
+  the stadium's pitch is levelled into a bowl 12 m below the street (`addFlat`), and its west
+  wall shaded dark in every year. The bowl is now cut from 1913, the students' first stand:
+  before it a patch of the natural hillside (`Terrain.pitPatch`, 4 m grid) is drawn and the main
+  ground leaves that rectangle out (`uPit`/`uPitS` in the ground shader, one material per mesh),
+  and buildings gone by 1913 stand on the hillside (`heightAt(x, z, _, year)`, `groundOf`).
+  Pitfall: a flat's long axis runs along `(ex, ez)`; get the patch's x and z extents the right
+  way round or the sky shows through at the ends.
+- **A first visit says what it is doing**: when the opening playback from 1885 starts, a note
+  says "Georgia Tech from its charter in 1885 to today. Drag the year or press pause ..."
+- **Search** matched descriptions, so "library" found every Sanborn building whose source is the
+  Library of Congress. Descriptions are now searched without their bracketed citations
+  (`shared/app/ui.js`), and the Sanborn maps' unnamed buildings ("Georgia Tech building",
+  "House") are left out of the Places list (still on the map and clickable).
+- **The overview of today** was framed from 30 degrees round the whole circle of the campus:
+  half the screen sky and haze. It is now framed on the campus core (80th percentile × 1.1),
+  from 0.62 rad and 35% closer (`campusFrame`).
+- **The source notes** (6.17) are in plainer words ("Not a building boom: ...", "Not a
+  clearance: ...") and no longer pop up when the site moves the clock itself (a class year,
+  a place: `clock.set(y, { quiet: true })`) or during a tour; dragging and playing still show
+  them. The year bar's line reads "N more buildings appear later, when they were first recorded".
+- **Street names** keep clear of the header, the open sheet and the card (a name sat on the
+  title on a phone). Street View's note says "tap" on touch screens.
+- **Loading**: the shaders compile behind the loading screen ("Preparing the first view",
+  `renderer.compileAsync`, at most 20 s) so "Ready" is not followed by a frozen first frame.
+- More: the date field is labelled "Sun’s date".
+
+Left as they were: today's street names in early years (the streets themselves are today's,
+11.1); Your years and Help sit under More on phones (no room in the toolbar); the labels
+toggle is an icon with a tooltip.
+
 ## 7. Testing
 
 The scripts are in `tests/` (see its README): run them from a scratch folder.
@@ -2443,3 +2485,7 @@ Append newest last, one line per change, with the date.
   segment end.
 - **2026-12-01 (yearbooks 1956–1970)**: 4.9d five photographs from the 1958, 1964, 1966, 1968 and
   1969 Blue Prints (the Coliseum, Van Leer, Howey's first); fraternity houses there are drawings.
+- **2026-12-01 (first-visit review)**: 6.21 phone sheets close when the visitor turns elsewhere,
+  the tour menu above the year bar, the stadium bowl only from 1913 (the 1885 "shadow"), the
+  opening note, search without citations, a closer overview, plainer source notes, street names
+  off the header, shaders compiled before "Ready".

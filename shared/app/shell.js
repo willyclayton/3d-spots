@@ -281,6 +281,10 @@ export class SpotApp {
       if (p) this.enterWalkAt(p);
     }
     this.sky.updateEnvironment();
+    // compile the shaders behind the loading screen: the first frame otherwise stalls on them
+    // after the screen has said "Ready" (seconds on a phone)
+    this.progress(0.97, 'Preparing the first view');
+    try { await Promise.race([this.renderer.compileAsync?.(this.scene, this.camera), new Promise((r) => setTimeout(r, 20000))]); } catch (e) { /* the first frame compiles them */ }
     this.progress(1, 'Ready');
     setTimeout(() => $('loading').classList.add('done'), 150);
     if (params.has('still')) await Promise.race([this.stillReady(), new Promise((r) => setTimeout(r, 90000))]);
