@@ -96,6 +96,15 @@ SEARCHES = {
         'Georgia Tech Library', 'Neely Nuclear Research Center', 'Academy of Medicine (Atlanta)', 'Crum & Forster Building',
         'Omega Chapter of the Chi Phi Fraternity', 'Georgia Tech Research Institute', 'Georgia Tech Campus Recreation Center',
     ],
+    'second section (LOCAL), December 2026: page scans read and cut by hand (see the report, Batch 4)': [
+        'archive.org advancedsearch: "blue print" georgia; identifier:blueprint*geor*; "Georgia School of Technology";'
+        ' creator/subject Georgia Institute of Technology; "public buildings" PWA 1939; "america builds"',
+        'iiif.archive.org content search and page images: the Bulletin July 1911-1921 (9 items), the catalogues 1901-04'
+        ' and 1906-08, publicbuildingss00unitrich', 'repository.gatech.edu: Blue Print 1908-1930 (TEXT bitstreams'
+        ' read for captions; Campus & Faculty PDFs 1911-1930 and the whole 1908, 1909, 1913, 1914, 1916 volumes)',
+        'catalog.hathitrust.org API (rights of the Bulletin volumes: Full view); babel.hathitrust.org and the catalogue'
+        ' search page answered with a Cloudflare challenge (HTTP 403) and were not used',
+    ],
     'www.loc.gov/photos (?fo=json)': [
         'georgia school of technology', 'georgia tech', 'georgia institute of technology', 'technological school atlanta',
         'school of technology atlanta', 'tech atlanta ga', 'Grant Field atlanta', 'tech tower atlanta', 'carnegie library atlanta',
@@ -302,6 +311,128 @@ MANUAL = {
 }
 
 
+# ------------------------------- second section: photographs cut from the scanned publications (Dec 2026)
+# Not from Commons. Each was cut out of a page image of the school's own publications (the Blue Print
+# yearbooks 1908-1927 as PDFs on repository.gatech.edu (SMARTech); the Bulletin and catalogue scans of the
+# University of Illinois copies on the Internet Archive; the PWA survey "Public Buildings", 1939, Internet
+# Archive), checked by eye, and saved as gatech/img/hist/<file>.jpg (no wider than 1280 px, JPEG q82) with a
+# 500 px thumbnail <file>_s.jpg. The image files are the record: this script does not fetch them again; it
+# copies these rows into the JSON as they are. 'page' is the Internet Archive page (details/<id>/page/n<k>)
+# or the SMARTech item handle; 'note' gives the PDF section and page, the printed caption and, for a
+# former name, the source that documents it. Rules as above (caption names the building or a documented
+# former name; publication year; public domain: published before 1929, or a U.S. government work).
+# How they were found and what was left out: tools/data/histphotos_report.md, "Batch 4".
+LOCAL = {
+    'w42830677': [
+        {'file': 'smartech-bp1925-campus_p9_1', 'year': 1925, 'page': 'https://repository.gatech.edu/handle/1853/14464',
+         'credit': 'The Blue Print 1925, Georgia School of Technology (Georgia Tech Library, SMARTech)',
+         'licence': 'Public domain (published 1925)',
+         'caption': 'The Physics Building (now the D. M. Smith Building), from the 1925 Blue Print yearbook.',
+         'note': "Campus & Faculty PDF p.9; caption 'The Physics Building'; D. M. Smith = Carnegie Physics Building (HSR 2000, SMARTech 1853/67532; CHPP 2009 'D.M. Smith (Old Physics) Building', which cites this photograph)"},
+    ],
+    'w42706702': [
+        {'file': 'smartech-bp1925-campus_p10_1', 'year': 1925, 'page': 'https://repository.gatech.edu/handle/1853/14464',
+         'credit': 'The Blue Print 1925, Georgia School of Technology (Georgia Tech Library, SMARTech)',
+         'licence': 'Public domain (published 1925)',
+         'caption': 'The Textile Building (the A. French Building), from the 1925 Blue Print yearbook.',
+         'note': "Campus & Faculty PDF p.10 left; caption 'The Textile Building'"},
+    ],
+    'w42830641': [
+        {'file': 'smartech-bp1925-campus_p10_2', 'year': 1925, 'page': 'https://repository.gatech.edu/handle/1853/14464',
+         'credit': 'The Blue Print 1925, Georgia School of Technology (Georgia Tech Library, SMARTech)',
+         'licence': 'Public domain (published 1925)',
+         'caption': 'The entrance of the Whitehead Memorial Hospital (now the Chapin Building), from the 1925 Blue Print yearbook.',
+         'note': "Campus & Faculty PDF p.10 right; caption 'Whitehead Memorial Hospital'"},
+        {'file': 'smartech-bp1927-campus_p10_1', 'year': 1927, 'page': 'https://repository.gatech.edu/handle/1853/15062',
+         'credit': 'The Blue Print 1927, Georgia School of Technology (Georgia Tech Library, SMARTech)',
+         'licence': 'Public domain (published 1927)',
+         'caption': 'The school hospital (the Whitehead Memorial Hospital, now the Chapin Building), from the 1927 Blue Print yearbook.',
+         'note': "Campus & Faculty PDF p.10 left; caption 'The Hospital' (the Joseph Brown Whitehead Memorial Hospital, the campus infirmary; same portico as the 1925 view)"},
+    ],
+    'lost-shop2': [
+        {'file': 'generalcatalo0104geor_p9_1', 'year': 1902, 'page': 'https://archive.org/details/generalcatalo0104geor/page/n9',
+         'credit': 'Annual Announcement 1901-1902, Georgia School of Technology (University of Illinois copy, Internet Archive)',
+         'licence': 'Public domain (published 1902)',
+         'caption': "The Shops (the Shop building of 1892, with its arched entrance) between the Electrical Building and the Academic Building, detail of the campus panorama in the school's catalogue of April 1902.",
+         'note': "fold-out plate 'Campus and Buildings, Georgia School of Technology'; captions under the photograph: Swann Dormitory, Electrical Building, Shops, Academic Building, The A. French Textile School, Dormitories, Knowles Dormitory; the same plate is in the 1902-03 and 1903-04 catalogues in this volume. Detail around the Shops."},
+        {'file': 'smartech-bp1925-campus_p12_1', 'year': 1925, 'page': 'https://repository.gatech.edu/handle/1853/14464',
+         'credit': 'The Blue Print 1925, Georgia School of Technology (Georgia Tech Library, SMARTech)',
+         'licence': 'Public domain (published 1925)',
+         'caption': 'The entrance of the Old Shop Building, from the 1925 Blue Print yearbook.',
+         'note': "Campus & Faculty PDF p.12 left; caption 'Old Shop Building'"},
+    ],
+    'w42706740': [
+        {'file': 'smartech-bp1927-campus_p7_2', 'year': 1927, 'page': 'https://repository.gatech.edu/handle/1853/15062',
+         'credit': 'The Blue Print 1927, Georgia School of Technology (Georgia Tech Library, SMARTech)',
+         'licence': 'Public domain (published 1927)',
+         'caption': 'The Julius Brown Dormitory (Brown Hall), with the Grant Field stands and Tech Tower behind, from the 1927 Blue Print yearbook.',
+         'note': "Campus & Faculty PDF p.7 right; caption 'Julius Brown Dormitory'"},
+    ],
+    'w42706679': [
+        {'file': 'smartech-bp1927-campus_p9_1', 'year': 1927, 'page': 'https://repository.gatech.edu/handle/1853/15062',
+         'credit': 'The Blue Print 1927, Georgia School of Technology (Georgia Tech Library, SMARTech)',
+         'licence': 'Public domain (published 1927)',
+         'caption': 'The Ceramics Building (the Ceramic Engineering Building, now the Hall Building), from the 1927 Blue Print yearbook.',
+         'note': "Campus & Faculty PDF p.9 left; caption 'Ceramics Building'; Hall Building = Old Ceramic Engineering Building (HSR title, SMARTech 1853/024656; CHPP 2009 'Ceramic Engineering Building/Navy ROTC Armory (No. 59) in 1924')"},
+    ],
+    'w42706690': [
+        {'file': 'bulletinofgeorgi1916geor_p20_1', 'year': 1916, 'page': 'https://archive.org/details/bulletinofgeorgi1916geor/page/n20',
+         'credit': 'Bulletin of the Georgia School of Technology, July 1916 (University of Illinois copy, Internet Archive)',
+         'licence': 'Public domain (published 1916)',
+         'caption': "The new Power Station and Engineering Laboratory (the campus power plant, now the Holland Building), from the school's Bulletin of July 1916.",
+         'note': "page printed sideways; caption 'The New Power Station and Engineering Laboratory. This building will contain a complete equipment of the most modern machinery.' Same photograph in the July 1917 Bulletin (on Commons, rejected in batch 1 for want of a documented name) and the 1917 Blue Print. The power plant of 1914 = Archibald D. Holland Plant (CHPP 2009). HathiTrust: Full view (uiuo.ark:/13960/t69324x2r)."},
+        {'file': 'smartech-bp1920-campus_p13_1', 'year': 1920, 'page': 'https://repository.gatech.edu/handle/1853/14414',
+         'credit': 'The Blue Print 1920, Georgia School of Technology (Georgia Tech Library, SMARTech)',
+         'licence': 'Public domain (published 1920)',
+         'caption': 'The Power Plant (now the Holland Building) with its chimney, the A. French textile building behind, from the 1920 Blue Print yearbook.',
+         'note': "Campus & Faculty PDF p.13; caption 'Power Plant'; page text: 'In the back ground can be seen a view of the Textile Engineering Building'. Same photograph printed smaller in the 1919 Blue Print (Campus PDF p.9)"},
+    ],
+    'w42831047': [
+        {'file': 'smartech-bp1920-campus_p11_1', 'year': 1920, 'page': 'https://repository.gatech.edu/handle/1853/14414',
+         'credit': 'The Blue Print 1920, Georgia School of Technology (Georgia Tech Library, SMARTech)',
+         'licence': 'Public domain (published 1920)',
+         'caption': 'The Mechanical Building (the Mechanical Engineering Building, now the Coon Building), from the 1920 Blue Print yearbook.',
+         'note': "Campus & Faculty PDF p.11; caption 'Mechanical Building'; page text: 'the building now known as the Mechanical Engineering Building was begun in February, 1911 ... will consist of five units, three of which are now completed'; CHPP 2009: 'Mechanical Engineering Building (now John Saylor Coon Building) in 1920'. Same photograph in the 1919 Blue Print (Campus PDF p.10)"},
+    ],
+    'w42706716': [
+        {'file': 'smartech-bp1918-campus_p15_1', 'year': 1918, 'page': 'https://repository.gatech.edu/handle/1853/14412',
+         'credit': 'The Blue Print 1918, Georgia School of Technology (Georgia Tech Library, SMARTech)',
+         'licence': 'Public domain (published 1918)',
+         'caption': "The John D. Rockefeller Young Men's Christian Association Building (now the Alumni and Faculty House), from the 1918 Blue Print yearbook.",
+         'note': "Campus & Faculty PDF p.15; caption 'The John D. Rockefeller Young Men's Christian Association Building'. (The 1916 and 1917 Blue Prints print another, older view captioned in the plate 'The Rockefeller Y.M.C.A. Building', probably the one already used from the 1911 Bulletin; not added.)"},
+    ],
+    'lost-knowles': [
+        {'file': 'smartech-bp1908_p12_1', 'year': 1908, 'page': 'https://repository.gatech.edu/handle/1853/12285',
+         'credit': 'The Blue Print 1908, Georgia School of Technology (Georgia Tech Library, SMARTech)',
+         'licence': 'Public domain (published 1908)',
+         'caption': 'Knowles Dormitory, detail of the campus panorama in the 1908 Blue Print yearbook.',
+         'note': "whole-volume PDF p.12, fold-out 'Campus and Buildings'; captions: Swann Dormitory, Electrical Building, Shops, Academic Building, ..., Knowles Dormitory (far right). Detail of the right end. The whole panorama is on Commons (Campus of the Georgia School of Technology, 1908.jpg, used for the Swann Building)."},
+    ],
+    'lost-heisman': [
+        {'file': 'publicbuildingss00unitrich_p353_1', 'year': 1939, 'page': 'https://archive.org/details/publicbuildingss00unitrich/page/n353',
+         'credit': 'Public Buildings: A Survey of Architecture of Projects Constructed by Federal and Other Governmental Bodies, 1933-1939, U.S. Public Works Administration, 1939 (Prelinger Library copy, Internet Archive)',
+         'licence': 'Public domain (U.S. government publication, 1939)',
+         'caption': 'The Auditorium and Gymnasium of the Georgia School of Technology (the Heisman Gymnasium), a Public Works Administration project completed in January 1937, from the PWA survey Public Buildings (1939).',
+         'note': "book p.320, PWA project Ga. 1112; caption 'Auditorium and Gymnasium, Georgia School of Technology, Atlanta, Georgia'; text: the school 'until the completion of this project had never had a gymnasium or an auditorium ... completed in January 1937'. Identified as the Heisman Gymnasium (history.js: New Deal gymnasium begun 1935, recorded 1937) and by comparison with the Georgia Tech Archives photograph 'Heisman Gymnasium' (SMARTech 1853/015657, viewed only, not used): same Art Deco front, GST panels and chimney. IA possible-copyright-status NOT_IN_COPYRIGHT."},
+        {'file': 'publicbuildingss00unitrich_p353_2', 'year': 1939, 'page': 'https://archive.org/details/publicbuildingss00unitrich/page/n353',
+         'credit': 'Public Buildings: A Survey of Architecture of Projects Constructed by Federal and Other Governmental Bodies, 1933-1939, U.S. Public Works Administration, 1939 (Prelinger Library copy, Internet Archive)',
+         'licence': 'Public domain (U.S. government publication, 1939)',
+         'caption': 'The Gymnasium entrance with its GST panels (the Heisman Gymnasium), from the PWA survey Public Buildings (1939).',
+         'note': "book p.320, PWA project Ga. 1112; caption 'Auditorium and Gymnasium, Georgia School of Technology, Atlanta, Georgia'; text: the school 'until the completion of this project had never had a gymnasium or an auditorium ... completed in January 1937'. Identified as the Heisman Gymnasium (history.js: New Deal gymnasium begun 1935, recorded 1937) and by comparison with the Georgia Tech Archives photograph 'Heisman Gymnasium' (SMARTech 1853/015657, viewed only, not used): same Art Deco front, GST panels and chimney. IA possible-copyright-status NOT_IN_COPYRIGHT. (second photograph on the page)"},
+    ],
+}
+
+LOCAL_REJECTED = {
+    'smartech-bp1917-campus_p15_1': 'same photograph as the July 1916 Bulletin view (bulletinofgeorgi1916geor p. n20), which is used instead',
+    'smartech-bp1914_p2_1': "The Shops are named in the photograph's printed labels but are almost hidden behind trees between the Electrical Building and the Academic Building",
+    'smartech-bp1919-campus_p10_1': 'same photograph as the 1920 Blue Print Mechanical Building (used)',
+    'smartech-bp1916_p14_1': 'YMCA view with the printed label "The Rockefeller Y.M.C.A. Building", probably the July 1911 Bulletin photograph already used; the building already has 5',
+    'smartech-bp1916_p18_1': 'same photograph as the hospital in the Bulletins of 1911 and July 1913 (already used, from Commons)',
+    'smartech-bp1917-campus_p16_1': 'same photograph as the 1916 Blue Print YMCA view',
+    'smartech-bp1917-campus_p18_1': 'same frontal view as the hospital in the Bulletins of 1918 and July 1921 (the 1921 one already used, from Commons)',
+}
+
+
 # ------------------------------------------------------------------------------- fetching
 _last = {}
 
@@ -410,7 +541,10 @@ def main():
         for p in ps:
             if 'loc' in p and p['loc'] not in info: info[p['loc']] = loc_info(p['loc'])
     out = {}
-    for rid, ps in MANUAL.items():
+    bad = set(LOCAL) - ids
+    if bad: sys.exit(f'unknown building ids in LOCAL: {sorted(bad)}')
+    for rid, ps in list(MANUAL.items()) + [(k, None) for k in LOCAL if k not in MANUAL]:
+        ps = ps or []
         rows = []
         for p in ps:
             key = p.get('file') or p.get('loc')
@@ -426,6 +560,10 @@ def main():
             rows.append([meta['src'], meta['page'], credit, meta['licence'], year, p['caption'], meta['thumb']])
         seen = set()
         rows = [r for r in rows if not (r[1] in seen or seen.add(r[1]))]
+        for p in LOCAL.get(rid, []):   # the cut-out photographs (second section), kept as recorded
+            if len(rows) < MAX:
+                rows.append([f"img/hist/{p['file']}.jpg", p['page'], p['credit'], p['licence'], p['year'], p['caption'],
+                             f"img/hist/{p['file']}_s.jpg"])
         rows.sort(key=lambda r: r[4] or 9999)
         if rows: out[rid] = rows[:MAX]
     fn = os.path.join(ROOT, site, 'data', 'histphotos.json')

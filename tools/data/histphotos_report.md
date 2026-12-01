@@ -411,3 +411,100 @@ estimates: `Georgia Tech Hinman Building.jpg` ("Presumably near 1951"). Captions
   reachable): mid-century linen postcards titled "Georgia School of Technology" or "Georgia
   Tech", typically "No known copyright restrictions". None are on Commons yet (Tichnor searches
   returned nothing).
+
+## Batch 4 (1 December 2026): photographs cut from the scanned yearbooks, bulletins and catalogues
+
+Recorded in the second section of `tools/gen_histphotos.py` (`LOCAL`, with `LOCAL_REJECTED`). Each
+photograph was cut out of the page image (the printed halftone only, checked by eye), saved as
+`gatech/img/hist/<source>_p<page>_<k>.jpg` (at most 1280 px wide, JPEG quality 82) with a 500 px
+`_s.jpg` thumbnail. Year = publication year. Licence: published before 1929, or a U.S. government work.
+
+### Hosts this time
+- archive.org: search, metadata and `/stream/<id>/<id>_djvu.txt` (full text) answered. The
+  `/download/..._djvu.txt` files redirect to a per-item host (`dn......ca.archive.org`) that the proxy
+  refuses, so page-level text came from the IIIF content-search service
+  (`iiif.archive.org/iiif/search/<id>?q=`, which gives the page and position of each word) and from
+  reading the page images.
+- iiif.archive.org: manifests, search and page images answered (redirects stay on iiif.archive.org).
+- repository.gatech.edu (SMARTech): the Blue Print volumes 1908-1980 are there as PDFs with an extracted
+  TEXT bitstream; downloaded the "Campus & Faculty" sections 1911-1930 and the whole 1908, 1909, 1913,
+  1914, 1916 volumes and read them page by page (pdftotext per page, pages rendered with pdftoppm).
+- catalog.hathitrust.org: the JSON API answered (used for rights: the Bulletin of the Georgia School of
+  Technology, 1911/12-1921, University of Illinois copies, all "Full view"). **babel.hathitrust.org
+  (page images, OCR, full-text search) and the catalogue search page answered with a Cloudflare challenge
+  (HTTP 403, `cf-mitigated: challenge`)**; not worked around, so HathiTrust page images were not used.
+- en.wikipedia.org answered with occasional 429 (waited).
+
+### What the Internet Archive has
+Searched: `title:("blue print") AND georgia`, `identifier:blueprint*geor*`, `"Georgia School of
+Technology"`, creator/subject "Georgia Institute of Technology", Technique / Alumnus / catalogue
+titles, postcards, the PWA books. Found: the Bulletin (July 1911-1921, 9 items, UIUC), two bound
+volumes of the catalogue (1901/02-1903/04 and 1906/07-1907/08, UIUC), the Blue Print 1932, 1967, 1978,
+1982 (Allen County Public Library; no rights statement in the metadata, so not used: published after
+1928 and not marked public domain by the source), `blueprint0000geor` and `bwb_C0-AYN-811` (1938 Blue
+Print): lending-library items (`access-restricted-item`), not used; three Newberry postcards (aerial
+views and Grant Field, no building named); `publicbuildingss00unitrich` (PWA, *Public Buildings*,
+1939; NOT_IN_COPYRIGHT; a U.S. government work).
+
+### Added: 15 photographs for 10 buildings (now 67 photographs for 28 buildings)
+| Building | Year | Source (page) | Printed caption |
+|---|---|---|---|
+| D. M. Smith Building (`w42830677`) | 1925 | Blue Print 1925, Campus & Faculty p. 9 (SMARTech 1853/14464) | "The Physics Building" (= the Carnegie Physics Building; HSR 2000, SMARTech 1853/67532; Preservation Plan 2009 "D.M. Smith (Old Physics) Building", citing this photograph) |
+| Hall Building (`w42706679`) | 1927 | Blue Print 1927, Campus p. 9 (1853/15062) | "Ceramics Building" (= Old Ceramic Engineering Building, HSR title 1853/024656; Preservation Plan: Ceramic Engineering Building/Navy ROTC Armory, 1924) |
+| Brown Hall (`w42706740`) | 1927 | Blue Print 1927, Campus p. 7 | "Julius Brown Dormitory" |
+| Holland Building (`w42706690`) | 1916 | Bulletin July 1916, IA `bulletinofgeorgi1916geor` n20 | "The New Power Station and Engineering Laboratory" |
+| Holland Building | 1920 | Blue Print 1920, Campus p. 13 (1853/14414) | "Power Plant" (page text: built after the 1914 Greater Tech campaign) |
+| Heisman Gymnasium (`lost-heisman`) | 1939 | PWA *Public Buildings*, IA `publicbuildingss00unitrich` n353 (book p. 320), two photographs | "Auditorium and Gymnasium, Georgia School of Technology" (project Ga. 1112, completed January 1937; the text says the school never had a gymnasium before it) |
+| Coon Building (`w42831047`) | 1920 | Blue Print 1920, Campus p. 11 | "Mechanical Building" (text: "the building now known as the Mechanical Engineering Building was begun in February, 1911"; Preservation Plan: Mechanical Engineering Building, now Coon) |
+| Knowles Dormitory (`lost-knowles`) | 1908 | Blue Print 1908, p. 12 (1853/12285), detail of the campus panorama | "Knowles Dormitory" (labelled under the panorama) |
+| The Shop (1892) (`lost-shop2`) | 1902 | Catalogue (Annual Announcement) 1901-02, IA `generalcatalo0104geor` n9, detail of the fold-out panorama | "Shops" |
+| The Shop (1892) | 1925 | Blue Print 1925, Campus p. 12 | "Old Shop Building" |
+| Chapin Building (`w42830641`) | 1925, 1927 | Blue Print 1925 p. 10; 1927 p. 10 | "Whitehead Memorial Hospital"; "The Hospital" |
+| A. French Building (`w42706702`) | 1925 | Blue Print 1925, Campus p. 10 | "The Textile Building" |
+| Alumni and Faculty House (`w42706716`) | 1918 | Blue Print 1918, Campus p. 15 (1853/14412) | "The John D. Rockefeller Young Men's Christian Association Building" |
+
+Buildings that had none and now have photographs: D. M. Smith, Hall, Brown Hall, Holland, Heisman
+Gymnasium. Two are details of a campus panorama whose printed labels name the building (Knowles 1908,
+the Shop 1902); the whole 1908 panorama is the Commons file already used for the Swann Building.
+The Heisman Gymnasium identification: the PWA caption calls it the school's "Auditorium and
+Gymnasium" of 1937; `gatech/js/data/history.js` records the Heisman Gymnasium as the New Deal gymnasium
+begun in 1935 (1937); and the Georgia Tech Archives photograph titled "Heisman Gymnasium"
+(SMARTech 1853/015657, no rights statement, looked at only to compare, not used) shows the same Art Deco
+front with the GST panels and chimney. **The main session may want to confirm this one.** The SMARTech
+page links are the item handles (the PDFs are 50-170 MB); the MANUAL `note` gives the PDF and page.
+
+### Rejected, with reasons
+- Blue Print 1926 campus pages (Administration Building, Swann, Entrance to Library, Ceramics Building,
+  Julius Brown Dormitory): pencil drawings (signed), not photographs.
+- Blue Print 1927 "Chemistry Building" (Lyman Hall, already 5) and "Electrical and Commerce Building"
+  (Savant, already 5); 1919-1921 views of Tech Tower, Carnegie, Swann, Savant, Lyman Hall: those
+  buildings already have 5.
+- Same photograph as one already used or chosen (`LOCAL_REJECTED`): Power Plant in the 1917 Blue Print
+  (= July 1916 Bulletin) and in the 1919 Blue Print (= 1920); Mechanical Building 1919 (= 1920); the
+  hospital in the 1916 Blue Print and the Bulletins of 1911/1913 (= the 1913 Commons file) and in the
+  1917 Blue Print and Bulletins of 1918/1921 (= the 1921 Commons file); the Knowles Dormitory of the
+  July 1911 Bulletin (= the 1913 Commons file); the YMCA of the 1916/1917 Blue Prints (probably the 1911
+  Bulletin view; the building is full anyway).
+- Blue Print 1914 p. 2 (labelled Swann, Electrical Building, Shops, Academic Building, Carnegie
+  Library): the Shops are almost hidden by trees.
+- 1916 and 1917 Blue Print "Mechanical Building", 1911-1913 Bulletin "New Shop Buildings" /
+  "Mechanical Engineering Buildings": dated more than a year before the Coon Building's recorded 1920
+  (the site would not show them); the 1911 "New Engineering Shop Buildings" is a drawing.
+- Catalogue 1901-02 panorama, Knowles Dormitory end: cut by the page edge and a fold; the 1908 view is
+  used instead.
+- Blue Print 1918 "View from front of Knowles Dormitory", 1921-1922 campus views, the 1928 "Views" and
+  1929 "Scenic" pages, the Bulletin "Campus looking east from Swann Dormitory": the caption names no
+  building shown, or names a building only as the place the photograph was taken from.
+- Blue Print 1930 "Sketches": drawings. Fraternity sections 1926-1930: no chapter-house captions
+  (ΒΘΠ, ΧΦ not found).
+- Blue Print 1931 and later (SMARTech, no rights statement; Internet Archive 1932/1967/1978/1982 without
+  one): not public domain by these rules. (Note for the main session: 1929 and 1930 US publications are
+  also public domain by now, after 95 years; they were looked at but have no captioned building
+  photographs.)
+
+### Still without photographs
+Emerson Building, Old Civil Engineering, Guggenheim, Cloudman, Couch, ESM, the 1939-47 East Campus
+halls, Naval Armory, Hightower, Price Gilbert Library, O'Keefe Gymnasium, the fraternity houses and
+everything later, except as listed in the summary above. The Blue Prints of 1931-1965 on SMARTech show
+many of them but carry no rights statement; HathiTrust (which records copyright review) could not be
+reached from here.
