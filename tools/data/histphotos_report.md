@@ -508,3 +508,28 @@ halls, Naval Armory, Hightower, Price Gilbert Library, O'Keefe Gymnasium, the fr
 everything later, except as listed in the summary above. The Blue Prints of 1931-1965 on SMARTech show
 many of them but carry no rights statement; HathiTrust (which records copyright review) could not be
 reached from here.
+
+## Batch 5 (1 December 2026): the Blue Prints after 1930
+
+The owner decided to use the Blue Prints after 1930 (Batch 4 had left them out). Copyright
+notices found in the volumes' own text (SMARTech TEXT bitstreams, OCR): 1931, 1932, 1935, 1940,
+1941, 1942, 1943, 1947, 1948, 1963. Used first: volumes with none (published before 1978 without a
+notice: public domain). The renewal databases were not reachable from the build machine.
+
+Kept (in `LOCAL`; captions as printed, page numbers of the section PDFs):
+1939 College p.16 "Guggenheim School of Aeronautics", p.17 "Cloudman Hall"; 1950 1 College p.20
+"The Daniel Guggenheim School of Aeronautical Engineering"; 1953 Colleges and Grads p.19 "The
+President's Home", p.26 "Hightower Building, School of Textile Engineering", p.27 "The Civil
+Engineering Building"; 1954 Colleges and Faculty p.13 "Smith Dormitory", p.14 "Bradley Building",
+"President's Home", p.15 "Glenn Dormitory", "Gymnasium" (the Heisman Gymnasium), p.17 "Naval
+Armory"; 1955 School and Depts p.22 "Bradley Building", p.26 "Price Gilbert Library", "Towers
+Dormitory", p.27 "the Hightower Textile Building".
+
+Not used: 1939 "The Chemistry Building" and "Up from the Campus to the Library" (which building is
+not certain); 1953 "The Research Building" (Hinman has photographs); 1954 "Price Gilbert Library"
+(printed at a slant; 1955's used), "Aeronautical Engineering Building" (does not match the
+Guggenheim Building of 1939 and 1950: not identified), "Mathematics Building", "Harris Gate",
+"Civil Engineering Building" (at a slant), "Athletic Association Building", "Ceramic Engineering
+Building", "Industrial Engineering Building", "Callaway Apartments", "Research Station", "Textile
+Engineering Building" (the same photograph as 1955's Hightower); 1948 Cloudman and Harrison
+Dormitory views (volume with a notice).

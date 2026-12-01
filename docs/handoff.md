@@ -37,9 +37,11 @@ shapes a species.
 
 0. **The Greek houses the owner remembers from the 1980s** (17 of 37 houses stand in 1985). Ask the
    owner which chapters and where (a recollection is a source here, as for ΦΚΘ), and look for the
-   chapters' house histories; the imagery comparison is in guidebook 11.1. **Photographs after
-   1930**: the Blue Prints of 1931–1977 on SMARTech would give most of the 61 older buildings
-   without one, but carry a copyright notice (1940): the owner decides.
+   chapters' house histories; the imagery comparison is in guidebook 11.1. The **Blue Print
+   fraternity sections give each chapter's house address** by year (to 1980): match them to the
+   footprints (OpenStreetMap's addresses, in the raw download) to date the houses (4.9c).
+   **Photographs after 1930**: the owner said yes; 16 added from 1939–1955 (4.9c). Next: the
+   1956–1962 and 1964–1970 volumes (no notice found) for the 1950s–60s buildings.
 1. **Date the 1984–1999 buildings and the undated ~1,000, and shrink the 2000 and 2014 jumps.**
    The Fulton County assessor's *year built* per parcel would date most; its site
    (`iaspublicaccess.fultoncountyga.gov`) resets the connection from the build machine (tried again

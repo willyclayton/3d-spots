@@ -1067,6 +1067,42 @@ at Georgia Tech (52 photographs of 23 buildings, 1899-1996; `tools/data/histphot
   nomination photographs (NPS), postcard collections (Boston Public Library's Tichnor
   collection), and the university archives if they give a rights statement.
 
+### 4.9c The Blue Print yearbooks after 1930 (third batch of historical photographs)
+
+The owner decided (1 December 2026) to use the Blue Prints after 1930. All volumes 1931–1980 are on
+SMARTech (`/server/api/discover/search/objects?query="Blue print" yearbook`), each split into
+section PDFs with a TEXT bitstream. Method:
+
+1. List each volume's bitstreams (`/core/items/<uuid>/bundles?embed=bitstreams`), download the
+   TEXT of every section (not the whole-volume copy), and search the campus sections for captions
+   naming the buildings without a photograph.
+2. A copyright notice: the volumes' own text has one in 1931–32, 1935, 1940–43, 1947–48 and 1963
+   (OCR, so absence is not proof). Volumes printed before 1978 **without** a notice are public
+   domain; those were used first (1939, 1950, 1953–1955), and each card says "published N without
+   a copyright notice". Volumes with one are public domain only if not renewed (1931–1963), and
+   the renewal databases (Stanford, the Copyright Office, Penn's CCE index) were not reachable.
+3. Find the page with `pdftotext -f p -l p` per page, render it at 200 dpi (`pdftoppm -r 200`),
+   read the crop boxes by eye from a gridded preview, cut (at most 1280 px, JPEG 82, and a 500 px
+   `_s` thumbnail) into `gatech/img/hist/smartech-bp<year>-<section>_p<page>_<k>.jpg`.
+   Automatic photo detection merged photographs with the page edge's shadow: read the boxes.
+4. A neighbouring photograph's corner inside a box is covered with page colour, and the note says
+   so; a photograph reprinted the next year (1954's "Textile Engineering Building" = 1955's
+   Hightower) is added once.
+5. Record each in `LOCAL` in `tools/gen_histphotos.py` (with the page, the printed caption and the
+   licence reasoning in `note`) and add the rows to `histphotos.json` as `main()` does (after any
+   Commons rows, oldest first, at most 5); a full `main()` run re-queries Commons for everything.
+
+Added: 16 photographs for 12 buildings: Guggenheim (1939, 1950), Cloudman (1939), the President's
+House (1953, 1954), Hightower (1953, 1955), Old Civil Engineering (1953), Smith (1954), Bradley
+(1954, 1955), Glenn (1954), the Heisman Gymnasium (1954, identified by its front and a "North Stand
+Gate 24" sign), the Naval Armory (1954), Price Gilbert (1955), Towers (1955).
+
+Still to read: 1956–1962 and 1964–1970 (no notice found in their text), whose campus and
+department sections show the 1950s–60s buildings (Rich, Skiles, Van Leer, the 1961 dormitories,
+Weber, Howey, Crosland); the fraternity sections print chapter-house photographs **and street
+addresses** (720 Fowler Street, 179 Fourth Street, 764 Williams Street, ...), which could date the
+Greek houses (11.1).
+
 ### 4.10 Towers and landmarks the sources describe (`towers.js`)
 
 The skyline's towers are what people recognise. For each, take the material and the crown from
@@ -2260,11 +2296,13 @@ Known gaps at Georgia Tech:
   lot by lot (`gen_map1972.py` and `gen_aerial.py` mosaics; December 2026): ΠΚΦ and ΦΚΘ stand on
   1972 playing fields; ΔΥ's lot has a smaller house in 1972 and today's by 2000; the ΑΓΔ lot is
   unclear. A web search found no build years for the houses not already dated. What would date
-  them: the chapters' own house histories, the county assessor's year built, Blue Print yearbook
-  fraternity pages (see the next item), or someone who knew the campus (a source this site
+  them: the chapters' own house histories, the county assessor's year built, the Blue Print
+  fraternity pages, which give each chapter's house address (4.9c; volumes to 1980, so the 1970s
+  are covered; OpenStreetMap's addresses are in the raw download, not in `osm.json`), or someone who knew the campus (a source this site
   already takes: "reported by someone who knew the campus", ΦΚΘ).
-- **Historical photographs after 1930.** 61 of the 87 campus buildings standing before 1975 have
-  none. Commons and the Library of Congress are exhausted (4.9b); the Blue Prints of 1931–1977 are
+- **Historical photographs after 1930** (partly done, 4.9c: 16 photographs for 12 buildings from
+  the 1939, 1950 and 1953–1955 Blue Prints). Before that, 61 of the 87 campus buildings standing
+  before 1975 had none. Commons and the Library of Congress are exhausted (4.9b); the Blue Prints of 1931–1977 are
   all on SMARTech (`/server/api/discover/search/objects?query="Blue print"`), split into section
   PDFs with TEXT bitstreams, and show most of these buildings, but the 1940 volume prints
   COPYRIGHT on its title page: public domain only if not renewed (1931–1963) and not checked here.
@@ -2345,3 +2383,8 @@ Append newest last, one line per change, with the date.
   without capturing the mouse, Reverse scroll, people in period dress that does not read as
   undertakers, lobed trees in four shapes; open items for the Greek houses of the 1980s and the
   post-1930 yearbooks.
+- **2026-12-01 (yearbooks after 1930)**: 4.9c the Blue Prints of 1939–1955 without a copyright
+  notice: 16 photographs for 12 buildings (Guggenheim, Cloudman, the President's House, Hightower,
+  Old Civil Engineering, Smith, Bradley, Glenn, the Heisman Gymnasium, the Naval Armory, Price
+  Gilbert, Towers); the fraternity sections' house addresses noted as the way to date the Greek
+  houses.
