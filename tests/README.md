@@ -18,7 +18,7 @@ writes its screenshots to the current folder, so run them from a scratch folder:
 | `touch_test.js` | Map gestures with real multi-touch: drag, flick, pinch, twist, tilt, taps |
 | `tour_phone.js [width]` | Start the tour while walking a route: back to the map, route put away, everything on screen |
 | `stamp_test.js` | An old copy of the page reloads itself once; a current one does not |
-| `phone_ui.js` | The controls at phone size: every view chip takes a tap, no sideways scroll, screenshots |
+| `phone_ui.js` | The controls at phone size: every view chip takes a tap (the GT switch turns on), no sideways scroll, screenshots |
 | `buzz_test.js` | Dragging Buzz onto the map: street view, walking, the mini map |
 | `perf_gc.js` / `perf_phone.js` | Load time, triangles by mesh, JS heap after GC (desktop / as an iPhone 13) |
 

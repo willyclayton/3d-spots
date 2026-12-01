@@ -59,7 +59,7 @@ const CONFIG = {
   // touch: drag the ground with one finger, pinch, twist and tilt with two (shared/engine/touchmap.js)
   touchMap: true,
   welcome: false,
-  toggles: { city: true, gameday: false },
+  toggles: { city: true, gameday: false, gt: false },
 };
 
 class GaTech extends SpotApp {
@@ -213,6 +213,12 @@ class GaTech extends SpotApp {
     const setMode0 = this.setMode.bind(this);
     this.setMode = (m, o) => { if (m !== 'orbit' && this.blueprint.active) this.toggleBlueprint(false); return setMode0(m, o); };
     if (p.get('view') === 'blueprint') this.toggleBlueprint(true);
+    // the GT switch, as the visitor left it (or ?gt=1)
+    let gt0 = p.get('gt') === '1';
+    try { gt0 = gt0 || localStorage.getItem('gatech-gt') === '1'; } catch (e) { /* private mode */ }
+    if (gt0) this.setGT(true);
+    document.getElementById('gtBtn')?.addEventListener('click', () => this.setGT(!this.gtOn));
+    addEventListener('keydown', (e) => { if (e.code === 'KeyK' && !e.metaKey && !e.ctrlKey && !/INPUT|SELECT|TEXTAREA/.test(e.target?.tagName || '')) this.setGT(!this.gtOn); });
     // "Your Tech years": the class year, the dorm, a link to share (?class=1996&dorm=<id>)
     this.years = new TechYears(this);
     if (p.has('class')) {
@@ -468,6 +474,7 @@ class GaTech extends SpotApp {
       if (!b) return;
       const v = b.dataset.view;
       if (v === 'blueprint') { this.toggleBlueprint(!this.blueprint.active); return; }
+      if (v === 'gt') { this.setGT(!this.gtOn); return; }
       if (this.blueprint.active) this.toggleBlueprint(false);
       if (this.tour.active) this.tour.stop?.();
       if (this.state.mode !== 'orbit') this.setMode('orbit');
@@ -530,11 +537,25 @@ class GaTech extends SpotApp {
 
   applyToggle(name, on) {
     if (name === 'gameday') CROWD.uCrowd.value = on ? 1 : 0;
+    if (name === 'gt') this.setGT(on);
     if (name === 'city') {
       this.cityHidden = !on;
       BUILD.uDim.value = 0;
       this.setCityVisible(on);
     }
+  }
+  // Georgia Tech's buildings marked: gold roofs, the city greyed, a key; remembered
+  setGT(on) {
+    this.gtOn = on;
+    BUILD.uGT.value = on ? 1 : 0;
+    document.body.classList.toggle('gt-on', on);
+    document.querySelector('#viewChips .gt-chip')?.classList.toggle('on', on);
+    document.querySelector('#viewChips .gt-chip')?.setAttribute('aria-pressed', on);
+    const tb = document.getElementById('gtBtn'); if (tb) { tb.classList.toggle('on', on); tb.setAttribute('aria-pressed', on); }
+    const c = document.querySelector('[data-toggle="gt"]'); if (c) c.checked = on;
+    this.state.toggles.gt = on;
+    try { localStorage.setItem('gatech-gt', on ? '1' : '0'); } catch (e) { /* private mode */ }
+    if (this.blueprint?.active) this.blueprint.draw();
   }
   setCityVisible(on) {
     // off-campus buildings: pushed out of their years (in the per-building texture)

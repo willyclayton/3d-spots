@@ -8,7 +8,7 @@ years, end to end and much faster.
   raw log of lessons it was written from; every lesson there is here too, in the step where it
   applies.
 - Commands, file names, thresholds and numbers are taken from the code as of commit `4cce2b2`
-  (29 November 2026). Georgia Tech numbers are given as worked examples, so you know what a good
+  (29 November 2026), updated through 1 December 2026 (see the changelog). Georgia Tech numbers are given as worked examples, so you know what a good
   result looks like.
 - Section numbers and headings are meant to stay stable: add new material as new subsections
   (4.12, 4.13, ...) rather than renumbering.
@@ -1648,6 +1648,28 @@ first and the lists folded, so the campus stays in view. The label layer is made
 scene: the dorm's label is added on the first frame. A shared link with a dorm starts over the
 dorm (`startView`).
 
+### 6.16 Telling Georgia Tech's buildings from the city's (the GT switch)
+
+From the air a campus in a city is a field of roofs: visitors could not tell which were the
+school's. The **GT** switch (toolbar on a desktop, the second view chip on a phone, the More
+menu, key K, `?gt=1`, remembered per visitor) marks them:
+
+- Georgia Tech's roofs in old gold (#d9bd5c-ish, mixed 90% over the roof colour), its walls
+  warmed; every other building greyed and its glass dulled; the stadium's stand frames gold too
+  (the seats' shader). A key under the views reads "Georgia Tech / Not Georgia Tech".
+- In the plan view (Blueprint) Georgia Tech's footprints fill gold.
+- Every card says whose it is: "Georgia Tech's: Yes, building no. 35", "No", or "No (Atlanta
+  Housing Authority)" for Techwood and Clark Howell Homes.
+- "Georgia Tech's" is the catalogue's `campus` flag: a building number on the university's list,
+  or the history table's `campus`. The Sanborn maps' houses are never Georgia Tech's (their
+  campus flag counts only for the year count).
+- The flag rides in the per-building texture without a new texel: the roof-colour texel's alpha
+  was 1 for a measured roof colour, and now adds 2 for Georgia Tech's (tests read
+  `mod(alpha, 2) > 0.5` for the colour, `alpha > 1.5` for the school).
+- On a desktop the views row has no room for another chip (it ran under the Home button at
+  1400 px); a switch belongs with the tools anyway. On a phone the views row scrolls: put the
+  chip next to Overview, where it is seen.
+
 ## 7. Testing
 
 The scripts are in `tests/` (see its README): run them from a scratch folder.
@@ -1899,6 +1921,18 @@ houses (schematic), the lost buildings' exact sizes, and the trees' years (sprea
 
 ### 10.2 Pitfalls
 
+- **The label layer is made after `build()`**: a module that adds a label in `build()` throws
+  and the page never opens. Add it on the first frame (`ensureLabel()` from `onFrame`).
+- **The shell sets the camera after `build()`** (`startView`): a camera placed in `build()` is
+  overwritten. Put start views for URL parameters in `startView(params)`.
+- **Instanced attributes reach the fragment shader only as varyings** you assign in the vertex
+  shader; a declared but unassigned varying is black (every moving car was).
+- **A test written for one kind of control breaks on the next**: the phone test assumed every
+  view chip is a view; the GT switch is not. Teach the test the new kind, do not drop the check.
+- **Agents with web access**: HathiTrust page images and full text sit behind a Cloudflare
+  challenge (403) from the build machine; the Internet Archive's per-page text redirects to a
+  refused host (use its IIIF search, `iiif.archive.org`, and the page images).
+
 - **A building "standing by" a year must be whole in that year.** The shader grew undated
   buildings over 0.0005 years; at year 1911.0 float precision left them at 0.99, so everything
   above the walls (the roofs) was cut off in exactly the year of their evidence. A step now.
@@ -2004,9 +2038,17 @@ Known gaps at Georgia Tech:
   now carry 1924 from the 2009 preservation plan (the playbook's "shown from 1919" is out of date).
 - Positions and sizes of the lost buildings are approximate.
 - Aerial demolitions: `decide` returns no `gone` list yet, though `catalog.js` can draw them.
-- The streets are today's in every year: in 1950 Centennial Place's loops run between the Techwood
-  and Clark Howell blocks. The 1934 and 1939 plans show the old streets (Linden Avenue, Eliza
-  Street, Venable Street's old line), which could be drawn for their years.
+- Streets: the Sanborn sheets' streets of 1911 are drawn where they differ (4.8b), and today's
+  streets are held back where they cross houses of those maps. Elsewhere the streets are still
+  today's in every year: in 1950 Centennial Place's loops run between the Techwood and Clark
+  Howell blocks; the 1934 and 1939 plans show the old streets there.
+- The Sanborn maps (4.8b): only 1899 and 1911 are scanned; 402 of 749 demolished buildings have
+  no recorded end and show only through their last evidence (1911, or 1954 where the USGS tint
+  covers their blocks). The sheets' storey numbers are not read (no OCR): heights are by
+  material and size. Only the campus and the blocks south of North Avenue are done: 1911 sheets
+  47, 57, 60 and 73–88 (west of Cherry Street, Home Park, Tenth Street, Spring Street) remain.
+- People are blocky up close; the walkers keep to segments (no turning at junctions); traffic
+  drives through junctions without stopping and restarts at each segment's end.
 - Clark Howell: a skewed group of rows by Gresham Street is left out of the trace.
 - The stadium's corners: the lower bowl's corners close at 45°, the upper decks end square.
 
@@ -2061,6 +2103,8 @@ Append newest last, one line per change, with the date.
   the 2018 lidar; ballparks; pitfalls (machine-traced outlines, shifted orthophotos, raw dumps).
 - **2026-11-30 (Fact Books)**: 4.7.3b the Fact Books 2001–2011 date 70 more buildings (editions
   outvoted, annexes left out, disagreements reported).
+- **2026-12-01 (GT switch)**: 6.16 Georgia Tech's buildings in gold, the city grey, whose it is
+  on every card; pitfalls (labels after build, start views, varyings, tests, agents' hosts).
 - **2026-12-01 (people)**: 5.10b walkers by era, moving traffic, game-day crowds.
 - **2026-12-01 (Your Tech years)**: 6.15 class year, dorm, share link and picture.
 - **2026-12-01 (yearbooks)**: 15 more photographs for 10 buildings from the Blue Print yearbooks

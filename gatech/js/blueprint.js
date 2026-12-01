@@ -150,7 +150,7 @@ export class Blueprint {
       const r = it.r;
       if (!standing(r, year) || !inView(it.bb) || (this.app.cityHidden && !r.campus)) continue;
       live.push(it);
-      ctx.fillStyle = r.campus ? C.fillCampus : C.fill;
+      ctx.fillStyle = r.campus ? (this.app.gtOn && !r.sanborn ? 'rgba(217, 189, 92, 0.55)' : C.fillCampus) : C.fill;
       ctx.fill(it.path, 'evenodd');
       const fresh = !r.undated && year - r.built < 1 && year >= r.built;
       ctx.strokeStyle = r.id === sel ? C.sel : fresh ? C.fresh : r.lost ? C.lost : r.campus ? C.line : C.lineCity;

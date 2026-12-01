@@ -103,7 +103,8 @@ export function placeFor(r, terrain) {
   const facts = [['Built', yearText(r)]];
   if (r.gone < 9999) facts.push(['Demolished', r.goneText || String(r.gone)]);
   if (r.arch) facts.push(['Architects', r.arch]);
-  if (r.num) facts.push(['Building no.', r.num]);
+  // whose it is (the GT switch marks them on the map too)
+  facts.push(['Georgia Tech’s', r.campus && !r.sanborn ? (r.num ? `Yes, building no. ${r.num}` : 'Yes') : r.techwood || r.clarkhowell ? 'No (Atlanta Housing Authority)' : 'No']);
   if (r.fullName && r.fullName !== r.name) facts.push(['Full name', r.fullName]);
   if (r.src) facts.push(['Date from', r.src]);
   if (r.about && r.about !== r.src) facts.push(['Described in', r.about]);

@@ -6,6 +6,7 @@
 //   - the Kessler Campanile and its fountain, 1996;
 //   - the Holland plant's chimney.
 import * as THREE from 'three';
+import { BUILD } from './buildings.js';
 import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
 import { STADIUM, BALLPARKS } from './data/history.js';
 import { obb } from './buildings.js';
@@ -17,11 +18,11 @@ export const CROWD = { uCrowd: { value: 0 } };
 const seatsMaterial = () => {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uCrowd = CROWD.uCrowd;
+    sh.uniforms.uCrowd = CROWD.uCrowd; sh.uniforms.uGT = BUILD.uGT;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aRow; attribute float aAlong; varying vec2 vRow; varying vec3 vSW; varying float vAlong;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRow = aRow; vAlong = aAlong;')
       .replace('#include <fog_vertex>', '#include <fog_vertex>\nvSW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCrowd; varying vec2 vRow; varying vec3 vSW; varying float vAlong;\nfloat hCrowd(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCrowd, uGT; varying vec2 vRow; varying vec3 vSW; varying float vAlong;\nfloat hCrowd(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }')
       .replace('#include <map_fragment>', `#include <map_fragment>
         {
           vec3 c;
@@ -72,10 +73,12 @@ const seatsMaterial = () => {
               c = mix(p, c, gap * near * 0.7);
             }
           }
+          // the GT switch: Georgia Tech's stands, their frame in old gold
+          if (uGT > 0.0 && vRow.y <= 0.15) c = mix(c, vec3(0.86, 0.74, 0.36), 0.8 * uGT);
           diffuseColor.rgb *= pow(c, vec3(2.2)) * 1.6;
         }`);
   };
-  m.customProgramCacheKey = () => 'gt-seats6';
+  m.customProgramCacheKey = () => 'gt-seats7';
   return m;
 };
 

@@ -355,7 +355,9 @@ export function buildBuildings(records, terrain = null) {
     data.set(look, o + 4);
     // the roof's colour on the county's latest aerial photograph, where measured
     const rc = r.roof === 'dome' && r.domeC ? r.domeC : r.roofC;
-    if (rc) data.set([rc[0], rc[1], rc[2], 1], o + 8);
+    // (alpha: 1 = a measured roof colour, + 2 = Georgia Tech's, for the GT switch)
+    const gtF = records[hi]?.campus && !records[hi]?.sanborn ? 2 : 0;
+    data.set(rc ? [rc[0], rc[1], rc[2], 1 + gtF] : [0, 0, 0, gtF], o + 8);
     // the facade's material where a source describes it (w = 1), or the tint of its glass (w = 2)
     if (r.wallC) data.set([...r.wallC, 1], o + 12); else if (r.glassC) data.set([...r.glassC, 2], o + 12);
     if (r.hidden) return;
@@ -403,7 +405,8 @@ export function freeAfterUpload(attr, geo = null) {
 
 // ------------------------------------------------------------ material --
 export { REC };
-export const BUILD = { uYear: { value: 2026 }, uSel: { value: -1 }, uDim: { value: 0 }, uNight: { value: 0 } };
+// uGT: Georgia Tech's buildings marked (gold roofs, the rest greyed), 0..1
+export const BUILD = { uYear: { value: 2026 }, uSel: { value: -1 }, uDim: { value: 0 }, uNight: { value: 0 }, uGT: { value: 0 } };
 
 // the per-building texture, and reading it in a vertex shader
 const REC = { tRec: { value: null }, uGrowT: { value: 0.85 } };   // (uGrowT: how long a building takes to go up, in years)
@@ -502,7 +505,7 @@ function buildingMaterial() {
         vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform sampler2D tBrick, uNoise; uniform float uSel, uYear, uDim, uNight;
+        uniform sampler2D tBrick, uNoise; uniform float uSel, uYear, uDim, uNight, uGT;
         varying vec4 vWall; varying vec4 vLook; varying float vK; varying float vNew; varying float vH; varying vec3 vWPos; varying float vGround; varying vec4 vTint; varying vec4 vWallC; varying float vLevel;
         float gGlass = 0.0; float gRough = 0.86; vec3 gEmis = vec3(0.0);
         ${FRAG}
@@ -689,7 +692,7 @@ function buildingMaterial() {
               gGlass = (1.0 - gap) * 0.7;
             }
             // the colour measured on the aerial photograph, with the same membrane/gravel grain
-            if (vTint.a > 0.5 && kind < 3.5) r = S2L(vTint.rgb) * 0.92 * mix(0.94, 1.06, nz.g) * (1.0 - seam * 0.1);
+            if (mod(vTint.a, 2.0) > 0.5 && kind < 3.5) r = S2L(vTint.rgb) * 0.92 * mix(0.94, 1.06, nz.g) * (1.0 - seam * 0.1);
             col = r * mix(0.9, 1.08, nz2.g);
             gRough = 0.92;
           } else if (kind < 2.5) {
@@ -697,7 +700,7 @@ function buildingMaterial() {
             vec4 nz = texture2D(uNoise, vWall.xy / 9.0);
             float rows = step(0.85, fract(vWall.z / 0.3));
             vec3 r = st == 6 ? mix(vec3(0.2, 0.19, 0.18), vec3(0.34, 0.25, 0.2), seed) : mix(vec3(0.2, 0.21, 0.23), vec3(0.27, 0.28, 0.3), nz.r);
-            if (vTint.a > 0.5) r = S2L(vTint.rgb) * 0.85 * mix(0.9, 1.1, nz.r);
+            if (mod(vTint.a, 2.0) > 0.5) r = S2L(vTint.rgb) * 0.85 * mix(0.9, 1.1, nz.r);
             r *= 1.0 - rows * 0.28 * (1.0 - smoothstep(0.05, 0.2, fwidth(vWall.z / 0.3)));
             col = r * mix(0.85, 1.1, nz.g);
             gRough = 0.72;
@@ -716,6 +719,17 @@ function buildingMaterial() {
           if (abs(vLook.w - uSel) < 0.5) { col = mix(col, vec3(1.0, 0.85, 0.5), 0.1); gEmis += vec3(0.2, 0.13, 0.04); }
           gEmis += vec3(1.0, 0.7, 0.35) * vNew * 0.14;
           col = mix(col, vec3(dot(col, vec3(0.33))), uDim);
+          // the GT switch: Georgia Tech's roofs in old gold, its walls warmed; everyone else's pale grey
+          if (uGT > 0.0) {
+            if (vTint.a > 1.5) {
+              if (kind > 0.5 && kind < 2.5) col = mix(col, S2L(vec3(0.86, 0.74, 0.36)), 0.9 * uGT);
+              else col = mix(col, col * vec3(1.12, 1.0, 0.78), 0.6 * uGT);
+              gEmis += S2L(vec3(0.86, 0.74, 0.36)) * 0.05 * uGT;
+            } else {
+              col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))) * 0.8 + 0.1, 0.85 * uGT);
+              gGlass *= 1.0 - 0.7 * uGT;
+            }
+          }
           // a building going up, seen over its top: the floor slab where the work has reached
           if (!gl_FrontFacing) { col = vec3(0.36, 0.35, 0.33) * mix(0.9, 1.05, texture2D(uNoise, vWPos.xz / 7.0).r); gGlass = 0.0; gEmis = vec3(0.0); }
           diffuseColor.rgb = col;

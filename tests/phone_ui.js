@@ -28,7 +28,14 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applic
     const top = await page.evaluate(({ x, y }) => { const e = document.elementFromPoint(x, y); return e && (e.closest('#viewChips button')?.dataset.view || e.id || e.className); }, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
     if (top !== v) bad.push(v + ' covered by ' + top);
     await el.tap(); await page.waitForTimeout(150);
-    const on = await page.$eval('#viewChips button.on', (b) => b.dataset.view).catch(() => null);
+    // the GT chip is a switch (gold roofs), not a view: it turns on, and off again
+    if (v === 'gt') {
+      const pressed = await page.$eval('#viewChips .gt-chip', (b) => b.getAttribute('aria-pressed'));
+      if (pressed !== 'true') bad.push('gt switch did not turn on');
+      await el.tap(); await page.waitForTimeout(150);
+      continue;
+    }
+    const on = await page.$eval('#viewChips button[data-view]:not(.gt-chip).on', (b) => b.dataset.view).catch(() => null);
     if (on !== v && v !== 'blueprint') bad.push(v + ' tap -> ' + on);
   }
   console.log('chips:', bad.length ? bad.join('; ') : 'all tappable');

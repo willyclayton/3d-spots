@@ -11,8 +11,8 @@
 <meta name="theme-color" content="#16120d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M26 6h12l4 10v42H22V16z' fill='%23b3a369'/%3E%3Cpath d='M22 16h20v6H22z' fill='%23003057'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../shared/ui.css?v=79b4836d06">
-<link rel="stylesheet" href="style.css?v=d4841b2856">
-<script id="stamp">window.__dataV={"data/aerial.json":"0d6db8e66c","data/atlsurvey.json":"996796ccaa","data/canopy.json":"05adb935fb","data/factbook.json":"e24f1efe5c","data/histphotos.json":"3acd6b5871","data/inventory.json":"f45b657eab","data/lidar.json":"44682cae33","data/osm.json":"86107096d0","data/photos.json":"ecde823952","data/roofs.json":"d00f4aa9cc","data/sanborn.json":"096fc9a72f","data/terrain.png":"7f8f105ed5","data/topo.json":"384315fc01","data/wiki.json":"88cec2f7f4"};(function(){var V="be66de2995d0";function check(){try{fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===V)return;var k="stamp-reload-"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){}location.reload()}).catch(function(){})}catch(e){}}check();addEventListener("pageshow",function(e){if(e.persisted)check()})})();</script>
+<link rel="stylesheet" href="style.css?v=026a5b8d7a">
+<script id="stamp">window.__dataV={"data/aerial.json":"0d6db8e66c","data/atlsurvey.json":"996796ccaa","data/canopy.json":"05adb935fb","data/factbook.json":"e24f1efe5c","data/histphotos.json":"3acd6b5871","data/inventory.json":"f45b657eab","data/lidar.json":"44682cae33","data/osm.json":"86107096d0","data/photos.json":"ecde823952","data/roofs.json":"d00f4aa9cc","data/sanborn.json":"096fc9a72f","data/terrain.png":"7f8f105ed5","data/topo.json":"384315fc01","data/wiki.json":"88cec2f7f4"};(function(){var V="74d9d44a7b80";function check(){try{fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===V)return;var k="stamp-reload-"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){}location.reload()}).catch(function(){})}catch(e){}}check();addEventListener("pageshow",function(e){if(e.persisted)check()})})();</script>
 <script type="importmap">
 { "imports": {
   "three": "../vendor/three/three.module.js",
@@ -32,8 +32,8 @@
   "../shared/engine/util.js": "../shared/engine/util.js?v=e5937b8603",
   "../shared/engine/walk.js": "../shared/engine/walk.js?v=dc4546c1aa",
   "../shared/engine/walkworld.js": "../shared/engine/walkworld.js?v=2d364d3306",
-  "./js/blueprint.js": "./js/blueprint.js?v=45efe8ec9a",
-  "./js/buildings.js": "./js/buildings.js?v=b48dd724ce",
+  "./js/blueprint.js": "./js/blueprint.js?v=ee2c4e7fbf",
+  "./js/buildings.js": "./js/buildings.js?v=48d95a0d75",
   "./js/cars.js": "./js/cars.js?v=ada658378d",
   "./js/catalog.js": "./js/catalog.js?v=6631f5bcad",
   "./js/clock.js": "./js/clock.js?v=cc443ae1bd",
@@ -42,7 +42,7 @@
   "./js/data/gtplan.js": "./js/data/gtplan.js?v=6b401c4fbc",
   "./js/data/habs.js": "./js/data/habs.js?v=a01ebc7d8e",
   "./js/data/history.js": "./js/data/history.js?v=f28a68d89a",
-  "./js/data/places.js": "./js/data/places.js?v=70c214c97f",
+  "./js/data/places.js": "./js/data/places.js?v=e3df8c0b5f",
   "./js/data/site.js": "./js/data/site.js?v=0f52312f38",
   "./js/data/techwood.js": "./js/data/techwood.js?v=d77e797943",
   "./js/data/towers.js": "./js/data/towers.js?v=05e69c3cac",
@@ -50,9 +50,9 @@
   "./js/furniture.js": "./js/furniture.js?v=1ff1617a16",
   "./js/grass.js": "./js/grass.js?v=fea0c1c863",
   "./js/ground.js": "./js/ground.js?v=568d5d4bd8",
-  "./js/landmarks.js": "./js/landmarks.js?v=e61d35fb36",
+  "./js/landmarks.js": "./js/landmarks.js?v=be2281ec26",
   "./js/layout.js": "./js/layout.js?v=369cba0236",
-  "./js/main.js": "./js/main.js?v=3c0b2b0e33",
+  "./js/main.js": "./js/main.js?v=5f9fbcf528",
   "./js/people.js": "./js/people.js?v=d0480f71ac",
   "./js/roads.js": "./js/roads.js?v=d6ea220b8d",
   "./js/scooter.js": "./js/scooter.js?v=df87407f67",
@@ -147,6 +147,7 @@
 
 <nav id="viewChips" class="view-chips" aria-label="Views">
   <button data-view="default" class="on">Overview</button>
+  <button data-view="gt" class="gt-chip" aria-pressed="false" title="Mark Georgia Tech’s buildings (gold roofs) apart from the city’s (K)">GT buildings</button>
   <button data-view="hill">Tech Tower</button>
   <button data-view="green">Tech Green</button>
   <button data-view="stadium">Grant Field</button>
@@ -191,6 +192,8 @@
     <output id="timeOut">15:30</output>
   </label>
   <span class="div" aria-hidden="true"></span>
+  <button class="tool gt-btn" id="gtBtn" aria-pressed="false" title="Mark Georgia Tech’s buildings: gold roofs (K)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10 12 4l8 6v10h-5v-6H9v6H4z"/></svg><span>GT</span></button>
   <button class="tool icon" id="labelsBtn" aria-pressed="true" title="Show labels (L)">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h12l6 7-6 7H3V5zm2 2v10h9.1l4.3-5-4.3-5H5z"/></svg><span class="sr">Labels</span></button>
   <button class="tool icon" id="settingsBtn" aria-pressed="false" aria-controls="settings" title="Settings and more">
@@ -216,6 +219,7 @@
   </label>
   <p class="hint">Changing quality reloads the scene.</p>
   <label class="row check"><input type="checkbox" data-toggle="city" checked> <span>Show the city round the campus</span></label>
+  <label class="row check"><input type="checkbox" data-toggle="gt"> <span>Mark Georgia Tech’s buildings (gold roofs)</span></label>
   <label class="row check"><input type="checkbox" data-toggle="gameday"> <span>Game day: fans in the stands</span></label>
   <label class="row"><span>Date</span><input type="date" id="dateInput"></label>
   <button class="chip" id="nowBtn">Sun at the current time in Atlanta</button>
@@ -242,6 +246,7 @@
   <div class="where" id="whereTag"></div>
 </div>
 
+<div id="gtKey" class="gt-key" aria-hidden="true"><span class="sw gt"></span>Georgia Tech <span class="sw city"></span>Not Georgia Tech</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <button id="flyTip" class="fly-tip hidden" type="button" aria-label="Fly over the campus">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 2.5 2.5 10l7 2.6L12 20l3.4-6.3 6.1-11.2zm-11 9.3 7.2-5.6-4.9 7.5-.7 2.5-1.6-4.4z"/></svg>
@@ -370,6 +375,6 @@
     var m = document.getElementById('loadMsg'); if (m && msg) m.textContent = msg;
   };
 </script>
-<script type="module" src="js/main.js?v=3c0b2b0e33"></script>
+<script type="module" src="js/main.js?v=5f9fbcf528"></script>
 </body>
 </html>

@@ -467,3 +467,20 @@ body.blueprint-on .years { display: none; }
 }
 @media (max-width: 760px) { .years { max-height: 45vh; } }
 .yrs-share { border-top: 0; padding-top: 2px; margin: 0 0 6px; }
+
+/* the GT switch: its chip, and a key while it is on */
+.view-chips button.gt-chip { border: 1px solid rgba(179,163,105,.55); }
+.view-chips button.gt-chip.on { background: #b3a369; color: #111; }
+.gt-key { display: none; position: fixed; left: 50%; transform: translateX(-50%); top: 108px; z-index: 19; padding: 5px 12px; border-radius: 999px;
+  background: rgba(20, 24, 32, .82); color: var(--text); font: 500 12.5px var(--sans); white-space: nowrap; box-shadow: var(--shadow); align-items: center; gap: 6px; }
+body.gt-on .gt-key { display: flex; }
+body.blueprint-on .gt-key, body.walking .gt-key, body.years-open .gt-key { display: none; }
+.gt-key .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.gt-key .sw.gt { background: #d9bd5c; } .gt-key .sw.city { background: #b9bcc0; margin-left: 8px; }
+@media (max-width: 760px) { .gt-key { top: 104px; } }
+/* the switch is a toolbar button on a desktop, a view chip on a phone (whose chips scroll) */
+.tool.gt-btn { border: 1px solid rgba(179,163,105,.4); }
+.tool.gt-btn.on { background: #b3a369; color: #111; }
+.tool.gt-btn.on svg { fill: #111; }
+.view-chips button.gt-chip { display: none; }
+@media (max-width: 760px) { .tool.gt-btn { display: none; } .view-chips button.gt-chip { display: inline-flex; } }
