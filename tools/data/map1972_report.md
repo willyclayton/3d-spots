@@ -58,8 +58,13 @@ Phi Kappa Sigma (1972), Sigma Nu (USGS 1954: the same courtyard building on the 
   Looked at and left: Alpha Xi Delta (322: in 1972 small separate buildings, not today's shape;
   kept at 2009); Phi Sigma Kappa (319: the 1972 drawing there is a lot line); Tau Kappa Epsilon
   (327: the 1972 house matches the northern part of today's outline, so today's building may
-  include it; not added, worth a closer look). Still to do: Zeta Tau Alpha, Alpha Gamma Delta,
-  Theta Xi, Zeta Beta Tau, Alpha Epsilon Pi.
+  include it; not added, worth a closer look); Zeta Tau Alpha and Alpha Gamma Delta (338, 333:
+  the 1972 drawing is faint, a small house on the ZTA lot and an L-shaped one north of today's
+  ΑΓΔ; the 2000 photograph shows larger buildings that match neither the 1972 houses nor today's
+  outlines, likely buildings of 1972-2000 themselves gone by 2009: compare the 2003-2008
+  photographs before tracing anything here). Alpha Epsilon Pi is dated by its own history (1956,
+  rebuilt 1973 and after 2016); Theta Xi's smaller 1972 house may be today's before a wing; Zeta
+  Beta Tau uncertain: none added.
   Psi Upsilon (321, dated by this map) is drawn about 10 m north of its footprint here: the local
   offset differs from block to block, so check it on a neighbour that matches before tracing.
 - The rest of the map (Home Park, the blocks west of Hemphill, Techwood) has not been read. The

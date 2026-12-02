@@ -66,8 +66,9 @@ D. **The toolbar between 861 and 1239 px**: done (6.22); `tests/toolbar_test.js`
    any new network. USGS 1993/1999 orthophotos would move the 2000 wave earlier; many of the 2014
    wave may stand on the 2000 photograph (re-run the aerial comparison; 1.3 GB cache).
 2. **The chapters' houses of 1999 that are gone**: two traced (the Delta Upsilon and Kappa Alpha
-   lots, `LOST72`, 4.7.10). Still to do: ZTA, ΑΓΔ, ΘΞ, ZBT, AEPi, and a closer look at TKE
-   (its 1972 house may be part of today's). `tools/data/map1972_report.md`, "Open"; then read
+   lots, `LOST72`, 4.7.10). The rest were looked at and left (report): ZTA and ΑΓΔ need
+   the 2003–2008 photographs first (the 2000 photo shows buildings that are neither the 1972
+   houses nor today's); TKE's 1972 house may be part of today's. `tools/data/map1972_report.md`, "Open"; then read
    the rest of the 1972 map (Home Park, Techwood).
 3. **More Sanborn sheets of 1911** (would replace the schematic West Hemphill houses). Looked
    at on 2 December: volume 1 sheets **57, 65, 66, 73, 74** cover West Hemphill (Hemphill
