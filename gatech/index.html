@@ -11,8 +11,8 @@
 <meta name="theme-color" content="#16120d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M26 6h12l4 10v42H22V16z' fill='%23b3a369'/%3E%3Cpath d='M22 16h20v6H22z' fill='%23003057'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../shared/ui.css?v=79b4836d06">
-<link rel="stylesheet" href="style.css?v=97a7cb9c9c">
-<script id="stamp">window.__dataV={"data/aerial.json":"0d6db8e66c","data/atlsurvey.json":"996796ccaa","data/canopy.json":"05adb935fb","data/factbook.json":"e24f1efe5c","data/histphotos.json":"17765d1149","data/inventory.json":"f45b657eab","data/lidar.json":"44682cae33","data/osm.json":"86107096d0","data/photos.json":"ecde823952","data/roofs.json":"d00f4aa9cc","data/sanborn.json":"096fc9a72f","data/terrain.png":"7f8f105ed5","data/topo.json":"384315fc01","data/wiki.json":"88cec2f7f4"};(function(){var V="8023bc4c5602";function check(){try{fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===V)return;var k="stamp-reload-"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){}location.reload()}).catch(function(){})}catch(e){}}check();addEventListener("pageshow",function(e){if(e.persisted)check()})})();</script>
+<link rel="stylesheet" href="style.css?v=d5b5e44fe1">
+<script id="stamp">window.__dataV={"data/aerial.json":"0d6db8e66c","data/atlsurvey.json":"996796ccaa","data/canopy.json":"05adb935fb","data/factbook.json":"e24f1efe5c","data/histphotos.json":"17765d1149","data/inventory.json":"f45b657eab","data/lidar.json":"44682cae33","data/osm.json":"86107096d0","data/photos.json":"ecde823952","data/roofs.json":"d00f4aa9cc","data/sanborn.json":"096fc9a72f","data/terrain.png":"7f8f105ed5","data/topo.json":"384315fc01","data/wiki.json":"88cec2f7f4"};(function(){var V="89fb3db36c86";function check(){try{fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(v){v=(v||"").trim();if(!v||v===V)return;var k="stamp-reload-"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){}location.reload()}).catch(function(){})}catch(e){}}check();addEventListener("pageshow",function(e){if(e.persisted)check()})})();</script>
 <script type="importmap">
 { "imports": {
   "three": "../vendor/three/three.module.js",
@@ -44,7 +44,7 @@
   "./js/data/history.js": "./js/data/history.js?v=ff0b18b053",
   "./js/data/places.js": "./js/data/places.js?v=5582ae1057",
   "./js/data/site.js": "./js/data/site.js?v=0f52312f38",
-  "./js/data/streets.js": "./js/data/streets.js?v=65b6dcd594",
+  "./js/data/streets.js": "./js/data/streets.js?v=89bdc8df26",
   "./js/data/techwood.js": "./js/data/techwood.js?v=d77e797943",
   "./js/data/towers.js": "./js/data/towers.js?v=05e69c3cac",
   "./js/directions.js": "./js/directions.js?v=d499e13ced",
@@ -57,7 +57,7 @@
   "./js/people.js": "./js/people.js?v=5962bad584",
   "./js/roads.js": "./js/roads.js?v=5233a41821",
   "./js/scooter.js": "./js/scooter.js?v=3475c8d862",
-  "./js/streetnames.js": "./js/streetnames.js?v=c781252ce7",
+  "./js/streetnames.js": "./js/streetnames.js?v=fe243c44c0",
   "./js/streetview.js": "./js/streetview.js?v=7c005a7235",
   "./js/tour.js": "./js/tour.js?v=01e454953f",
   "./js/trees.js": "./js/trees.js?v=95ee7b12ee",
@@ -196,8 +196,8 @@
   <span class="div" aria-hidden="true"></span>
   <button class="tool gt-btn" id="gtBtn" aria-pressed="false" title="Mark Georgia Tech’s buildings: gold roofs (K)">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10 12 4l8 6v10h-5v-6H9v6H4z"/></svg><span>GT</span></button>
-  <button class="tool icon" id="labelsBtn" aria-pressed="true" title="Show labels (L)">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h12l6 7-6 7H3V5zm2 2v10h9.1l4.3-5-4.3-5H5z"/></svg><span class="sr">Labels</span></button>
+  <button class="tool" id="labelsBtn" aria-pressed="true" title="Names of buildings and streets on the map (L)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h12l6 7-6 7H3V5zm2 2v10h9.1l4.3-5-4.3-5H5z"/></svg><span>Labels</span></button>
   <button class="tool icon" id="settingsBtn" aria-pressed="false" aria-controls="settings" title="Settings and more">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.4-2.9c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5-2.2-1.6zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg><span class="more-t">More</span></button>
   <button class="tool icon" id="helpBtn" title="Help (H)">

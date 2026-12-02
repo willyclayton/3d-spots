@@ -1857,8 +1857,9 @@ with the labels off).
   Hollowell Pkwy, ...). Streets named for people of recent decades that the list does not cover
   (Bobby Dodd Way, Ferst Drive, Centennial Olympic Park Drive, ...) are unnamed before today too.
   The other streets carry today's name in every year: their old names are not recorded here.
-- Today's streets are still drawn in every year where nothing says otherwise (11.1), so their
-  names are too: Tech Parkway in 1950.
+- Today's streets are still drawn in every year where nothing says otherwise (11.1); their
+  names are written only from 1950 unless the Sanborn sheets of 1911 write them (6.22), so Tech
+  Parkway still shows in 1950.
 - `tests/streets_test.js`.
 
 ### 6.19 The loading screen
@@ -1966,6 +1967,25 @@ takes about 2.5 minutes a screenshot: walk the flow with `?still=2&year=…` and
 Left as they were: today's street names in early years (the streets themselves are today's,
 11.1); Your years and Help sit under More on phones (no room in the toolbar); the labels
 toggle is an icon with a tooltip.
+
+### 6.22 Street names in the early years; the Labels word (1 December 2026)
+
+Two items left from the first-visit review (6.21).
+
+- **Today's names off the early streets.** Today's streets are drawn in every year where nothing
+  says otherwise (11.1), so the map wrote Tech Parkway across the empty field of 1885. Now a
+  street of today keeps its name in the early years only if the Sanborn sheets of 1911 write it
+  (`ON_SANBORN` in `data/streets.js`: the streets each sheet draws, and the crossings each sheet
+  was fitted on, `ctrl` in `tools/gen_sanborn.py`: North Avenue, Cherry, Fowler, Hemphill,
+  Williams, Spring, ...). The rest are unnamed before `UNNAMED_UNTIL` (1950). This is a stop-gap,
+  not a date: 1950 is not a source, and a street named from 1950 may still be younger (Tech
+  Parkway still shows in 1950). The real fix is dating the streets themselves (11.1). The Sanborn
+  streets since gone keep their own names as before. `tests/streets_test.js` checks 1900.
+- **The labels switch says "Labels"** on desktops of 1100 px and wider (it was an icon with a
+  tooltip only), with a plainer tooltip ("Names of buildings and streets on the map"). Narrower
+  than that the toolbar already overflows and scrolls between about 760 and 1080 px (it did
+  before this change: about 130 px too long at 900), so the word is hidden there; on phones the
+  switch is under More, as before.
 
 ## 7. Testing
 
@@ -2369,7 +2389,10 @@ Known gaps at Georgia Tech:
 - Streets: the Sanborn sheets' streets of 1911 are drawn where they differ (4.8b), and today's
   streets are held back where they cross houses of those maps. Elsewhere the streets are still
   today's in every year: in 1950 Centennial Place's loops run between the Techwood and Clark
-  Howell blocks; the 1934 and 1939 plans show the old streets there.
+  Howell blocks; the 1934 and 1939 plans show the old streets there. Their names are held back
+  before 1950 (6.22, a stop-gap).
+- Toolbar between about 760 and 1080 px wide: longer than the window and scrolls sideways
+  (6.22); it could fold the time-of-day slider into More there.
 - The Sanborn maps (4.8b): only 1899 and 1911 are scanned; 402 of 749 demolished buildings have
   no recorded end and show only through their last evidence (1911, or 1954 where the USGS tint
   covers their blocks). The sheets' storey numbers are not read (no OCR): heights are by
@@ -2489,3 +2512,5 @@ Append newest last, one line per change, with the date.
   the tour menu above the year bar, the stadium bowl only from 1913 (the 1885 "shadow"), the
   opening note, search without citations, a closer overview, plainer source notes, street names
   off the header, shaders compiled before "Ready".
+- **2026-12-01 (review follow-ups)**: 6.22 today's street names not written before 1950 unless
+  the 1911 Sanborn sheets write them; "Labels" on the labels switch at 1100 px and wider.

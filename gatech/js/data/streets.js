@@ -49,3 +49,15 @@ export function renamed(name) {
   const r = RENAMED[name.replace(QUARTER, '')];
   return r ? { ...r, quarter: m ? m[0] : '' } : null;
 }
+
+// Names the Sanborn sheets of 1911 write on streets still there (tools/gen_sanborn.py, the
+// sheets' `streets`, and the crossings each sheet was fitted on, its `ctrl`), without the quarter and without a leading West/East. Today's other streets
+// are drawn in every year where nothing says otherwise (guidebook 11.1), but what they were called
+// then (or whether they were there) is not recorded: their names are not written before
+// UNNAMED_UNTIL. A stop-gap, not a date: it keeps Tech Parkway off the field of 1885.
+export const ON_SANBORN = new Set(['Plum Street', 'Third Street', 'Kimball Street', 'Hemphill Avenue', 'Williams Street',
+  'Nesbit Street', 'Ellis Alley', 'Gresham Street', 'Venable Street', 'Orchard Avenue', 'McAfee Street', 'Fowler Street',
+  'Lovejoy Street', 'Orme Street', 'Linden Avenue', 'Lizas Alley', 'Merritts Avenue', 'Linden Way', 'Moody Place',
+  'Baltimore Place', 'Spring Street', 'Cherry Street', 'North Avenue', 'Luckie Street', 'Pine Street']);
+export const UNNAMED_UNTIL = 1950;
+export const onSanborn = (name) => ON_SANBORN.has(name.replace(QUARTER, '').replace(/^(West|East) /, ''));

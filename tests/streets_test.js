@@ -1,6 +1,6 @@
 // Street names along the streets (streetnames.js): today's names today; in 1950 no renamed
 // street under today's name (Bobby Dodd Way, Ferst Drive, Ted Turner Drive) and the old streets of
-// the Sanborn maps by their own names; never over the year bar, the toolbar or each other; gone
+// the Sanborn maps by their own names; in 1900 only the names the Sanborn sheets write; never over the year bar, the toolbar or each other; gone
 // while walking. Desktop and iPhone 13; a screenshot of each.
 // usage (from a scratch folder): node streets_test.js
 const { chromium, devices } = require('playwright');
@@ -38,6 +38,10 @@ async function run(browser, name, ctx) {
   await page.screenshot({ path: `streets_${name}_1950.png`, timeout: 150000 });
   console.log(name, '1950:', then.shown.join(', '));
   for (const n of ['Bobby Dodd', 'Ferst', 'Ted Turner']) if (then.shown.some((s) => s.includes(n))) bad.push(`${n} in 1950`);
+  // 1900: only names the Sanborn sheets write (no Tech Parkway on the open field)
+  const early = await at(1900);
+  console.log(name, '1900:', early.shown.join(', '));
+  for (const n of ['Tech Pkwy', '10th St', 'Techwood']) if (early.shown.some((s) => s.includes(n))) bad.push(`${n} in 1900`);
   const back = await at(2026);
   await page.screenshot({ path: `streets_${name}_2026.png`, timeout: 150000 });
   for (const r of [now, then, back]) for (const b of r.boxes) for (const u of r.ui) if (overlap(b, u)) bad.push('a name over the year bar or toolbar');

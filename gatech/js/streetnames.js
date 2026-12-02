@@ -3,12 +3,14 @@
 // name at the current zoom, never over each other or the panels, and only the streets there in
 // the year on the clock (roads.js hands over each named street with the years it draws it in).
 // A renamed street carries its former name before a recorded renaming, and no name before today
-// where the renaming's year is not recorded (data/streets.js).
+// where the renaming's year is not recorded (data/streets.js). Today's streets whose names the
+// Sanborn sheets of 1911 do not write go unnamed before 1950 (a stop-gap: the streets themselves
+// are today's in every year).
 // Hidden while walking (the street view has its own sense of place), in the plan view (it
 // writes its own) and with the labels switched off.
 import * as THREE from 'three';
 import { YEAR1 } from './data/site.js';
-import { renamed } from './data/streets.js';
+import { renamed, onSanborn, UNNAMED_UNTIL } from './data/streets.js';
 
 const ABBR = [[/ Northwest$/, ' NW'], [/ Northeast$/, ' NE'], [/ Southwest$/, ' SW'], [/ Southeast$/, ' SE'],
   [/\bStreet\b/, 'St'], [/\bAvenue\b/, 'Ave'], [/\bDrive\b/, 'Dr'], [/\bBoulevard\b/, 'Blvd'], [/\bRoad\b/, 'Rd'],
@@ -80,7 +82,10 @@ export class StreetNames {
         }
         if (run < 24) continue;
         // the year the street is there here: the later of its two ends' years
-        const y0 = Math.max(w.y[c.i - 1], w.y[c.i]);
+        let y0 = Math.max(w.y[c.i - 1], w.y[c.i]);
+        // today's streets whose name no source here gives for the early years: unnamed until
+        // UNNAMED_UNTIL (the Sanborn streets since gone, and the names the sheets write, keep theirs)
+        if (w.gone >= 99999 && !onSanborn(w.name)) y0 = Math.max(y0, UNNAMED_UNTIL);
         const tw = (t) => { if (!width.has(t + w.major)) { ctx.font = FONT(w.major); width.set(t + w.major, ctx.measureText(t).width + 6); } return width.get(t + w.major); };
         const rn = renamed(w.name);
         const old = rn?.since && rn.was ? shortName(rn.was + rn.quarter) : null;

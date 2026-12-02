@@ -1,4 +1,4 @@
-# Handoff: Georgia Tech through time (1 December 2026, first-visit review)
+# Handoff: Georgia Tech through time (1 December 2026, first-visit review and follow-ups)
 
 Read this first in a new session; it is written so the chat that produced it can be cleared.
 
@@ -36,6 +36,9 @@ pass: fixed-size year bar, quick and full tours, toolbar order, Fly without mous
      years, a place, a tour);
    - street names keep off the header and open sheets; "tap" wording in Street View on touch;
    - shaders compile behind the loading screen before "Ready"; "Sun's date" in More.
+4. **Review follow-ups** (6.22): today's street names are not written before 1950 unless the
+   1911 Sanborn sheets write them (no Tech Parkway in 1885); the labels switch says "Labels" at
+   1100 px and wider. The county assessor still resets the connection (tried again).
 
 ## Next steps, most useful first
 
@@ -46,10 +49,10 @@ A. **Check the changes on a real phone**: the opening (1885 playback and its not
    software WebGL is too slow to judge feel or timing.
 B. **Your years and Help on phones** sit under More (the toolbar has six slots at 390 px). If
    Your years should be one tap away, it could replace Fly on phones (Fly is awkward on touch).
-C. **Street names in early years** are today's (e.g. Tech Parkway in 1885) because the streets
-   themselves are today's outside the Sanborn sheets (11.1). Hiding names of streets with no
-   dated record before, say, 1950 would be a cheap stop-gap.
-D. **The labels toggle** (tag icon by GT) has only a tooltip; a word on desktop would help.
+C. **Street names in early years**: done as a stop-gap (6.22); Tech Parkway still shows in 1950.
+   The real fix is dating the streets (11.1).
+D. **The toolbar between about 760 and 1080 px** is longer than the window and scrolls
+   sideways (it did before 6.22). Folding the time-of-day slider into More there would fit it.
 
 **History and data**
 
