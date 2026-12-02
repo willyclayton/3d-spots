@@ -65,11 +65,21 @@ D. **The toolbar between 861 and 1239 px**: done (6.22); `tests/toolbar_test.js`
    still resets the connection from the build machine (tried again 1 December). Try it first on
    any new network. USGS 1993/1999 orthophotos would move the 2000 wave earlier; many of the 2014
    wave may stand on the 2000 photograph (re-run the aerial comparison; 1.3 GB cache).
-2. **The chapters' houses of 1999 that are gone** (TKE, ZTA, ΑΓΔ, ΔΥ and others): trace them from
-   the fitted 1972 map as lost buildings, 1972–2000 (`tools/data/map1972_report.md`, "Open");
-   then read the rest of the 1972 map (Home Park, Techwood).
-3. **More Sanborn sheets of 1911**: volume 1 sheets 47, 57, 60, 73–88 (`SHEETS` in
-   `tools/gen_sanborn.py`); would replace the schematic West Hemphill houses.
+2. **The chapters' houses of 1999 that are gone**: two traced (the Delta Upsilon and Kappa Alpha
+   lots, `LOST72`, 4.7.10). Still to do: ZTA, ΑΓΔ, ΘΞ, ZBT, AEPi, and a closer look at TKE
+   (its 1972 house may be part of today's). `tools/data/map1972_report.md`, "Open"; then read
+   the rest of the 1972 map (Home Park, Techwood).
+3. **More Sanborn sheets of 1911** (would replace the schematic West Hemphill houses). Looked
+   at on 2 December: volume 1 sheets **57, 65, 66, 73, 74** cover West Hemphill (Hemphill
+   Avenue, State Street, West Third to Fifth Streets, McMillan, Marietta), 56 lies south of them
+   and 79–80 north (Tenth Street, Home Park); 67–72 and 75–77 are west of Marietta Street
+   (Exposition Cotton Mills); 60 is east of the Connector. The IIIF images are at
+   `...g3924am_g0137819110` + `1:01378_01_1911-00NN` (image number = sheet number). The
+   difficulty: almost none of their streets survive under West Campus, so few crossings of
+   today's streets exist. The USGS 1954 map (fitted in the frame by `gen_topo.load`) still draws
+   the old grid and can supply control points, but reading crossings off it by eye disagreed
+   with the sheets' spacing by 10–40 m; a better way is needed (fit the sheet's street lines to
+   the 1954 map's street channels automatically, e.g. by chamfer matching).
 4. **Ends for 402 Sanborn buildings** shown only through 1911 or 1954 (1928/1949 aerials at Georgia
    State, or the 1932/1950 Sanborn volumes if a scan turns up).
 5. **Photographs still missing** for about 50 campus buildings of before 1975 (Emerson, Couch,

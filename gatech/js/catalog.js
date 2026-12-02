@@ -8,7 +8,7 @@
 // topo (data/topo.json, from tools/gen_topo.py) is what the USGS topographic
 // maps of 1954–1983 show: which of today's buildings each edition draws
 // (`seen`) and the outlines of buildings since demolished (`lost`).
-import { BY_NUM, BY_NAME, LOST, TECHWOOD } from './data/history.js';
+import { BY_NUM, BY_NAME, LOST, LOST72, TECHWOOD } from './data/history.js';
 import { PLAN, PLAN_SRC } from './data/gtplan.js';
 import { TOWERS } from './data/towers.js';
 import { TECHWOOD_PLAN, TECHWOOD_GRID } from './data/techwood.js';
@@ -314,6 +314,23 @@ export function buildCatalog(osm, terrain, topo = null, more = {}) {
       id: 'lost-' + L.id, name: L.nm, fullName: L.nm, num: '', campus: true, built: L.y, gone: L.g, goneText: L.gt || '', approx: false, yt: L.yt || '', polys: [[ring]], minH: 0,
       h: L.h ?? lv * storey + 1.2, levels: lv, storey, look, roof: M && M.ring.length > 4 ? 'flat' : L.roof || 'flat', note: L.note + (M ? ' (Its outline is from the USGS topographic maps.)' : ''), arch: '', from: 'lost', lost: true,
       cx: L.at[0], cz: L.at[1], area: Math.abs(ringArea(ring)), base: 0, spire: !!L.spire, reactor: !!L.reactor, dome: !!L.dome,
+    });
+  }
+
+  // houses on the campus map of 1972 that stand no longer (LOST72): shown from 1972, when they
+  // stood, until the year they were gone by
+  for (const L of LOST72) {
+    const ring = L.ring.map(([x, z]) => [x, z]);
+    if (ringArea(ring) < 0) ring.reverse();      // wound as OpenStreetMap's outlines (the eaves go outward)
+    const [cx, cz] = centroid(ring);
+    out.push({
+      id: 'map72-' + L.id, name: 'House', fullName: '', num: '', campus: false, built: 1972, gone: L.g, approx: false, undated: true,
+      seenBy: 1972, seenHow: 'record', goneText: L.gt, yt: '',
+      src: 'Georgia Tech campus map of 1972 (Georgia Tech Archives, Campus Map Collection VAC355); Fulton County aerial photograph of 2000',
+      // (a courtyard is a hole in the outline, wound the other way)
+      polys: [L.hole ? [ring, ringArea(L.hole) > 0 ? L.hole.slice().reverse() : L.hole] : [ring]], minH: 0,
+      h: 2 * STOREY.house + 1.2, levels: 2, storey: STOREY.house, look: 'house', roof: L.roof || 'hip', note: L.note,
+      arch: '', from: 'map72', lost: true, maplost: true, cx, cz, area: Math.abs(ringArea(ring)), base: 0,
     });
   }
 

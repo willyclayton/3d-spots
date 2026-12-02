@@ -271,6 +271,23 @@ export const BY_NAME = {
 // seen from above); positions from where the sources say they stood. `map`: the
 // outline is taken from the USGS topographic maps (data/topo.json, the shape of that
 // kind), which replaces the approximate box.
+// Houses on Georgia Tech's campus map of 1972 (Georgia Tech Archives, Campus Map Collection
+// VAC355) that stand no longer: traced by eye from the fitted map (gen_map1972.py; 5.8 m west and
+// 4.5 m north of where the map draws them, its local offset on the fraternity row) and checked on
+// Fulton County's aerial photograph of 2000. The map has no labels, so whose house each was is not
+// recorded; when it went up is not either (shown from 1972, when it stood). `g`: the year by which
+// it was gone, and `gt` the evidence (tools/data/map1972_report.md).
+export const LOST72 = [
+  { id: 'du72', ring: [[227.0, -464.0], [235.5, -464.0], [235.5, -460.5], [239.5, -460.5], [239.5, -442.5], [226.5, -442.5]], g: 2000,
+    gt: 'by 2000 (the present house stands on its ground on the county’s aerial photograph of 2000)',
+    note: 'A house on the lot of today’s Delta Upsilon house, drawn on Georgia Tech’s campus map of 1972; by the county’s aerial photograph of 2000 the present, larger house stood on its ground. The map has no labels, so whose house it was then is not recorded here, nor its height.' },
+  { id: 'ka72', ring: [[261.8, -468.5], [286.5, -468.5], [286.5, -462.0], [288.0, -462.0], [288.0, -457.0], [286.5, -457.0], [287.0, -430.0], [278.0, -430.0], [278.0, -426.5],
+    [269.0, -426.5], [269.0, -430.5], [265.0, -430.5], [265.0, -451.5], [263.0, -451.5], [263.0, -463.5], [261.8, -463.5]],
+    hole: [[272.5, -461.0], [280.0, -461.0], [280.0, -453.0], [272.5, -453.0]], roof: 'flat', g: 2000,
+    gt: 'by 2000 (its ground is a car park and a smaller building on the county’s aerial photograph of 2000)',
+    note: 'A large house round a courtyard at the corner of Fifth Street, on the lot of today’s Kappa Alpha house, drawn on Georgia Tech’s campus map of 1972. By the county’s aerial photograph of 2000 its northern half was a car park and a smaller building stood to the south-west. The map has no labels, so whose house it was is not recorded here, nor its height.' },
+];
+
 export const LOST = [
   { id: 'shop1', map: 'Shop', nm: 'The Shop (1888)', y: 1888, g: 1892, at: [-46, -12], w: 58, d: 15, rot: 90, lv: 2, look: 'oldbrick', roof: 'gable', spire: true,
     note: 'The workshop where students made goods that helped pay for the school. Its tower was the twin of the Academic Building’s; both burned with the Shop in 1892.' },

@@ -48,11 +48,20 @@ Phi Kappa Sigma (1972), Sigma Nu (USGS 1954: the same courtyard building on the 
 - **Theta Chi** (328) is dated 2003 by its chapter page ("built in 2003"), yet the 1972 map draws a
   courtyard building of the same outline on the lot. Either the 2003 house kept the old outline or
   the page means the chapter's move. Kept at 2003; worth a source.
-- **The chapters' earlier houses.** Where today's house went up after 2000 (TKE, ZTA, ΑΓΔ, ΔΥ, and
-  others), the 1972 map and the 2000 photograph show the older house the chapter lived in in 1999.
-  These are not in the catalogue (OpenStreetMap maps only today). Trace them from the fitted map
-  (`sheet`, or the gridded close-ups made with the fit), check each on the 2000 photograph, and add
-  them as lost buildings shown 1972–2000 (the end not recorded).
+- **The chapters' earlier houses.** Traced so far (2 December 2026, `LOST72` in `history.js`, each
+  checked on the 2000 photograph; outlines taken 5.8 m west and 4.5 m north of the drawing):
+  - the lot of today's Delta Upsilon (309): a house of about 13 x 21 m; on the 2000 photograph the
+    present, larger house stands on its ground. Shown 1972-2000.
+  - the lot of today's Kappa Alpha (310), at the corner of Fifth Street: a large house round a
+    courtyard; on the 2000 photograph its northern half is a car park, a smaller building stands
+    to the south-west. Shown 1972-2000.
+  Looked at and left: Alpha Xi Delta (322: in 1972 small separate buildings, not today's shape;
+  kept at 2009); Phi Sigma Kappa (319: the 1972 drawing there is a lot line); Tau Kappa Epsilon
+  (327: the 1972 house matches the northern part of today's outline, so today's building may
+  include it; not added, worth a closer look). Still to do: Zeta Tau Alpha, Alpha Gamma Delta,
+  Theta Xi, Zeta Beta Tau, Alpha Epsilon Pi.
+  Psi Upsilon (321, dated by this map) is drawn about 10 m north of its footprint here: the local
+  offset differs from block to block, so check it on a neighbour that matches before tracing.
 - The rest of the map (Home Park, the blocks west of Hemphill, Techwood) has not been read. The
   automatic score is not good enough (old 0.94 vs new 0.67 median share of outline on a line); go
   by eye, by block.

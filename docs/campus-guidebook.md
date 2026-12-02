@@ -925,6 +925,13 @@ TIFF.
   new: the map is busy with contours, lot lines and hatching.
 - Results go into `history.js` as `by: 1972` with the source; the card says "not recorded;
   standing by 1972 (campus map)". Nine Greek houses so far (`tools/data/map1972_report.md`).
+- **Houses on the map that stand no longer** (`LOST72` in `history.js`): traced by eye in frame
+  metres from a close-up of the map beside Fulton County's photograph of 2000 (both resampled to
+  the frame, today's footprints and a 10 m grid over them), corrected by the local offset
+  (checked on a neighbour that matches: it varies by block, up to 10 m). Each is a `House`
+  record, not Georgia Tech's, undated, shown from 1972 ("standing by 1972 (campus map)") until
+  the year it was gone by, with the evidence in `gt`; a courtyard is a `hole`. The map has no
+  labels: the card names the lot ("the lot of today's Delta Upsilon house"), not the owner.
 - Other maps in the collection: 1947 (campus), 1968 (parking), 1991 (a master-plan slide:
   plans draw proposed buildings, do not date from them), 2002 ("Period of Construction",
   colour by era, the Greek houses in gold as not the Institute's).
@@ -2517,3 +2524,5 @@ Append newest last, one line per change, with the date.
   the 1911 Sanborn sheets write them; "Labels" on the labels switch.
 - **2026-12-02**: 6.22 the toolbar fits 861–1239 px (time of day under More, icons below
   1020 px); `tests/toolbar_test.js`.
+- **2026-12-02 (1972 map)**: 4.7.10 two houses of the 1972 map gone by 2000 (`LOST72`: the
+  Delta Upsilon and Kappa Alpha lots), checked on the 2000 photograph.
