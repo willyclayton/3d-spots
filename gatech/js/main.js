@@ -78,9 +78,10 @@ class GaTech extends SpotApp {
     // (each data file with its content hash, from tools/stamp.py: a changed one is fetched afresh)
     const ver = (u) => (window.__dataV?.[u] ? `${u}?v=${window.__dataV[u]}` : u);
     const opt = (u) => fetch(ver(u)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const [osm, topo, survey, aerial, lidar, roofs, wiki, photos, canopy, hist, inventory, factbook, sanborn] = await Promise.all([
+    const [osm, topo, survey, aerial, lidar, roofs, wiki, photos, canopy, hist, inventory, factbook, sanborn, commons, openverse] = await Promise.all([
       fetch(ver('data/osm.json')).then((r) => r.json()),
       opt('data/topo.json'), opt('data/atlsurvey.json'), opt('data/aerial.json'), opt('data/lidar.json'), opt('data/roofs.json'), opt('data/wiki.json'), opt('data/photos.json'), opt('data/canopy.json'), opt('data/histphotos.json'), opt('data/inventory.json'), opt('data/factbook.json'), opt('data/sanborn.json'),
+      opt('data/commons.json'), opt('data/openverse.json'),
       loadTextures({ grass: ['grass_albedo.jpg', 'grass_normal.jpg'], soil: ['soil_albedo.jpg', 'soil_normal.jpg'], cobble: ['cobble_albedo.jpg', 'cobble_normal.jpg'], asphalt: ['asphalt_albedo.jpg', null], brick: ['brick_albedo.jpg', 'brick_normal.jpg'] }, mgr, renderer, '../colosseum/textures/'),
     ]);
     // Georgia Tech's own: American brick, Southern lawn, road asphalt, sidewalk concrete
@@ -106,12 +107,24 @@ class GaTech extends SpotApp {
       const ph = (photos?.[r.id] || []).filter((p) => p[4] == null || r.undated || p[4] >= r.built - 1 || /construction|rendering|model of|proposed/i.test(p[5] || ''));
       if (ph.length) r.photos = ph;
     }
+    // and every other openly licensed photograph of it: Wikimedia Commons (tools/gen_commons.py) and
+    // Flickr and Commons through Openverse (tools/gen_openverse.py), each with its author and licence;
+    // the same Commons file reached two ways is shown once (keyed by its file name)
+    const fileKey = (p) => { const m = /\/commons\/(?:thumb\/)?[0-9a-f]\/[0-9a-f]{2}\/([^/?]+)/.exec(p[0] || ''); return m ? decodeURIComponent(m[1]) : p[1]; };
+    for (const r of records) {
+      const more = [...(commons?.[r.id] || []), ...(openverse?.[r.id] || [])]
+        .filter((p) => p[4] == null || r.undated || p[4] >= r.built - 1);
+      if (!more.length) continue;
+      const seen = new Set((r.photos || []).map(fileKey));
+      const add = more.filter((p) => { const k = fileKey(p); return !seen.has(k) && seen.add(k); });
+      r.photos = [...(r.photos || []), ...add].sort((a, b) => (a[4] ?? 9999) - (b[4] ?? 9999));
+    }
     // historical photographs (tools/gen_histphotos.py) first, oldest first, then today's
     for (const r of records) {
       // (a photograph dated well before the building's recorded year shows something else, an
       // earlier building most likely: left off, unless its caption says it is the construction or
       // the building before a rebuilding)
-      const h = (hist?.[r.id] || []).filter((p) => p[4] == null || r.undated || p[4] >= r.built - 1 || /construction|before it was rebuilt/i.test(p[5] || ''));
+      const h = (hist?.[r.id] || []).filter((p) => p[4] == null || r.undated || p[4] >= r.built - 1 || /construction|before it was rebuilt|rendering/i.test(p[5] || ''));
       if (!h.length) continue;
       const seen = new Set(h.map((p) => p[1]));
       r.photos = [...h, ...(r.photos || []).filter((p) => !seen.has(p[1]))];

@@ -1,0 +1,198 @@
+# Openverse photographs (gen_openverse.py)
+
+Kept when the title names the building.
+
+- Alexander Memorial Coliseum (lost-coliseum): "Alexander Memorial Coliseum IN THE FOREGROUND AND DOWNTOWN ATLANTA IN THE BACKGROUND" CC0, Arashboz (wikimedia) https://commons.wikimedia.org/w/index.php?curid=10896232
+- Alexander Memorial Coliseum (lost-coliseum): "Ceiling of Alexander Memorial Coliseum" CC BY 2.0, johntrainor (flickr) https://www.flickr.com/photos/59158146@N00/355441145
+- Alexander Memorial Coliseum (lost-coliseum): "Alexander Memorial Coliseum 31/365" CC BY-NC 2.0, bump (flickr) https://www.flickr.com/photos/41894166111@N01/3243190254
+- Armstrong Hall (w178658173): "Armstrong Hall, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=76326696
+- Armstrong Hall (w178658173): "Arthur H. Armstrong Residence Hall" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=82872203
+- Baker Building (w43331465): "Baker Building Georgia Tech" CC BY 2.5, The original uploader was Disavian at English Wikipedia. (wikimedia) https://commons.wikimedia.org/w/index.php?curid=4162349
+- Boggs Building (w88636657): "Boggs, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=83847486
+- Boggs Building (w88636657): "Boggs Chemistry Building, Ga Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=83847524
+- Boggs Building (w88636657): "Boggs, GA Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=83847546
+- Boggs Building (w88636657): "Boggs, Ga Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=83847474
+- Boggs Building (w88636657): "Gilbert H. Boggs Chemistry Building" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=83847505
+- Boggs Building (w88636657): "Boggs Chemistry Building, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=76327229
+- Brittain Dining Hall (w42706747): "Atlanta - Georgia Tech: Brittain Dining Hall" CC BY-NC-ND 2.0, wallyg (flickr) https://www.flickr.com/photos/70323761@N00/9211348937
+- Brittain Dining Hall (w42706747): "Brittain Dining Hall HDR" CC BY 2.0, hectorir (flickr) https://www.flickr.com/photos/30806435@N04/4461076232
+- Brittain Dining Hall (w42706747): "Atlanta - Georgia Tech: Brittain Dining Hall" CC BY-NC-ND 2.0, wallyg (flickr) https://www.flickr.com/photos/70323761@N00/9211348937
+- Brittain Dining Hall (w42706747): "Atlanta - Georgia Tech: Brittain Dining Hall" CC BY-NC-ND 2.0, wallyg (flickr) https://www.flickr.com/photos/70323761@N00/9211348937
+- Campus Recreation Center (w179224195): "Georgia Tech Campus Recreation Center" CC BY-SA 3.0, Jsimms3 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=12853653
+- Carnegie Building (w42706710): "Carnegie Building 6272" CC BY 2.0, James Emery (wikimedia) https://commons.wikimedia.org/w/index.php?curid=4161955
+- Carnegie Building (w42706710): "Atlanta - Georgia Tech: Carnegie Building" CC BY-NC-ND 2.0, wallyg (flickr) https://www.flickr.com/photos/70323761@N00/9213336019
+- Carnegie Building (w42706710): "Carnegie Building_6272" CC BY 2.0, hoyasmeg (flickr) https://www.flickr.com/photos/62126383@N00/2527015324
+- Carnegie Building (w42706710): "Carnegie Building, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=76328106
+- Carnegie Building (w42706710): "Carnegie Library, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=82511945
+- Carnegie Building (w42706710): "Atlanta - Georgia Tech: Carnegie Building" CC BY-NC-ND 2.0, wallyg (flickr) https://www.flickr.com/photos/70323761@N00/9213336019
+- Carnegie Building (w42706710): "Atlanta - Georgia Tech: Carnegie Building" CC BY-NC-ND 2.0, wallyg (flickr) https://www.flickr.com/photos/70323761@N00/9213336019
+- Catholic Center (w42706813): "Catholic Center at Georgia Tech - panoramio" CC BY-SA 3.0, Idawriter (wikimedia) https://commons.wikimedia.org/w/index.php?curid=52900764
+- Centennial Research Building (w43331463): "Centennial Research Building, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=82872453
+- Centennial Research Building (w43331463): "Centennial Research Building, GA Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=85797165
+- Chapin Building (w42830641): "Atlanta - Georgia Tech: Lloyd W. Chapin Building" CC BY-NC-ND 2.0, wallyg (flickr) https://www.flickr.com/photos/70323761@N00/9216109200
+- Chapin Building (w42830641): "Chapin Building, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=82672943
+- Chapin Building (w42830641): "Atlanta - Georgia Tech: Lloyd W. Chapin Building" CC BY-NC-ND 2.0, wallyg (flickr) https://www.flickr.com/photos/70323761@N00/9216109200
+- Chapin Building (w42830641): "Atlanta - Georgia Tech: Lloyd W. Chapin Building" CC BY-NC-ND 2.0, wallyg (flickr) https://www.flickr.com/photos/70323761@N00/9216109200
+- Couch Building (w42825797): "Couch Building, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=76326690
+- Crosland Tower (r3178620): "Crosland Tower, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=84158511
+- D. M. Smith Building (w42830677): "D. M. Smith Building, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=84038328
+- Daniel Laboratory (w179212361): "Daniel Laboratory, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=84294141
+- Emerson Building (w177021936): "Door to Emerson Building, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=76328104
+- Emerson Building (w177021936): "William Henry Emerson Building, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=84302163
+- Flag Building (w42831367): "Georgia Tech Smithgall (Flag) Building" CC0, rpaulucci3 (flickr) https://www.flickr.com/photos/188560183@N05/50306624286
+- Ford ES&T Building (w42796800): "Ford ES&T Building" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=82673602
+- Freeman Hall (w42872604): "Freeman Hall, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=76326689
+- Fulmer Hall (w42872573): "Herman K Fulmer Residence Hall" CC BY 2.0, Joseph Zollo from Marietta, GA, United States of America (wikimedia) https://commons.wikimedia.org/w/index.php?curid=1057966
+- GTRI (w42726695): "Good Morning, Breakfast at B2B Camp at the GTRI Conference Center" CC BY-NC-SA 2.0, Definition 6: A Digital Agency (flickr) https://www.flickr.com/photos/64531190@N05/8395301948
+- GTRI (w42726695): "Opening Slide in Auditorium at B2B Camp at the GTRI Conference Center" CC BY-NC-SA 2.0, Definition 6: A Digital Agency (flickr) https://www.flickr.com/photos/64531190@N05/8394217861
+- Guggenheim Building (w42831083): "File:Coca-Cola Tower and Guggenheim Building, Atlanta, Northeast view 20160717 1.jpg" CC BY-SA 4.0, DXR (wikimedia) https://commons.wikimedia.org/w/index.php?curid=50259401
+- Guggenheim Building (w42831083): "Daniel Guggenheim School of Aeronautics" CC BY 2.0, Shaan Hurley (flickr) https://www.flickr.com/photos/7881775@N06/2809524172
+- Guggenheim Building (w42831083): "File:Guggenheim Building, Georgia Tech, Atlanta, East view 20160717 1.jpg" CC BY-SA 4.0, DXR (wikimedia) https://commons.wikimedia.org/w/index.php?curid=50258193
+- Guggenheim Building (w42831083): "Guggenheim School of Aeronautics Building" CC BY-SA 3.0, Jsimms3 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=12853503
+- Guggenheim Building (w42831083): "Guggenheim Building, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=84870264
+- Guggenheim Building (w42831083): "File:Guggenheim Building, Georgia Tech, Atlanta, Southeast view 20160717 1.jpg" CC BY-SA 4.0, DXR (wikimedia) https://commons.wikimedia.org/w/index.php?curid=50258297
+- Harris Hall (w42706743): "Harris Hall, Georgia Tech" CC BY-SA 4.0, Unknown authorUnknown author (wikimedia) https://commons.wikimedia.org/w/index.php?curid=117573484
+- Holland Building (w42706690): "John Holland, Georgia Tech" CC BY-SA 4.0, Unknown authorUnknown author (wikimedia) https://commons.wikimedia.org/w/index.php?curid=117589016
+- Georgia Tech Hotel (r3321072): "Night traffic on I-75 from the Georgia Tech Hotel & Conference Center" CC BY-SA 2.0, jiuguangw (flickr) https://www.flickr.com/photos/32366606@N00/5134920187
+- Georgia Tech Hotel (r3321072): "Night traffic on I-75 from the Georgia Tech Hotel & Conference Center" CC BY-SA 2.0, jiuguangw (flickr) https://www.flickr.com/photos/32366606@N00/5134920187
+- Georgia Tech Hotel (r3321072): "Night traffic on I-75 from the Georgia Tech Hotel & Conference Center" CC BY-SA 2.0, jiuguangw (flickr) https://www.flickr.com/photos/32366606@N00/5134920187
+- Howell Hall (w42706750): "Howell Hall, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=82608714
+- Howey Physics Building (r3178624): "Georgia Tech Howey Physics Building" CC BY 2.0, Joseph Zollo from Marietta, GA, United States of America (wikimedia) https://commons.wikimedia.org/w/index.php?curid=1057992
+- Howey Physics Building (r3178624): "Howey Physics Building, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=82901714
+- Howey Physics Building (r3178624): "Howey Physics Building, Georgia Tech." CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=82896035
+- Howey Physics Building (r3178624): "Georgia Tech Howey Physics Building" CC BY 2.0, Joseph Zollo from Marietta, GA, United States of America (wikimedia) https://commons.wikimedia.org/w/index.php?curid=1057992
+- Klaus Advanced Computing Building (w42706123): "Klaus Advanced Computing Building" CC BY-SA 3.0, Jsimms3 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=12853622
+- skipped "luck": 2 buildings share it
+- Lyman Hall (w42706703): "Lyman Hall Building, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=76328105
+- Manufacturing Research Center (w42872682): "Manufacturing Research Center, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=84539936
+- Manufacturing Research Center (w42872682): "Atlanta - Georgia Tech: Fuller E. Callaway Jr. Manufacturing Research Center" CC BY-NC-ND 2.0, wallyg (flickr) https://www.flickr.com/photos/70323761@N00/9208474410
+- Manufacturing Research Center (w42872682): "Manufacturing Research Center panorama" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=84701174
+- Manufacturing Research Center (w42872682): "Manufacturing Research Center, GA Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=84817713
+- Manufacturing Research Center (w42872682): "Atlanta - Georgia Tech: Fuller E. Callaway Jr. Manufacturing Research Center" CC BY-NC-ND 2.0, wallyg (flickr) https://www.flickr.com/photos/70323761@N00/9208474410
+- Manufacturing Research Center (w42872682): "Atlanta - Georgia Tech: Fuller E. Callaway Jr. Manufacturing Research Center" CC BY-NC-ND 2.0, wallyg (flickr) https://www.flickr.com/photos/70323761@N00/9208474410
+- Mason Building (w179223077): "Georgia Tech Mason Building" CC BY 2.0, Joseph Zollo from Marietta, GA, United States of America (wikimedia) https://commons.wikimedia.org/w/index.php?curid=1057994
+- Mason Building (w179223077): "Mason Building, Georgia Tech May 2021" CC0, Thomson200 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=106552155
+- Mason Building (w179223077): "Mason Building, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=84701042
+- McCamish Pavilion (w42726641): "Hank McCamish Pavilion - Georgia Tech" CC BY-SA 4.0, Maxicar (wikimedia) https://commons.wikimedia.org/w/index.php?curid=36506293
+- McCamish Pavilion (w42726641): "McCamish Pavilion GT" CC BY 4.0, Unknown authorUnknown author (wikimedia) https://commons.wikimedia.org/w/index.php?curid=184466006
+- Montag Hall (w42872589): "Montag Hall, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=76326688
+- Montag Hall (w42872589): "Montag Hall, Georgia Tech" CC0, rpaulucci3 (flickr) https://www.flickr.com/photos/188560183@N05/49932228623
+- North Avenue Apartments (w43890894): "North Avenue Apartments, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=83672150
+- North Avenue Apartments (w43890921): "North Avenue Apartments, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=83672150
+- North Avenue Apartments (w43890968): "North Avenue Apartments, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=83672150
+- North Avenue Apartments (w43891014): "North Avenue Apartments, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=83672150
+- North Avenue Apartments (r4041025): "North Avenue Apartments, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=83672150
+- Old Civil Engineering Building (w42706678): "Old Civil Engineering Building, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=82872861
+- Old Civil Engineering Building (w42706678): "Old Civil Engineering Building, Ga Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=84294245
+- Old Civil Engineering Building (w42706678): "File:Old Civil Engineering Building, Georgia Tech, Atlanta, South view 20160717 1.jpg" CC BY-SA 4.0, DXR (wikimedia) https://commons.wikimedia.org/w/index.php?curid=50258358
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Georgia Tech players (12854085965)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60133056
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Jeremy Shay (12854507334) (cropped)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=175124296
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Stealing second (12783322144)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132919
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Jason Link (12854154303)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60133032
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Ethan McKenney (12854090185)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60133037
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Mike Sansing with Kal Simmons (12783149123)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132973
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Benigno Marrero (12697838143)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132874
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Jeremy Shay (12854507334)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60133031
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Nick Chapman (12698095074)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132799
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium A.J. Murray (12697650005)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132802
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Pickoff attempt (12698066844)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132824
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Pickoff attempt (12697751423)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132819
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Brennan Morgan (12783467704)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132968
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Tanner Shelton (12782787345)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132889
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Logan Walker (12854102385)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60133003
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Ryan Peurifoy (12698107574)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132826
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Taylor Ostrich (12547253663)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132682
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Alex Cruz (12783133083)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132996
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Elliott Barzilli (12783460174)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132939
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Jonathan Roberts (12698056004)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132836
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium James Connell (12783025425)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132925
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Deandre Smelter (12783027285)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132936
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Patrick Lancaster (12854170643)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60133006
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Vertical bat (12697706615)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132854
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Matt Phillips (12697687025)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132871
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Mound meeting (12854096735)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60133020
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Daniel Spingola (12697800713)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132771
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Max Pentecost (12783022725)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132963
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium IMG 5606 (12782724565)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132905
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Jake Thomas (12854157913)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60133059
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Jesse Rait (12854178433)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60133049
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium IMG 5597 (12783158654)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132879
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Hunter King (12698092454)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132807
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Jonathan Roberts (12854504104)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60133048
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Pickoff attempt (12698071804)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132855
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Mott Hyde (12783137553)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132927
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Mason Ward (12783465354)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132953
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Brian Bien (12854526444)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132971
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Mound meeting (12783143933)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132952
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Warm-ups (12547187093)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132642
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Sliding home (12854510694)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60133022
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium IMG 5605 (12782725925)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132893
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Final out (12854156433)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60133061
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Matt Gonzalez (12697832793)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132750
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Dusty Isaacs (12783461964)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60133002
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Nick Chapman (12697612925)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132785
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Daniel Spingola (12697638185)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132769
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Brian Bien (12854110925)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132983
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Tanner Shelton (12783217724)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132886
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Matthew Gorst (12697700105)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132876
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium IMG 5461 (12698148094)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132749
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Mitch Earnest (12783457214)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132930
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Brandon Gold (12783459224)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132940
+- Russ Chandler Stadium (r3156682): "Russ Chandler Stadium Blair Betts (12698047464)" CC BY 2.0, Thomson20192 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=60132839
+- Savant Building (w42830543): "Savant Building, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=76328101
+- Savant Building (w42830543): "Door to Savant Building, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=76328102
+- Skiles Building (r302115): "Skiles Classroom Building, GA Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=84701118
+- Skiles Building (r302115): "Skiles Classroom Building, roof" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=84359408
+- Skiles Building (r302115): "Skiles Classroom Building, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=76197554
+- Smith Hall (w42706741): "Smith Building, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=76328111
+- Smith Hall (w42706741): "D.M. Smith Building, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=82511554
+- Smith Hall (w42706741): "D. M. Smith Building, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=84038328
+- Swann Building (w42830610): "Swann Building, GA Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=84870366
+- Tech Tower (w42706709): "Tech Tower, Georgia Tech" CC BY-SA 2.0, ghwpix (flickr) https://www.flickr.com/photos/46844441@N00/22752880935
+- Tech Tower (w42706709): "Fountain, Tech Tower, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=76328100
+- Tech Tower (w42706709): "Atlanta - Georgia Tech: Tech Tower" CC BY-NC-ND 2.0, wallyg (flickr) https://www.flickr.com/photos/70323761@N00/9216110228
+- Tech Tower (w42706709): "Atlanta - Georgia Tech: Tech Tower" CC BY-NC-ND 2.0, wallyg (flickr) https://www.flickr.com/photos/70323761@N00/9216110726
+- Tech Tower (w42706709): "Atlanta - Georgia Tech: Tech Tower" CC BY-NC-ND 2.0, wallyg (flickr) https://www.flickr.com/photos/70323761@N00/9213335669
+- Tech Tower (w42706709): "Tech Tower & Coca-Cola HQ HDR" CC BY 2.0, hectorir (flickr) https://www.flickr.com/photos/30806435@N04/4318733467
+- Tech Tower (w42706709): "Tech Tower" CC BY-NC-ND 2.0, FLC (flickr) https://www.flickr.com/photos/48889119704@N01/138733897
+- Tech Tower (w42706709): "Tech Tower and Coca-Cola" CC BY-NC-ND 2.0, Brisan (flickr) https://www.flickr.com/photos/11664768@N08/1657464346
+- Tech Tower (w42706709): "Tech Tower" CC BY-NC-ND 2.0, octagrapher (flickr) https://www.flickr.com/photos/38851031@N08/3621053253
+- Tech Tower (w42706709): "Tech Tower and the Coca Cola Building (at Night)" CC BY 2.0, woggle (flickr) https://www.flickr.com/photos/96247345@N00/3654833
+- Tech Tower (w42706709): "Tech Tower" CC BY-NC-ND 2.0, octagrapher (flickr) https://www.flickr.com/photos/38851031@N08/3626153335
+- Tech Tower (w42706709): "Tech Tower snow" CC BY-SA 4.0, Jonathan14605 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=159583400
+- Tech Tower (w42706709): "File:Tech Tower and skyline.jpg" CC BY-SA 3.0, TedMiles (wikimedia) https://commons.wikimedia.org/w/index.php?curid=15637672
+- Tech Tower (w42706709): "tech tower" CC BY-NC 2.0, melmel80 (flickr) https://www.flickr.com/photos/33903689@N00/38004149
+- Tech Tower (w42706709): "Tech Tower" CC BY-NC-SA 2.0, Stefano Parmesan (flickr) https://www.flickr.com/photos/57817965@N02/5694264552
+- Tech Tower (w42706709): "Tech Tower" CC BY-SA 2.0, twslivxe26 (flickr) https://www.flickr.com/photos/190991262@N04/51849860002
+- Tech Tower (w42706709): "Tech Tower" CC BY-SA 3.0, Jsimms3 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=12853613
+- Tech Tower (w42706709): "Tech Tower" CC BY-SA 3.0, Mistercontributer (wikimedia) https://commons.wikimedia.org/w/index.php?curid=22952764
+- Tech Tower (w42706709): "Tech Tower lawn" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=84158481
+- Tech Tower (w42706709): "Tech Tower in Atlanta" CC BY-SA 2.0, Tyler Lahti (wikimedia) https://commons.wikimedia.org/w/index.php?curid=114791675
+- Tech Tower (w42706709): "Tech Tower View" CC BY-SA 3.0, Prashkan90 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=21636940
+- Tech Tower (w42706709): "Tech Tower Panorama" CC BY-SA 3.0, Prashkan90 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=21636941
+- Tech Tower (w42706709): "Tech Tower Building - 3" CC0, Mistercontributer (wikimedia) https://commons.wikimedia.org/w/index.php?curid=143032914
+- Tech Tower (w42706709): "Tech Tower Building - 1" CC0, Mistercontributer (wikimedia) https://commons.wikimedia.org/w/index.php?curid=143032912
+- Tech Tower (w42706709): "Tech Tower Building - 6" CC0, Mistercontributer (wikimedia) https://commons.wikimedia.org/w/index.php?curid=143032918
+- Tech Tower (w42706709): "Tech Tower Building - 8" CC0, Mistercontributer (wikimedia) https://commons.wikimedia.org/w/index.php?curid=143032923
+- Tech Tower (w42706709): "Tech Tower Building - 4" CC0, Mistercontributer (wikimedia) https://commons.wikimedia.org/w/index.php?curid=143032917
+- Tech Tower (w42706709): "Tech Tower Building - 7" CC0, Mistercontributer (wikimedia) https://commons.wikimedia.org/w/index.php?curid=143032921
+- Tech Tower (w42706709): "Tech Tower Building - 2" CC0, Mistercontributer (wikimedia) https://commons.wikimedia.org/w/index.php?curid=143032913
+- Tech Tower (w42706709): "Tech Tower Building - 10" CC0, Mistercontributer (wikimedia) https://commons.wikimedia.org/w/index.php?curid=143032925
+- Tech Tower (w42706709): "Tech Tower Building - 9" CC0, Mistercontributer (wikimedia) https://commons.wikimedia.org/w/index.php?curid=143032922
+- Tech Tower (w42706709): "Tech Tower Building - 5" CC0, Mistercontributer (wikimedia) https://commons.wikimedia.org/w/index.php?curid=143032916
+- Tech Tower (w42706709): "Tech Tower Building - 11" CC0, Mistercontributer (wikimedia) https://commons.wikimedia.org/w/index.php?curid=143032926
+- Tech Tower (w42706709): "Atlanta - Georgia Tech: Tech Tower" CC BY-NC-ND 2.0, wallyg (flickr) https://www.flickr.com/photos/70323761@N00/9216110228
+- Tech Tower (w42706709): "Atlanta - Georgia Tech: Tech Tower" CC BY-NC-ND 2.0, wallyg (flickr) https://www.flickr.com/photos/70323761@N00/9216110726
+- Tech Tower (w42706709): "Atlanta - Georgia Tech: Tech Tower" CC BY-NC-ND 2.0, wallyg (flickr) https://www.flickr.com/photos/70323761@N00/9213335669
+- Tech Tower (w42706709): "Atlanta - Georgia Tech: Tech Tower" CC BY-NC-ND 2.0, wallyg (flickr) https://www.flickr.com/photos/70323761@N00/9216110228
+- Tech Tower (w42706709): "Atlanta - Georgia Tech: Tech Tower" CC BY-NC-ND 2.0, wallyg (flickr) https://www.flickr.com/photos/70323761@N00/9216110726
+- Tech Tower (w42706709): "Atlanta - Georgia Tech: Tech Tower" CC BY-NC-ND 2.0, wallyg (flickr) https://www.flickr.com/photos/70323761@N00/9213335669
+- Van Leer Building (w42706132): "Van Leer" CC BY-NC-ND 2.0, Courtarro (flickr) https://www.flickr.com/photos/82129626@N00/22421629125
+- Van Leer Building (w42706132): "Van Leer" CC BY-NC-SA 2.0, dolescum (flickr) https://www.flickr.com/photos/10778170@N07/8326812433
+- Van Leer Building (w42706132): "Van Leer Building, Georgia Institute of Technology" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=84700995
+- Van Leer Building (w42706132): "Van Leer Building, Georgia Tech" CC BY-SA 4.0, JJonahJackalope (wikimedia) https://commons.wikimedia.org/w/index.php?curid=84700972
+- Van Leer Building (w42706132): "Blake Van Leer III" CC0, Marktonlong (wikimedia) https://commons.wikimedia.org/w/index.php?curid=178282218
+- Woodruff Hall (w178717765): "Woodruff South Hall, Georgia Tech" CC0, rpaulucci3 (flickr) https://www.flickr.com/photos/188560183@N05/49932228718
+- Woodruff Hall (w178717766): "Woodruff South Hall, Georgia Tech" CC0, rpaulucci3 (flickr) https://www.flickr.com/photos/188560183@N05/49932228718
+- Woodruff Hall (w178717765): "Woodruff Hall bike racks, Georgia Tech 2025" CC BY-SA 4.0, ElToAn123 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=178914759
+- Woodruff Hall (w178717766): "Woodruff Hall bike racks, Georgia Tech 2025" CC BY-SA 4.0, ElToAn123 (wikimedia) https://commons.wikimedia.org/w/index.php?curid=178914759

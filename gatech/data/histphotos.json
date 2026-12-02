@@ -1,6 +1,15 @@
 {
  "w42706709": [
   [
+   "img/hist/ahc-athpc-298.jpg",
+   "https://dlg.usg.edu/record/geh_athpc_298",
+   "Atlanta History Photograph Collection, Kenan Research Center, Atlanta History Center (via the Digital Library of Georgia)",
+   "Public domain (No Copyright – United States, as the Atlanta History Center marks it)",
+   1895,
+   "The Academic Building (Tech Tower), designed by Bruce & Morgan, about 1895.",
+   "img/hist/ahc-athpc-298_s.jpg"
+  ],
+  [
    "img/hist/a142f1b6fcc0.jpg",
    "https://commons.wikimedia.org/wiki/File:Tech_Tower_and_Shop_1899.jpg",
    "Unknown photographer (published by the Georgia School of Technology about 1899), Georgia Tech Library, Wikimedia Commons",
@@ -10,6 +19,15 @@
    "img/hist/a142f1b6fcc0_s.jpg"
   ],
   [
+   "img/hist/ahc-athpc-1019.jpg",
+   "https://dlg.usg.edu/record/geh_athpc_1019",
+   "Atlanta History Photograph Collection, Kenan Research Center, Atlanta History Center (via the Digital Library of Georgia)",
+   "Public domain (No Copyright – United States, as the Atlanta History Center marks it)",
+   1903,
+   "Tech Tower and the buildings to its west across the quadrangle, 1903.",
+   "img/hist/ahc-athpc-1019_s.jpg"
+  ],
+  [
    "img/hist/b4f2aa964c87.jpg",
    "https://commons.wikimedia.org/wiki/File:TheodoreRooseveltGeorgiaTech.jpg",
    "Unknown photographer, Wikimedia Commons",
@@ -17,6 +35,24 @@
    1905,
    "President Theodore Roosevelt speaking in front of the Academic Building (Tech Tower) on 20 October 1905.",
    "img/hist/b4f2aa964c87_s.jpg"
+  ],
+  [
+   "img/hist/ahc-athpc-1667.jpg",
+   "https://dlg.usg.edu/record/geh_athpc_1667",
+   "Atlanta History Photograph Collection, Kenan Research Center, Atlanta History Center (via the Digital Library of Georgia)",
+   "Public domain (No Copyright – United States, as the Atlanta History Center marks it)",
+   1908,
+   "Tech Tower above the campus's newer buildings, with a motor car on North Avenue, 1908.",
+   "img/hist/ahc-athpc-1667_s.jpg"
+  ],
+  [
+   "img/hist/loc-pan-6a03552.jpg",
+   "https://www.loc.gov/item/2007662065/",
+   "Haines Photo Co., Conneaut, Ohio (Library of Congress, Prints and Photographs Division, Panoramic Photographs)",
+   "Public domain (published 1909; the Library of Congress: no known restrictions on publication)",
+   1909,
+   "Panorama of the campus across the quadrangle, with Tech Tower at the centre, 1909 (“Atlanta School of Technology”).",
+   "img/hist/loc-pan-6a03552_s.jpg"
   ],
   [
    "img/hist/10cbb42ec266.jpg",
@@ -141,6 +177,15 @@
   ]
  ],
  "w42706702": [
+  [
+   "img/hist/smartech-archive-015349.jpg",
+   "https://repository.gatech.edu/handle/1853/015349",
+   "Georgia Tech Archives (Georgia Tech Library, SMARTech, uac375_VA-0243a)",
+   "Public domain (an unpublished photograph by an unknown photographer, made about 1900: more than 120 years ago)",
+   1900,
+   "The French Textile Engineering Building (the A. French Building), its name over the door, about 1900.",
+   "img/hist/smartech-archive-015349_s.jpg"
+  ],
   [
    "img/hist/6d7f87709d54.jpg",
    "https://commons.wikimedia.org/wiki/File:A._French_Building,_Georgia_School_of_Technology.jpg",
@@ -404,9 +449,27 @@
    1913,
    "The Knowles Dormitory, from the school's Bulletin of July 1913.",
    "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9d/Knowles_Dormitory%2C_Georgia_School_of_Technology.jpg/500px-Knowles_Dormitory%2C_Georgia_School_of_Technology.jpg"
+  ],
+  [
+   "img/hist/smartech-technique1968-02-02_p6_1.jpg",
+   "https://repository.gatech.edu/handle/1853/78389",
+   "Childress, The Technique, 2 February 1968 (Georgia Tech Library, SMARTech)",
+   "Public domain (published 1968 without a copyright notice)",
+   1968,
+   "The Knowles Building, with workmen on a ladder and fire escape, February 1968.",
+   "img/hist/smartech-technique1968-02-02_p6_1_s.jpg"
   ]
  ],
  "lost-shop2": [
+  [
+   "img/hist/ahc-athpc-1664.jpg",
+   "https://dlg.usg.edu/record/geh_athpc_1664",
+   "Atlanta History Photograph Collection, Kenan Research Center, Atlanta History Center (via the Digital Library of Georgia)",
+   "Public domain (No Copyright – United States, as the Atlanta History Center marks it)",
+   1895,
+   "The Shop of 1892 (left) and the Academic Building (Tech Tower), behind a picket fence, about 1895.",
+   "img/hist/ahc-athpc-1664_s.jpg"
+  ],
   [
    "img/hist/a142f1b6fcc0.jpg",
    "https://commons.wikimedia.org/wiki/File:Tech_Tower_and_Shop_1899.jpg",
@@ -931,6 +994,55 @@
    1959,
    "The dedication of the Radioisotopes and Bioengineering Laboratory (now the Cherry Emerson Building), 7 January 1959, from the Georgia Tech Alumnus, February 1959.",
    "img/hist/smartech-alumnus1959-02_p22_1_s.jpg"
+  ]
+ ],
+ "lost-shop1": [
+  [
+   "img/hist/smartech-archive-014837.jpg",
+   "https://repository.gatech.edu/handle/1853/014837",
+   "Georgia Tech Archives (Georgia Tech Library, SMARTech, uac375_VA-0010)",
+   "Public domain (an unpublished photograph by an unknown photographer, made about 1888: more than 120 years ago)",
+   1888,
+   "The Shop (left, with its clock tower) and the Academic Building, now Tech Tower, about 1888.",
+   "img/hist/smartech-archive-014837_s.jpg"
+  ],
+  [
+   "img/hist/smartech-archive-06102.jpg",
+   "https://repository.gatech.edu/handle/1853/06102",
+   "Georgia Tech Archives (Georgia Tech Library, SMARTech, MS145)",
+   "Public domain (made in 1888 by an unknown photographer: more than 120 years ago)",
+   1888,
+   "“Original Plant, 1888: Shops Building, Academic Building”: the Shop (left) and Tech Tower, with students in front (the buildings partly retouched).",
+   "img/hist/smartech-archive-06102_s.jpg"
+  ],
+  [
+   "img/hist/ahc-athpc-13.jpg",
+   "https://dlg.usg.edu/record/geh_athpc_13",
+   "Atlanta History Photograph Collection, Kenan Research Center, Atlanta History Center (via the Digital Library of Georgia)",
+   "Public domain (No Copyright – United States, as the Atlanta History Center marks it)",
+   1890,
+   "The Shop (left, with its clock tower) and the Academic Building (Tech Tower), the campus's first two buildings, about 1890.",
+   "img/hist/ahc-athpc-13_s.jpg"
+  ]
+ ],
+ "r3178620": [
+  [
+   "img/hist/smartech-technique1966-10-21_p8_1.jpg",
+   "https://repository.gatech.edu/handle/1853/77590",
+   "The Technique, 21 October 1966 (publicity image; Georgia Tech Library, SMARTech)",
+   "Public domain (published 1966 without a copyright notice)",
+   1966,
+   "“Campus skyscraper”: a publicity image (apparently a rendering) of the library annex, now Crosland Tower, printed when it was dedicated in October 1966.",
+   "img/hist/smartech-technique1966-10-21_p8_1_s.jpg"
+  ],
+  [
+   "img/hist/smartech-technique1968-02-02_p6_2.jpg",
+   "https://repository.gatech.edu/handle/1853/78389",
+   "Childress, The Technique, 2 February 1968 (Georgia Tech Library, SMARTech)",
+   "Public domain (published 1968 without a copyright notice)",
+   1968,
+   "The graduate library addition (Crosland Tower) under construction, with its round entrance canopy, February 1968.",
+   "img/hist/smartech-technique1968-02-02_p6_2_s.jpg"
   ]
  ]
 }
