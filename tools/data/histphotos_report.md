@@ -549,3 +549,19 @@ Academics pp.57-62 construction views; fraternity group photographs in front of 
 name people only). 1972 Greeks p.49: Phi Kappa Sigma's "Old House — R.I.P. 1948-1971" (quoted
 in the ΦΚΣ card's note).
 
+## Batch 8 (2 December 2026): the Georgia Tech Alumnus, 1940–1977
+
+111 issues with scans (SMARTech). Copyright: October 1958 prints a notice for the issue; other
+hits are advertisements, reprinted supplements (1961, 1964) and OCR noise. Every issue's pages read
+as contact sheets.
+
+Kept: January-February 1944 cover "New Chemical Laboratory Building Corner Fowler and Third"
+(Daniel Laboratory); July 1955 p.9 "The Rich Electronic Computer Center nears completion";
+September 1956 p.20 (Rich Electronic Computer Center, name on the wall); February 1959 p.22
+dedication of the Radioisotopes and Bioengineering Building at Sixth and Plum (Cherry Emerson
+Building); February 1959 p.23 "Tech's new Classroom Building" (Skiles).
+
+Not used: 1957-02 p.17 and 1964 p.33 (drawings); 1977 Student Athletic Complex (rebuilt 1996 as
+the Campus Recreation Center); 1975 p.20 the YMCA (has five); 1946-47 Burge and Callaway apartments
+(not in the catalogue); 1940s covers of buildings already photographed; 1960-09 p.12 (Rich's store).
+

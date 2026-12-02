@@ -43,6 +43,8 @@ pass: fixed-size year bar, quick and full tours, toolbar order, Fly without mous
 5. **Blue Prints 1971–1977** (4.9e, 2 December): the Boggs Building's first photograph (1971);
    1973 and 1975–77 are copyrighted; ΦΚΣ's card quotes the 1972 "Old House — R.I.P. 1948-1971".
    The county assessor still resets the connection (2 December).
+6. **The Alumnus magazine 1940–1977** (4.9f): five photographs for the Daniel Laboratory, the
+   Rich Computer Center, the Cherry Emerson Building and Skiles.
 
 ## Next steps, most useful first
 
@@ -87,11 +89,12 @@ D. **The toolbar between 861 and 1239 px**: done (6.22); `tests/toolbar_test.js`
    the 1954 map's street channels automatically, e.g. by chamfer matching).
 4. **Ends for 402 Sanborn buildings** shown only through 1911 or 1954 (1928/1949 aerials at Georgia
    State, or the 1932/1950 Sanborn volumes if a scan turns up).
-5. **Photographs still missing** for about 47 campus buildings of before 1975 (Emerson, Couch,
+5. **Photographs still missing** for about 44 campus buildings of before 1975 (Emerson, Couch,
    Howell, Harrison, the 1961 and 1969 dormitories, Crosland Tower, Weber, the Greek houses).
    The Blue Prints are read through 1977 (4.9d, 4.9e: Boggs added; 1973 and 1975–77 print a
-   copyright notice, and from 1978 all are protected). Next places to look: the Technique and the
-   Alumnus. The Fact Book's "Electronic Research" building (1965, last listed 2007) has a 1974
+   copyright notice, and from 1978 all are protected). The Alumnus magazine 1940–1977 is read too
+   (4.9f: Daniel, Rich, Cherry Emerson, Skiles). Next place to look: the Technique, the student
+   weekly (search its text by building name; issues before 1978 without a notice). The Fact Book's "Electronic Research" building (1965, last listed 2007) has a 1974
    photograph but no catalogue record: give it a footprint first (2000–2007 aerials, 1972 map).
 6. **Storeys from the Sanborn sheets** need OCR; heights are by material and size now.
 7. **People**: traffic does not stop at signals or behind cars; walkers pass through each other.

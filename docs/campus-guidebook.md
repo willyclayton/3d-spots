@@ -1160,6 +1160,40 @@ them (`query=dc.title:"Blue Print, 1971"`, handles 1853/36253, 36652, 36858, 373
   funeral, with the key's "29. Old House — R.I.P. 1948-1971". It agrees with the chapter's own date
   for today's house (1972) and is quoted on the card. Where the 1948 house stood is not recorded.
 
+### 4.9f The Georgia Tech Alumnus magazine, 1940–1977 (sixth batch, December 2026)
+
+The alumni magazine is on SMARTech too, one PDF per issue with a TEXT bitstream: search
+`query="Georgia Tech Alumni Magazine"` (about 315 issues, 1923–2000s; 111 of 1940–1977 have a
+scan). Method, faster than 4.9c's for a whole run of issues:
+
+1. Download each issue's TEXT and search it for "copyright" and "©". Most hits are OCR noise or
+   advertisements (Coca-Cola's "Copyright 1966") and reprinted supplements ("Copyright 1961 by
+   Editorial Projects for Education"); read each in context. October 1958 prints "Copyright 1958
+   by Thomas H. Hall, III and the Georgia Tech Alumnus": that issue is out. The masthead
+   otherwise gives only "Entered as second class matter", which is not a notice.
+2. Download the PDFs (2.3 GB for 1940–1977), write per-page text (`pdftotext -f p -l p`) and
+   14 dpi thumbnails, then delete the PDF. Make a contact sheet per issue (`montage -tile 10x`)
+   and read them by eye: keyword hits on the text land almost always on prose, not under a
+   photograph. Then re-download only the pages worth cutting.
+3. The 1940–1946 covers each carry two captioned campus photographs ("Ceramics Building",
+   "Engineering Drawing Building", "New Chemical Laboratory Building Corner Fowler and Third").
+   Most show buildings that already have photographs. A cover name is not always today's name:
+   tie it to a footprint by a street corner or a date in the text before using it.
+
+Added (5 photographs, 4 buildings): the **Daniel Laboratory** (1944 cover, "New Chemical
+Laboratory Building Corner Fowler and Third": Third Street is Bobby Dodd Way), the **Rich
+Computer Center** (July 1955, nearly finished; September 1956, its entrance), the **Cherry Emerson
+Building** (February 1959, at the dedication of the "Radioisotopes and Bioengineering
+Laboratory" at Sixth and Plum Streets), **Skiles** (February 1959, "Tech's new Classroom
+Building").
+
+Not used: the 1957 Radioisotopes Laboratory and 1964 Physics and Electronics Research buildings
+(architects' drawings); the 1977 Student Athletic Complex (today's Campus Recreation Center is the
+1996 rebuilding: a 1977 photograph would show a different building); the 1975 "Alumni-Faculty
+House" (the old YMCA, which has five); the Burge and Callaway apartments of 1946–1947 (not in
+the catalogue); 1960's "RICH'S" facade (the department store, an advertisement); most 1960s
+photographs (people, groundbreakings).
+
 ### 4.10 Towers and landmarks the sources describe (`towers.js`)
 
 The skyline's towers are what people recognise. For each, take the material and the crown from
@@ -2456,7 +2490,7 @@ Known gaps at Georgia Tech:
   COPYRIGHT on its title page: public domain only if not renewed (1931–1963) and not checked here.
   Needs the owner's decision (or the Copyright Office renewal records, or the Archives' permission).
   Update: the owner decided to use them (4.9c); 1956–1970 read (4.9d), 1971–1977 read (4.9e;
-  1973 and 1975–1977 carry a notice). What is left: the Technique and the Alumnus magazine.
+  1973 and 1975–1977 carry a notice). The Alumnus magazine 1940–1977 read (4.9f). What is left: the Technique (weekly, many more pages).
 
 Found while writing this guide (not fixed; this guide changes no code):
 
@@ -2557,3 +2591,5 @@ Append newest last, one line per change, with the date.
 - **2026-12-02 (yearbooks 1971–1977)**: 4.9e the Boggs Building's first photograph (1971 Blue
   Print); 1973 and 1975–1977 print a copyright notice; the Electronics Research building (1965)
   is photographed in 1974 but missing from the catalogue; ΦΚΣ's "Old House 1948-1971".
+- **2026-12-02 (Alumnus magazine)**: 4.9f five photographs from the Georgia Tech Alumnus of
+  1944–1959 (Daniel Laboratory, Rich Computer Center twice, Cherry Emerson, Skiles).
