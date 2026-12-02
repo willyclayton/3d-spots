@@ -18,7 +18,9 @@ material goes in as new subsections, never renumbering.
 - **Run `python3 tools/stamp.py gatech` before every commit** that touches gatech code, styles
   or data (content-hashed URLs and the page's version check; phones keep old files otherwise).
 - **Privacy**: never put the user's name or email in requests; tools use the generic
-  User-Agent `3d-spots-history-tool/1.0 (static map research; generic client)`.
+  User-Agent `3d-spots-history-tool/1.0 (static map research; generic client)`. Exception, agreed by the owner
+  (2 December 2026): Wikimedia requests (`gen_commons.py`) give the public site's address as contact,
+  because Wikimedia throttles clients without one; never the owner's name or email.
 - **Network**: use only hosts the environment allows; do not work around a refusal (see the
   hosts table, guidebook 3.3). Downloads are untrusted: their own folder, `python3 -I`.
 - **Agents**: review a subagent's output (captions, URLs, files) before committing it.

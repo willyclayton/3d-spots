@@ -374,6 +374,9 @@ Run the tools with the venv's interpreter from the repository root, e.g.
 | `gen_factbook.py`, `gen_map1972.py` | the university repository (`repository.gatech.edu`, DSpace REST API) |
 | `gen_sanborn.py` | `tile.loc.gov` (IIIF images), `www.loc.gov` (item JSON, to find sheets) |
 | `gen_wiki.py`, `gen_photos.py` | `en.wikipedia.org` (it answers for Commons files too) |
+| `gen_commons.py` | `commons.wikimedia.org` (API), `upload.wikimedia.org` (thumbnails; standard widths only) |
+| `gen_openverse.py` | `api.openverse.org` (anonymous), `live.staticflickr.com` (the page hotlinks Flickr thumbnails) |
+| photographs by hand (4.9g) | `dlg.usg.edu`, `album.atlantahistorycenter.com`, `digitalcollections.library.gsu.edu`, `www.loc.gov`, `tile.loc.gov`, `repository.gatech.edu` |
 | the page itself, for viewers | `thumb.wikimedia.org` (card photo thumbnails are hot-linked from `photos.json`) |
 
 The city's open-data Building Footprints layer (`gis.atlantaga.gov`, `OpenDataService1`, layer
@@ -1193,6 +1196,39 @@ Not used: the 1957 Radioisotopes Laboratory and 1964 Physics and Electronics Res
 House" (the old YMCA, which has five); the Burge and Callaway apartments of 1946–1947 (not in
 the catalogue); 1960's "RICH'S" facade (the department store, an advertisement); most 1960s
 photographs (people, groundbreakings).
+
+### 4.9g Photographs from everywhere (seventh batch, December 2026)
+
+The owner asked for "as many photos as possible tagged to each building ... search literally
+everywhere from 1885 to present day", and "cite photos if it means you can use them". Citing
+satisfies an open licence (Creative Commons, any variant: the site is non-commercial) but does not
+make an all-rights-reserved photograph usable: those stay out. Every photograph carries its author,
+licence and source page on the card.
+
+**Sources and what they gave** (hosts in 3.3):
+
+| Source | Tool | Rights | Notes |
+|---|---|---|---|
+| Wikimedia Commons, category tree and geotagged files | `gen_commons.py` → `commons.json` | CC / PD as Commons states | Categories under "Georgia Institute of Technology" (depth 4), matched to records by name, by the preservation plan's full name through the building number, and by `ALIASES`; geotagged files inside a footprint, or naming a building within 250 m. Commons rate-limits the build machine hard (429 for hours): the tool waits and caches every answer. Its User-Agent gives the public site's address as contact (the owner agreed: Wikimedia throttles clients without one). |
+| Openverse (Flickr and Commons) | `gen_openverse.py` → `openverse.json` | CC / CC0 / PDM | One query per building (`"<name>" georgia tech`) plus the whole sets of the photographers who covered the campus (`CREATORS`). Kept only when the photo's own title names the building; a one-word name (Brown, Harris, Freeman) also needs a building word after it or ", Georgia Tech", because Flickr titles name people. Chapter houses by their chapter names ("Beta Theta Pi") and the word "house". Anonymous limit: 20 a page, about 1,000 queries a day; `OV_OFFLINE=1` rebuilds from the cache. |
+| Georgia Tech Archives on SMARTech, photographs dated 1905 or earlier | by hand → `LOCAL` | PD: unpublished, author unknown, made more than 120 years ago | The Shop of 1888's first photographs (c.1888, 1888), the French Building (c.1900). Not used: items dated "circa 1905" or a range reaching past 1905, and items with a named photographer (the term runs from his death). |
+| Atlanta History Center via the Digital Library of Georgia | by hand → `LOCAL` | NoC-US | 1890 (the Shop of 1888), 1895 (the Shop of 1892, identified as the only building beside the Academic Building then), Tech Tower 1895, 1903, 1908. Images from `album.atlantahistorycenter.com` (`.../digital/api/singleitem/collection/athpc/id/N` gives the `downloadUri`; the IIIF sizes are refused). 600 px, some watermarked. "Vanishing Georgia" items are NoC-CR (contractual restrictions): left out. |
+| Library of Congress | by hand → `LOCAL` | PD (published 1909) | The 1909 Haines panorama (Tech Tower). The bird's-eye postcard is a drawing. |
+| The Technique (SMARTech) | by hand → `LOCAL` | PD (published before 1978 without a notice) | 1966 "Campus skyscraper" (a rendering of Crosland Tower) and 1968 "Tech Today, Tech Tomorrow" (Crosland under construction, Knowles). Its OCR interleaves the columns: captions are found by building names near "photo", "shown", "above". |
+
+Not reachable or not usable: the National Archives' catalogue API needs a registered key; the
+Internet Archive's image results are sale listings; the 1936 WPA "Chemistry Building" photographs
+(DLG, NoC-US) are not identified with a building yet (Emerson's 1936 addition is likely, not
+shown); the Isolation House (c.1900) is not in the catalogue.
+
+- Wikimedia serves thumbnails only at standard widths (120, 250, 330, 500, 960, 1280 px): a
+  400 px link is refused. The small thumbnail is 330 px.
+- The card's strip loads lazily, so 40 photographs on one card are fine; `main.js` merges
+  `histphotos`, `photos`, `commons` and `openverse`, one copy of each Commons file (by its file
+  name), sorted by year (undated last). A photograph dated before the building's year is dropped
+  unless its caption says construction or rendering.
+- `gen_histphotos.py`'s cap per building is 20 (was 5). A full `main()` run re-reads Commons for
+  `MANUAL`, which the cap had cut before.
 
 ### 4.10 Towers and landmarks the sources describe (`towers.js`)
 
@@ -2593,3 +2629,6 @@ Append newest last, one line per change, with the date.
   is photographed in 1974 but missing from the catalogue; ΦΚΣ's "Old House 1948-1971".
 - **2026-12-02 (Alumnus magazine)**: 4.9f five photographs from the Georgia Tech Alumnus of
   1944–1959 (Daniel Laboratory, Rich Computer Center twice, Cherry Emerson, Skiles).
+- **2026-12-02 (photos from everywhere)**: 4.9g Commons and Openverse tools, the archives' photographs
+  before 1906, the Atlanta History Center, the LoC 1909 panorama, the Technique; cards merge all
+  sources; the Shop of 1888 and Crosland Tower get their first photographs.

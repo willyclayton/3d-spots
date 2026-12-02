@@ -24,7 +24,8 @@ Usage:  node tools/dump_catalog.mjs gatech --full > /tmp/cat.json
 import html, json, math, os, re, subprocess, sys, time, urllib.parse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-UA = '3d-spots-history-tool/1.0 (static map research; generic client)'
+# Wikimedia throttles clients without a contact: the public site's address (the owner agreed, 2 December 2026)
+UA = '3d-spots-history-tool/1.0 (+https://willyclayton.github.io/3d-spots/; static map research)'
 API = 'https://commons.wikimedia.org/w/api.php'
 CACHE_DIR = os.path.join(ROOT, 'tools', '.commons-cache')
 CPATH = os.path.join(CACHE_DIR, 'api.json')

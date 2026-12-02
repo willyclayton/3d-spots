@@ -59,7 +59,7 @@ def get(params, cache):
             d = json.loads(body); cache[key] = d; time.sleep(1.5)
             json.dump(cache, open(CPATH, 'w')); return d
         m = re.search(r'available in (\d+) seconds', body)
-        if code == '429' and m and int(m.group(1)) < 3600: time.sleep(int(m.group(1)) + 5); continue
+        if code == '429' and m and int(m.group(1)) < 7000: time.sleep(int(m.group(1)) + 5); continue
         if code != '200' and attempt >= 3: sys.exit(f'Openverse refuses ({code} {body[:120]}); run again later (cached queries are kept)')
         time.sleep(20 * (attempt + 1))
     return {'results': []}
