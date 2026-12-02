@@ -71,8 +71,13 @@ C. **Street names in early years**: done as a stop-gap (6.22); Tech Parkway stil
    The real fix is dating the streets (11.1).
 D. **The toolbar between 861 and 1239 px**: done (6.22); `tests/toolbar_test.js`.
 
-E. **The Yearbook** (guidebook 6.23 is the runbook). To finish: let `gen_yearbook.py bp` and
-   `alumnus` run to the end (they resume), then `usg`, then `clean`, `shrink`, `merge /tmp/cat.json`,
+E. **The Yearbook** (guidebook 6.23 is the runbook). Paused 2 December 2026 with 2,113 pictures:
+   done are the Blue Prints 1908-1953, the Technique 1911-1977, the archives, the Alumnus to early
+   1946. **Still to run**: `gen_yearbook.py bp 1954-1974` (section PDFs, about 4 GB, 2 hours),
+   `alumnus 1946-1977`, `usg` (the System Summary PDFs are re-downloaded in a new container).
+   Each resumes from `tools/.yb-cache/items/` (gitignored: in a new container it starts over,
+   skipping nothing it already committed only if its items file exists; the committed images are
+   kept, so delete `gatech/img/yb/<years being redone>` first to avoid orphans). Then then `clean`, `shrink`, `merge /tmp/cat.json`,
    `stamp.py`, the tests, commit. Check each year's contact sheet by eye and list bad cut-outs in
    `tools/data/yearbook_reject.txt`. Read `tools/data/yearbook_report.md` for the empty and thin
    years. After 1977 the yearbooks and papers are copyrighted: fill 1978-today from Wikimedia
