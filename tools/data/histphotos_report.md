@@ -565,3 +565,19 @@ Not used: 1957-02 p.17 and 1964 p.33 (drawings); 1977 Student Athletic Complex (
 the Campus Recreation Center); 1975 p.20 the YMCA (has five); 1946-47 Burge and Callaway apartments
 (not in the catalogue); 1940s covers of buildings already photographed; 1960-09 p.12 (Rich's store).
 
+## Batch 9 (2 December 2026): everywhere (guidebook 4.9g)
+
+Kept (in `LOCAL`): SMARTech 1853/014837 (c.1888) and 1853/06102 (1888, partly retouched), the Shop
+of 1888 and the Academic Building; 1853/015349 (c.1900) the French Textile Engineering Building;
+Atlanta History Center athpc 13 (1890), 1664 (1895, the Shop of 1892 by elimination), 298 (1895),
+1019 (1903), 1667 (1908); LoC 2007662065, Haines panorama of 1909 (Tech Tower); the Technique of
+21 October 1966 p.8 (Crosland Tower, a publicity rendering) and 2 February 1968 p.6 (Crosland under
+construction; Knowles); the System Summary 1966 p.60 (Space Science and Technology Center model,
+tagged to both Weber buildings) and 1967 p.76 (the civil engineering building, Mason, rendering).
+
+Not used: SMARTech 1853/03917 (1903-04, photographer J. H. McConnell named: term from his death);
+the archives' photographs "circa 1905" and later; DLG "Vanishing Georgia" items (NoC-CR); the WPA
+"Chemistry Building" 1936 set guan_wpa_wpaga57/58/80/96/97 (not matched to a footprint); LoC
+2025665202 (a coloured drawing); the University System's annual reports 1935-1964 (text only).
+Openverse and Commons rows are listed in `openverse_report.md` and `commons_report.md`.
+

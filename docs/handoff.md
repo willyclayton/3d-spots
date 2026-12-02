@@ -45,6 +45,13 @@ pass: fixed-size year bar, quick and full tours, toolbar order, Fly without mous
    The county assessor still resets the connection (2 December).
 6. **The Alumnus magazine 1940–1977** (4.9f): five photographs for the Daniel Laboratory, the
    Rich Computer Center, the Cherry Emerson Building and Skiles.
+7. **Photographs from everywhere** (4.9g, owner: "as many photos as possible ... search literally
+   everywhere"; "cite photos if it means you can use them"): Openverse (Flickr, Commons; 149 for
+   47 buildings), the archives' photographs before 1906, the Atlanta History Center, the LoC 1909
+   panorama, the Technique (Crosland, Knowles), the University System's *System Summary* (Weber's
+   and Mason's renderings, 1966–67). The cards merge every source (`commons.json`,
+   `openverse.json`). Wikimedia Commons refused every request from the build machine (429 for
+   hours, also with the site's address as contact); `gen_commons.py` resumes from its cache.
 
 ## Next steps, most useful first
 
@@ -89,7 +96,13 @@ D. **The toolbar between 861 and 1239 px**: done (6.22); `tests/toolbar_test.js`
    the 1954 map's street channels automatically, e.g. by chamfer matching).
 4. **Ends for 402 Sanborn buildings** shown only through 1911 or 1954 (1928/1949 aerials at Georgia
    State, or the 1932/1950 Sanborn volumes if a scan turns up).
-5. **Photographs still missing** for about 44 campus buildings of before 1975 (Emerson, Couch,
+5. **More photographs** (4.9g). First: run `python3 tools/gen_commons.py /tmp/cat.json` from a
+   network Wikimedia does not throttle (categories matched for 48 buildings, 1,431 geotagged files
+   over the campus are waiting), then `gen_openverse.py` again after its daily reset (the
+   photographers' full sets in `CREATORS`, the chapter houses by chapter name). Not yet identified:
+   the 1936 WPA "Chemistry Building" photographs (DLG, public domain; probably Emerson's
+   addition). The Electronics Research building (1965, Fact Book 79) needs a footprint.
+   Earlier note: photographs were missing for about 44 campus buildings of before 1975 (Emerson, Couch,
    Howell, Harrison, the 1961 and 1969 dormitories, Crosland Tower, Weber, the Greek houses).
    The Blue Prints are read through 1977 (4.9d, 4.9e: Boggs added; 1973 and 1975–77 print a
    copyright notice, and from 1978 all are protected). The Alumnus magazine 1940–1977 is read too
