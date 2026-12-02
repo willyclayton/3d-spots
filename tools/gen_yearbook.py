@@ -79,7 +79,8 @@ def find_photos(gray):
     """Boxes (x0, y0, x1, y1) of photographs on a page image (numpy, 0-255): halftones are
     mid-tone over large areas, type is black on white."""
     h, w = gray.shape
-    mid = ((gray > 35) & (gray < 215)).astype(np.float32)
+    paper = min(235.0, float(np.percentile(gray, 90)))      # the page's own paper (old paper is beige)
+    mid = ((gray > 35) & (gray < paper - 28)).astype(np.float32)
     k = max(9, w // 60)
     frac = ndimage.uniform_filter(mid, size=k)
     mask = frac > 0.42
@@ -101,9 +102,43 @@ def find_photos(gray):
         # tone spread: a photograph has many grey levels; a tinted panel of type does not
         reg = gray[y0:y1, x0:x1]
         if np.percentile(reg, 90) - np.percentile(reg, 10) < 60: continue
+        if grid_of_portraits(reg, paper): continue
         boxes.append((x0, y0, x1, y1, bw * bh))
     boxes.sort(key=lambda b: -b[4])
     return [b[:4] for b in boxes]
+
+
+def gutters(white, min_run):
+    """Runs of (near) all-white lines inside a box, not counting its edges."""
+    runs, n = 0, 0
+    for k, v in enumerate(white):
+        if v: n += 1
+        else:
+            if n >= min_run and k - n > 0: runs += 1
+            n = 0
+    return runs
+
+
+def grid_of_portraits(reg, paper):
+    """A page of class portraits printed as one block: paper-white gutters both ways, at least
+    three each (a collage's gutters do not run all the way across)."""
+    white = reg > paper - 18
+    cols = white.mean(0) > 0.85; rows = white.mean(1) > 0.85
+    return gutters(cols, 1) >= 3 and gutters(rows, 1) >= 3
+
+
+def periodic(img_path):
+    """A grid of class portraits: its brightness repeats at a regular spacing both across and down
+    (autocorrelation of the column and row means, detrended; collages score under 0.32, grids over 0.45)."""
+    a = np.asarray(Image.open(img_path).convert('L')).astype(float)
+    def per(p):
+        if len(p) < 80: return 0.0
+        p = p - np.convolve(p, np.ones(31) / 31, 'same'); p = p[15:-15]
+        if p.std() < 1e-6: return 0.0
+        p = (p - p.mean()) / p.std(); n = len(p)
+        ac = np.correlate(p, p, 'full')[n - 1:] / n
+        return float(ac[int(n * 0.06):int(n * 0.4)].max())
+    return per(a.mean(0)) > 0.38 and per(a.mean(1)) > 0.38
 
 
 def caption_under(pdf, p, box, scale, pw, ph):
@@ -150,15 +185,16 @@ def save_crop(img, box, year, ident, pad=4):
     return f'img/yb/{year}/{ident}.jpg', f'img/yb/{year}/{ident}_s.jpg'
 
 
-def photos_from_pdf(pdf, year, prefix, section, maxn, dpi=110, pages=None, cover=False):
+def photos_from_pdf(pdf, year, prefix, section, maxn, dpi=110, pages=None, cover=False, BACK=1.0):
     """Cut the photographs out of a PDF; returns [(src, thumb, cap, pageno, pagetext)], spread
     through the document (the pages in six runs, the largest photographs of each run first)."""
     try: n = int(re.search(r'Pages:\s+(\d+)', sh('pdfinfo', pdf).stdout).group(1))
     except Exception: return []
     found = []
     tmp = pdf + '.png'
-    LO = 45                                   # find at 45 dpi, cut at `dpi` (only the chosen pages)
-    for p in (pages or range(1, n + 1)):
+    LO = 45
+    last = int(n * BACK) if BACK < 1 else n                                   # find at 45 dpi, cut at `dpi` (only the chosen pages)
+    for p in (pages or range(1, last + 1)):
         sh('pdftoppm', '-r', str(LO), '-gray', '-f', str(p), '-l', str(p), '-singlefile', '-png', pdf, pdf)
         if not os.path.exists(tmp): continue
         img = Image.open(tmp); img.load(); os.remove(tmp)
@@ -186,6 +222,9 @@ def photos_from_pdf(pdf, year, prefix, section, maxn, dpi=110, pages=None, cover
         cap = '' if cover and p == 1 else caption_under(pdf, p, bb, 1, img.width, img.height)
         ptext = sh('pdftotext', '-f', str(p), '-l', str(p), pdf, '-').stdout[:3000]
         src, th = save_crop(img, bb, year, ident, pad=int(4 * k))
+        if periodic(os.path.join(ROOT, 'gatech', src)):
+            for f in (src, th): os.remove(os.path.join(ROOT, 'gatech', f))
+            continue
         out.append((src, th, cap, p, ptext))
     return out
 
@@ -223,7 +262,7 @@ def bp_volume(v):
         pdf = os.path.join(CACHE, f'bp{year}_{s["uuid"][:8]}.pdf')
         if not download(f'{REPO}/core/bitstreams/{s["uuid"]}/content', pdf): continue
         prefix = f'bp{year}_' + (re.sub(r'[^a-z0-9]+', '', sec.lower())[:12] or 'vol')
-        for src, th, cap, p, ptext in photos_from_pdf(pdf, year, prefix, sec, share):
+        for src, th, cap, p, ptext in photos_from_pdf(pdf, year, prefix, sec, share, BACK=0.85 if whole else 1.0):
             if whole and re.search(r'\b(Ga\.|Georgia)\b.*\b(Ga\.|Georgia)\b.*\b(Ga\.|Georgia)\b', ptext) and re.search(r'\b(Senior|Junior|Sophomore|Freshman|class of)\b', ptext, re.I) and not cap:
                 for k in (src, th): os.remove(os.path.join(ROOT, 'gatech', k))
                 continue                            # a class page (hometowns): portraits
@@ -428,6 +467,24 @@ def stage_usg(years):
     json.dump(items, open(out_fn, 'w'), indent=0)
 
 
+# ------------------------------------------------------------------ clean: drop the portrait grids already cut
+def clean(_):
+    gone = 0
+    for f in sorted(os.listdir(os.path.join(CACHE, 'items'))):
+        fn = os.path.join(CACHE, 'items', f)
+        items = json.load(open(fn)); keep = []
+        for it in items:
+            p = os.path.join(ROOT, 'gatech', it['src'])
+            if it['src'].startswith('img/yb/') and os.path.exists(p) and periodic(p):
+                for k in ('src', 'thumb'):
+                    q = os.path.join(ROOT, 'gatech', it[k])
+                    if os.path.exists(q): os.remove(q)
+                gone += 1
+            else: keep.append(it)
+        if len(keep) != len(items): json.dump(keep, open(fn, 'w'), indent=0)
+    print('portrait grids removed:', gone)
+
+
 # ------------------------------------------------------------------ merge
 def merge():
     years = {}
@@ -472,7 +529,7 @@ def main():
     a, _, b = yr.partition('-'); years = (int(a), int(b or a))
     os.makedirs(os.path.join(CACHE, 'items'), exist_ok=True)
     {'bp': stage_bp, 'alumnus': stage_alumnus, 'technique': stage_technique, 'archive': stage_archive,
-     'usg': stage_usg, 'merge': lambda _: merge()}[stage](years)
+     'usg': stage_usg, 'clean': clean, 'merge': lambda _: merge()}[stage](years)
 
 
 if __name__ == '__main__':
