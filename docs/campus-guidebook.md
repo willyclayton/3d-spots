@@ -2096,44 +2096,113 @@ Two items left from the first-visit review (6.21).
 ### 6.23 The Yearbook (2 December 2026)
 
 The owner asked for "a yearbook feature for each year": the pictures found that cannot be tagged
-to a building (yearbook pages, the Technique, magazine covers, team and class photographs),
-filterable by kind, one button away at any time. Pages of text are not what visitors read: the
-pictures are cut out of the pages.
+to one building (yearbook pages, the Technique, magazine covers, team and class photographs),
+filterable by kind, one button away at any time, "the more pictures the better"; pages of text
+are not what visitors read, so the photographs are cut out of the pages.
 
-- **Where**: a book button ("Yearbook") on the year bar, beside the year's arrows (icon only below
-  860 px), and the key Y. The sheet opens above the year bar and below the header, never over the
-  bar or the toolbar (on a phone a sheet between them), so the bar's arrows and slider still work:
-  the yearbook follows the year (`Yearbook.follow`, from `onYear`); its own ‹ › move the map too.
-- **What**: tabs All, News, Campus, Student life, Sports, with counts (empty ones disabled); a
-  masonry of thumbnails (CSS columns inside the scroll box: columns in a fixed-height box overflow
-  sideways); each opens in the card gallery (`ui.openGallery`, now exported) with caption, credit
-  and licence. A year with nothing says so and offers the nearest years that have pictures.
-- **Data**: `gatech/data/yearbook.json` `{fields, years: {y: [[cat, src, thumb, cap, credit,
-  licence, page, building], ...]}}`, fetched only when the yearbook is first opened. Images in
-  `gatech/img/yb/<year>/` (at most 680 px, light blur against halftone dots, black-and-white scans as
-  grayscale; thumbnails 260 px): about 55 KB a picture.
-- **Making it**: `tools/gen_yearbook.py` stages `bp`, `alumnus`, `technique`, `archive`, `usg`, then
-  `merge` (which also adds every dated photograph already on a building card, as Campus). Each
-  stage caches per volume or issue in `tools/.yb-cache/items/` and resumes.
-  - Photographs are found on a page at 45 dpi: mid-tone pixels (35-215) over large areas, closed
-    and labelled (scipy), kept when big (4% of the page), filled (60%), not a thin edge band, not a
-    strip of portraits (taller than 1.9 times their width), with a tone spread; a page with five or
-    more is a page of class portraits and is skipped. The chosen pages are rendered again at 110 dpi
-    to cut. Six runs through the book, the largest of each first, 30 a volume.
-  - Captions: the words printed just under (or over) the photograph (`pdftotext -bbox`) when they
-    read as words, else "From the 1925 Blue Print". Categories from the section's name or the
-    page's own text (athletics words: Sports; campus, buildings, views: Campus; else Student life).
-  - Most Blue Prints to 1949 have a compressed whole-volume copy (30-70 MB instead of up to 1.3 GB
-    of sections): used when there.
-  - The Technique: three issues a year (autumn, winter, spring), the top 55% of the front page,
-    captioned with the first headline (the biggest type under the masthead, at most eight words).
-  - Rights: Blue Prints to 1930 and the volumes without a notice to 1974 (4.9c-e); the Alumnus and
-    the Technique issues without a notice in their own text; the archives' photographs made by
-    1905 with no photographer named; the System Summary (a state publication, NoC-US).
-- **Coverage**: 1888-1977 from the yearbooks and papers; 1978 on only the System Summary to 1987
-  and the openly licensed photographs (Commons, Flickr): Blue Prints, the Technique and the Alumnus
-  after 1977 are copyrighted. Wikimedia Commons, once it answers the build machine, is the way to
-  fill 1978-today (its dated photographs of events and games).
+#### 6.23.1 What the visitor sees
+
+- A book button ("Yearbook") on the year bar, beside the year's arrows (icon only below 860 px),
+  and the key Y. The sheet opens above the year bar and below the header, never over the bar or the
+  toolbar (on a phone a sheet between them), so the bar still works: the yearbook follows the year
+  (`Yearbook.follow`, called from `onYear`); its own ‹ › move the map as well.
+- Tabs All, News, Campus, Student life, Sports, with counts (empty ones disabled); a masonry of
+  thumbnails; each opens in the card gallery (`ui.openGallery`, exported for this) with caption,
+  credit and licence, and swipes through the tab. A year with nothing says so and offers the
+  nearest years that have pictures.
+- Code: `gatech/js/yearbook.js` (the panel), `#yearbook` in `index.html`, `.yk-*` in `style.css`.
+  The data is fetched only when the yearbook is first opened (no cost to the page's loading).
+
+#### 6.23.2 The data
+
+`gatech/data/yearbook.json`: `{fields, years: {"1925": [[cat, src, thumb, cap, credit, licence,
+page, building], ...]}}`, sorted News, Campus, Life, Sports. `cat` is `news`, `campus`, `life` or
+`sports`. Images in `gatech/img/yb/<year>/<id>.jpg` (at most 680 px) and `<id>_s.jpg` (260 px):
+about 55 KB a picture with its thumbnail, so 3,000 pictures are about 165 MB in the repository.
+
+#### 6.23.3 Making it: the runbook
+
+```
+node tools/dump_catalog.mjs gatech --full > /tmp/cat.json        # building names for merge
+python3 tools/gen_yearbook.py all                                 # every stage, then merge (hours)
+# or stage by stage, any years; each resumes from tools/.yb-cache/items/<volume or issue>.json:
+python3 tools/gen_yearbook.py bp 1950-1974
+python3 tools/gen_yearbook.py technique 1911-1977
+python3 tools/gen_yearbook.py archive
+python3 tools/gen_yearbook.py alumnus 1923-1977
+python3 tools/gen_yearbook.py usg
+python3 tools/gen_yearbook.py clean     # portrait grids, and tools/data/yearbook_reject.txt
+python3 tools/gen_yearbook.py shrink    # size rules for every image (idempotent)
+python3 tools/gen_yearbook.py merge /tmp/cat.json   # yearbook.json + tools/data/yearbook_report.md
+python3 tools/stamp.py gatech
+```
+
+Needs `scipy` (`pip install scipy`), `pdftoppm`/`pdftotext`/`pdfinfo` (poppler), Pillow, numpy.
+Hosts: `repository.gatech.edu` (SMARTech), `dlg.usg.edu` and `dlg.galileo.usg.edu` (the System
+Summary). Disk: PDFs are downloaded, cut and deleted one at a time; at most about 1.5 GB at once.
+Run long stages in the background; run `clean`, `shrink` and `merge` after any stage. To redo one
+volume or issue: delete its `tools/.yb-cache/items/<name>.json` and its `gatech/img/yb/<year>/<prefix>_*`
+files, then run the stage for that year.
+
+**After a run, check by eye** (the filters are good, not perfect): a contact sheet per year,
+`montage gatech/img/yb/1950/*_s.jpg -tile 10x -geometry 120x120+2+2 /tmp/1950.jpg`, and add each
+bad cut-out's `src` to `tools/data/yearbook_reject.txt` with the reason; `clean`, `merge`. Then read
+`tools/data/yearbook_report.md` (pictures per year by tab and source; empty and thin years).
+
+#### 6.23.4 The sources, year by year, and their rights
+
+| Years | Source (stage) | Rights rule | Notes |
+|---|---|---|---|
+| 1888-1905 | Georgia Tech Archives photographs (`archive`) | unpublished, no photographer named, made 1905 or earlier (a "circa" date 1904 or earlier): more than 120 years | 47 items; teams, classes, campus. Railroad and exposition photographs of the same collections are left out (not Tech). |
+| 1908-1930 | Blue Print (`bp`) | published before 1931: public domain | most volumes have a compressed whole-volume PDF (30-70 MB); used page by page |
+| 1933-1974 | Blue Print (`bp`) | published without a copyright notice, by the owner's decision (4.9c) | **left out**: 1931, 1932, 1935, 1940-1943, 1947, 1948, 1963, 1973, 1975-1977 (they print a notice). 1950s-70s volumes come as section PDFs (100-500 MB a volume); Advertisements, Index, Seniors, Classes, Graduates sections are skipped by name |
+| 1911-1977 | The Technique (`technique`) | issues without a notice in their own text | three issues a year, the top of the front page |
+| 1923-1977 | Georgia Tech Alumnus (`alumnus`) | issues without a notice (October 1958 prints one; `ALUM_NOTICE`, and a text test) | cover plus up to four photographs an issue |
+| 1965-1987 | The System Summary, University System of Georgia (`usg`) | a state publication, marked No Copyright - United States | only photographs whose caption names Georgia Tech (most are other campuses) |
+| any | building photographs (`merge`) | as on the cards | every dated photograph on a card, under Campus |
+| 1978 on | **thin** | the Blue Print, the Technique and the Alumnus are copyrighted from 1978 (automatic) | fill from Wikimedia Commons and Flickr through Openverse (dated CC photographs of events and games): a `commons` stage reading `gen_commons.py`'s cache is the next step, once Wikimedia answers the build machine |
+
+#### 6.23.5 How the photographs are found (and the pitfalls met)
+
+1. **Find at 45 dpi, cut at 110 dpi.** Each page is rendered small and gray to find photographs;
+   only the chosen pages are rendered again to cut. (Rendering every page at 110 dpi took 5.5 min
+   a volume; this takes 40 s.) `pdftoppm -gray -png` still writes RGB: convert to L.
+2. **A photograph is mid-tone over a large area.** Mid-tone is measured against the page's own
+   paper (its 90th percentile, at most 235): old paper is beige and a fixed 215 threshold took
+   whole yellowed text pages for photographs. Mask: 35 < v < paper - 28, the fraction of such
+   pixels in a window of w/60 over 0.42, closed and opened, labelled (`scipy.ndimage`).
+3. **Kept when**: at least 4% of the page, 15% of its width, 10% of its height; filled 60%; a tone
+   spread (10th-90th percentile) of 60 or more (a tinted panel of type has none); not a thin band
+   along an edge (the binding's shadow); not the whole page (a scan's surround).
+4. **Class portraits**, the commonest false find, three ways: a page with five or more photographs
+   is a portrait page (skipped); a box taller than 1.9 times its width is a strip of portraits;
+   and a **grid of portraits printed as one block** is found by periodicity: the detrended column
+   and row means of the cut-out, autocorrelated, peak over 0.38 at a lag of 6-40% of the size on
+   both axes (`periodic`). Collages score under 0.32, grids over 0.45. Paper-white gutters do not
+   work: the grids are printed too tight.
+5. **Back matter**: a whole-volume PDF ends in advertisements and the index: its last 15% is not
+   searched. A section-by-section volume skips those sections by name.
+6. **Spread**: the pages in six runs, the largest photographs of each run first, 30 a volume (four
+   and the cover an Alumnus issue); at most three a page.
+7. **Captions** are the words printed just under (or over) the photograph, from `pdftotext -bbox`,
+   kept when they read as words (72% letters, three real words); else "From the 1925 Blue Print".
+   **Categories** from the section's name, or for a whole volume the page's own text: athletics
+   words make Sports; campus, building, hall, library, views make Campus; else Student life
+   ("college" and "school" are on every page: they must not make Campus).
+8. **The Technique's headline** is the biggest type under the masthead, first line, cut at a wide
+   column gap, at most eight words (OCR runs the columns together otherwise).
+9. **Sizes**: 680 px, a 0.6 px blur (a halftone's dots are what cost the bytes), black-and-white
+   scans as grayscale, quality 64; thumbnails 260 px at 62. Without these a picture was 100 KB;
+   with them 55. `shrink` applies the rules to files made with older settings.
+10. **Whole-volume duplicates**: a volume listed as sections plus one big PDF of the whole: the big
+   one is about the sum of the others; a compressed copy is preferred when its name says
+   `compress`, `full` or `finished`.
+
+#### 6.23.6 Coverage on 2 December 2026
+
+1,892 pictures for 113 years with the 1950s-70s volumes still running (see the report for the
+current state). Empty: 1885-1887 (nothing photographed survives in these sources), a few years
+before 1906, and most of 1978-2003. The yearbook says so for an empty year and offers the nearest.
 
 ## 7. Testing
 
@@ -2508,6 +2577,10 @@ Rendering and testing
   building's way is left out.
 
 ## 11. Open items and changelog
+
+- **Yearbook cut-outs** (6.23.5): measure mid-tone against the page's own paper (beige pages);
+  grids of class portraits are found by periodicity, not gutters; skip a whole volume's last 15%
+  (advertisements); Wikimedia thumbnails exist only at standard widths (330, 960 px...).
 
 ### 11.1 Open items
 

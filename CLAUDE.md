@@ -36,6 +36,8 @@ material goes in as new subsections, never renumbering.
   raw downloads cache in `tools/.<name>-cache/` (gitignored). Dumps for tools:
   `node tools/dump_catalog.mjs gatech --full > /tmp/cat.json` (the raw catalogue, without the
   data the tool itself makes).
+- The Yearbook (year bar's book button): `tools/gen_yearbook.py`, runbook and rights in guidebook
+  6.23; bad cut-outs go in `tools/data/yearbook_reject.txt`; coverage in `tools/data/yearbook_report.md`.
 - Tests are headless Playwright scripts in `tests/` (see `tests/README.md`); run them from a
   scratch folder. Before a commit run at least `tour_test.js main tour`, `phone_ui.js`, and for
   anything heavy `perf_phone.js` (phone JS heap budget: about 199 MB). WebGL screenshots are

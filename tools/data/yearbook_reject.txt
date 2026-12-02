@@ -1,0 +1,4 @@
+# Yearbook pictures to leave out (gen_yearbook.py clean deletes them, merge skips them).
+# One per line: the picture's src as in gatech/data/yearbook.json (img/yb/<year>/<id>.jpg),
+# then "# why". Use for cut-outs the automatic filters let through: a page of type, an
+# advertisement, a grid of class portraits with a frame, a scan's dark edge.

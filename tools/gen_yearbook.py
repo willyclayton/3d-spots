@@ -19,14 +19,23 @@ resumes from its cache, then `merge`):
             more than 120 years old).
   usg       The University System's System Summary (Digital Library of Georgia, a state
             publication), pages naming Georgia Tech that carry a photograph, 1965-1987.
+  clean     Drop cut-outs that are grids of class portraits (periodicity test) and every picture
+            listed in tools/data/yearbook_reject.txt (files deleted, items removed).
+  shrink    Bring every image to the size rules (680 px / 260 px, light blur, grayscale scans);
+            idempotent: files already small enough are left alone.
   merge     Everything above, plus the dated photographs already on building cards
-            (histphotos, photos, commons, openverse), into gatech/data/yearbook.json.
+            (histphotos, photos, commons, openverse), into gatech/data/yearbook.json, and the
+            coverage report tools/data/yearbook_report.md.
+  all       bp, technique, archive, alumnus, usg, clean, shrink, merge, in that order.
 
 Item: {y, cat, src, thumb, cap, credit, lic, page}; cat is one of campus, life, sports, news.
-Images: gatech/img/yb/<year>/<id>.jpg (at most 900 px) and <id>_s.jpg (300 px).
+Images: gatech/img/yb/<year>/<id>.jpg (at most 680 px) and <id>_s.jpg (260 px).
 
-Usage:  python3 tools/gen_yearbook.py bp [years]   (e.g. 1920-1930)
-        python3 tools/gen_yearbook.py merge
+Usage:  node tools/dump_catalog.mjs gatech --full > /tmp/cat.json      (for merge's building names)
+        python3 tools/gen_yearbook.py all                    (everything; hours: it resumes)
+        python3 tools/gen_yearbook.py bp 1950-1960           (one stage, some years)
+        python3 tools/gen_yearbook.py clean && python3 tools/gen_yearbook.py shrink && python3 tools/gen_yearbook.py merge
+Guidebook 6.23 has the method, the rules and the pitfalls.
 """
 import concurrent.futures as cf, json, os, re, subprocess, sys, time, urllib.parse
 import numpy as np
@@ -37,6 +46,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UA = '3d-spots-history-tool/1.0 (static map research; generic client)'
 CACHE = os.path.join(ROOT, 'tools', '.yb-cache')
 IMG = os.path.join(ROOT, 'gatech', 'img', 'yb')
+REJECT = os.path.join(ROOT, 'tools', 'data', 'yearbook_reject.txt')
 REPO = 'https://repository.gatech.edu/server/api'
 # volumes that print a copyright notice (guidebook 4.9c, 4.9e): left out
 BP_NOTICE = {1931, 1932, 1935, 1940, 1941, 1942, 1943, 1947, 1948, 1963, 1973, 1975, 1976, 1977}
@@ -230,8 +240,24 @@ def photos_from_pdf(pdf, year, prefix, section, maxn, dpi=110, pages=None, cover
 
 
 # ------------------------------------------------------------------ the Blue Prints
+def bp_volume_list():
+    """Every Blue Print volume on SMARTech: year, item uuid, handle (cached in bp_volumes.txt)."""
+    fn = os.path.join(CACHE, 'bp_volumes.txt')
+    if not os.path.exists(fn):
+        out = set()
+        for q in ('dc.title:"Blue Print"', 'dc.title:"Blueprint"', '"Blue print" yearbook'):
+            for pg in range(4):
+                its = search(q, 100, pg)
+                for it in its:
+                    m = re.match(r'(?:The )?Blue ?[Pp]rint,? (\d{4})$', it['metadata']['dc.title'][0]['value'].strip())
+                    if m: out.add((int(m.group(1)), it['uuid'], it['handle']))
+                if len(its) < 100: break
+        open(fn, 'w').write(''.join(f'{y} {u} {h}\n' for y, u, h in sorted(out)))
+    return [l.split() for l in open(fn) if l.strip()]
+
+
 def stage_bp(years):
-    vols = [l.split() for l in open(os.path.join(CACHE, 'bp_volumes.txt')) if l.strip()]
+    vols = bp_volume_list()
     vols = [(int(y), u, h) for y, u, h in vols if years[0] <= int(y) <= years[1] and int(y) <= 1977 and int(y) not in BP_NOTICE]
     with cf.ThreadPoolExecutor(3) as ex:
         for msg in ex.map(bp_volume, vols): print(msg, flush=True)
@@ -295,8 +321,22 @@ ALUM_NOTICE = {'1853/51096'}          # October 1958: "Copyright 1958 by Thomas 
 PER_ISSUE = 4
 
 
+def alum_issue_list():
+    """Every Alumnus issue on SMARTech: uuid, handle, date, title (cached in alum_issues.txt)."""
+    fn = os.path.join(CACHE, 'alum_issues.txt')
+    if not os.path.exists(fn):
+        rows = {}
+        for pg in range(13):
+            for it in search('"Georgia Tech Alumni Magazine"', 100, pg):
+                t = it['metadata']['dc.title'][0]['value']
+                if 'Alumni Magazine' in t:
+                    rows[it['uuid']] = f"{it['uuid']} {it['handle']} {it['metadata'].get('dc.date.issued', [{'value': '0000'}])[0]['value']} {t}"
+        open(fn, 'w').write('\n'.join(sorted(rows.values(), key=lambda l: l.split()[2])) + '\n')
+    return [l.split(None, 3) for l in open(fn) if l.strip()]
+
+
 def stage_alumnus(years):
-    rows = [l.split(None, 3) for l in open(os.path.join(ROOT, 'tools', '.alum-cache', 'items.txt')) if l.strip()]
+    rows = alum_issue_list()
     rows = [r for r in rows if years[0] <= int(r[2][:4]) <= min(years[1], 1977) and r[1] not in ALUM_NOTICE]
     with cf.ThreadPoolExecutor(3) as ex:
         for msg in ex.map(alum_issue, rows): print(msg, flush=True)
@@ -441,8 +481,22 @@ def stage_archive(years):
 
 
 # ------------------------------------------------------------------ the University System's System Summary
+def usg_fetch(base):
+    """The System Summary volumes as PDFs (dlg.usg.edu search, dlg.galileo.usg.edu files)."""
+    os.makedirs(os.path.join(base, 'pdf'), exist_ok=True)
+    ids = set()
+    for p in (1, 2, 3):
+        q = urllib.parse.urlencode({'q': '"System Summary"', 'f[collection_titles_sms][]': 'Georgia Government Publications', 'per_page': 100, 'page': p})
+        for x in get_json(f'https://dlg.usg.edu/records.json?{q}')['response']['docs']:
+            if 'System Summary' in x['title'] and 'NoC-US' in str(x.get('dc_right')): ids.add(x['id'])
+    for i in sorted(ids):
+        f = os.path.join(base, 'pdf', i + '.pdf')
+        if not os.path.exists(f): download(f'https://dlg.galileo.usg.edu/do:{i}', f)
+
+
 def stage_usg(years):
     base = os.path.join(ROOT, 'tools', '.dlg-cache', 'usg')
+    if not os.path.isdir(os.path.join(base, 'pdf')) or not os.listdir(os.path.join(base, 'pdf')): usg_fetch(base)
     out_fn = os.path.join(CACHE, 'items', 'usg.json')
     items = []
     GT = re.compile(r'Georgia Tech|Georgia Institute of Technology|\bTech\b')
@@ -468,21 +522,40 @@ def stage_usg(years):
 
 
 # ------------------------------------------------------------------ clean: drop the portrait grids already cut
+def rejected():
+    """tools/data/yearbook_reject.txt: one picture per line (its src, img/yb/...), # comments."""
+    if not os.path.exists(REJECT): return set()
+    return {l.split('#')[0].strip() for l in open(REJECT) if l.split('#')[0].strip()}
+
+
 def clean(_):
     gone = 0
+    bad = rejected()
     for f in sorted(os.listdir(os.path.join(CACHE, 'items'))):
         fn = os.path.join(CACHE, 'items', f)
         items = json.load(open(fn)); keep = []
         for it in items:
             p = os.path.join(ROOT, 'gatech', it['src'])
-            if it['src'].startswith('img/yb/') and os.path.exists(p) and periodic(p):
+            if it['src'] in bad or (it['src'].startswith('img/yb/') and os.path.exists(p) and periodic(p)):
                 for k in ('src', 'thumb'):
                     q = os.path.join(ROOT, 'gatech', it[k])
                     if os.path.exists(q): os.remove(q)
                 gone += 1
             else: keep.append(it)
         if len(keep) != len(items): json.dump(keep, open(fn, 'w'), indent=0)
-    print('portrait grids removed:', gone)
+    print('removed (portrait grids and the reject list):', gone)
+
+
+def shrink(_):
+    n = 0
+    for d, _, fs in os.walk(IMG):
+        for f in fs:
+            if not f.endswith('.jpg'): continue
+            p = os.path.join(d, f); small = f.endswith('_s.jpg')
+            im = Image.open(p); im.load()
+            if max(im.size) <= (260 if small else 680): continue
+            save_jpeg(im, p, small); n += 1
+    print('shrunk', n)
 
 
 # ------------------------------------------------------------------ merge
@@ -497,6 +570,8 @@ def merge():
         cat = json.load(open(sys.argv[2] if len(sys.argv) > 2 and sys.argv[2].endswith('.json') else '/tmp/cat.json'))
         names = {r['id']: r['name'] for r in cat if r.get('name')}
     except Exception: pass
+    bad = rejected()
+    for y in list(years): years[y] = [it for it in years[y] if it['src'] not in bad]
     seen = set(it['src'] for v in years.values() for it in v)
     for fn in ('histphotos.json', 'photos.json', 'commons.json', 'openverse.json'):
         p = os.path.join(ROOT, 'gatech', 'data', fn)
@@ -505,7 +580,7 @@ def merge():
             for r in rows:
                 src, page, credit, lic, y, cap = r[:6]
                 thumb = r[6] if len(r) > 6 else src
-                if not y or src in seen: continue
+                if not y or src in seen or src in bad: continue
                 seen.add(src)
                 nm = names.get(rid, '')
                 add({'y': y, 'cat': 'campus', 'src': src, 'thumb': thumb, 'cap': cap or nm, 'credit': credit, 'lic': lic, 'page': page, 'b': rid})
@@ -521,6 +596,36 @@ def merge():
         f.write('\n')
     n = sum(len(v) for v in out.values())
     print(f'wrote {fn}: {n} pictures for {len(out)} years ({min(out)}-{max(out)})')
+    report(out)
+
+
+def report(out):
+    """tools/data/yearbook_report.md: per year, pictures by tab and by source; the thin years."""
+    def source(row):
+        s = row[1]
+        for k, v in (('/bp', 'Blue Print'), ('/tech_', 'Technique'), ('/alum', 'Alumnus'), ('/arch_', 'archives'), ('/usg', 'System Summary')):
+            if k in s: return v
+        return 'building photos'
+    lines = ['# Yearbook coverage (gen_yearbook.py merge)', '',
+             'Pictures per year, by tab and by source. Thin years (under 10) are where to look next.', '',
+             '| Year | All | News | Campus | Life | Sports | Sources |', '|---|---|---|---|---|---|---|']
+    thin, empty = [], []
+    for y in range(1885, 2027):
+        v = out.get(str(y), [])
+        if not v: empty.append(y); continue
+        c = {k: sum(1 for r in v if r[0] == k) for k in ('news', 'campus', 'life', 'sports')}
+        src = {}
+        for r in v: src[source(r)] = src.get(source(r), 0) + 1
+        if len(v) < 10: thin.append(y)
+        lines.append(f"| {y} | {len(v)} | {c['news']} | {c['campus']} | {c['life']} | {c['sports']} | " + ', '.join(f'{k} {n}' for k, n in sorted(src.items(), key=lambda kv: -kv[1])) + ' |')
+    def spans(ys):
+        out, a = [], None
+        for i, y in enumerate(ys):
+            if a is None: a = y
+            if i + 1 == len(ys) or ys[i + 1] != y + 1: out.append(f'{a}' if a == y else f'{a}-{y}'); a = None
+        return ', '.join(out) or 'none'
+    lines += ['', f'Years with no pictures: {spans(empty)}', '', f'Thin years (1-9 pictures): {spans(thin)}', '']
+    open(os.path.join(ROOT, 'tools', 'data', 'yearbook_report.md'), 'w').write('\n'.join(lines))
 
 
 def main():
@@ -529,7 +634,13 @@ def main():
     a, _, b = yr.partition('-'); years = (int(a), int(b or a))
     os.makedirs(os.path.join(CACHE, 'items'), exist_ok=True)
     {'bp': stage_bp, 'alumnus': stage_alumnus, 'technique': stage_technique, 'archive': stage_archive,
-     'usg': stage_usg, 'clean': clean, 'merge': lambda _: merge()}[stage](years)
+     'usg': stage_usg, 'clean': clean, 'shrink': shrink, 'merge': lambda _: merge(), 'all': run_all}[stage](years)
+
+
+def run_all(years):
+    for f in (stage_bp, stage_technique, stage_archive, stage_alumnus, stage_usg, clean, shrink):
+        print('==', f.__name__, flush=True); f(years)
+    merge()
 
 
 if __name__ == '__main__':

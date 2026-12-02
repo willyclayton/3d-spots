@@ -71,10 +71,13 @@ C. **Street names in early years**: done as a stop-gap (6.22); Tech Parkway stil
    The real fix is dating the streets (11.1).
 D. **The toolbar between 861 and 1239 px**: done (6.22); `tests/toolbar_test.js`.
 
-E. **The Yearbook after 1977** is thin (the yearbooks and papers are copyrighted from 1978):
-   run `gen_commons.py` where Wikimedia answers, and add its dated event photographs to the
-   yearbook (a `commons` stage in `gen_yearbook.py`); check the cut-outs of a few volumes by eye
-   (a portrait strip or an advertisement can slip through) and drop bad ones.
+E. **The Yearbook** (guidebook 6.23 is the runbook). To finish: let `gen_yearbook.py bp` and
+   `alumnus` run to the end (they resume), then `usg`, then `clean`, `shrink`, `merge /tmp/cat.json`,
+   `stamp.py`, the tests, commit. Check each year's contact sheet by eye and list bad cut-outs in
+   `tools/data/yearbook_reject.txt`. Read `tools/data/yearbook_report.md` for the empty and thin
+   years. After 1977 the yearbooks and papers are copyrighted: fill 1978-today from Wikimedia
+   Commons (run `gen_commons.py` where Wikimedia answers; add a `commons` stage reading its
+   cache: dated photographs of events, games, campus) and Flickr through Openverse.
 
 **History and data**
 
