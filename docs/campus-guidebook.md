@@ -2093,6 +2093,48 @@ Two items left from the first-visit review (6.21).
   `.sun-row`); below 1020 px Labels and Directions are icons (their titles name them) and the
   dividers go. `tests/toolbar_test.js` checks widths 390 to 1920.
 
+### 6.23 The Yearbook (2 December 2026)
+
+The owner asked for "a yearbook feature for each year": the pictures found that cannot be tagged
+to a building (yearbook pages, the Technique, magazine covers, team and class photographs),
+filterable by kind, one button away at any time. Pages of text are not what visitors read: the
+pictures are cut out of the pages.
+
+- **Where**: a book button ("Yearbook") on the year bar, beside the year's arrows (icon only below
+  860 px), and the key Y. The sheet opens above the year bar and below the header, never over the
+  bar or the toolbar (on a phone a sheet between them), so the bar's arrows and slider still work:
+  the yearbook follows the year (`Yearbook.follow`, from `onYear`); its own ‹ › move the map too.
+- **What**: tabs All, News, Campus, Student life, Sports, with counts (empty ones disabled); a
+  masonry of thumbnails (CSS columns inside the scroll box: columns in a fixed-height box overflow
+  sideways); each opens in the card gallery (`ui.openGallery`, now exported) with caption, credit
+  and licence. A year with nothing says so and offers the nearest years that have pictures.
+- **Data**: `gatech/data/yearbook.json` `{fields, years: {y: [[cat, src, thumb, cap, credit,
+  licence, page, building], ...]}}`, fetched only when the yearbook is first opened. Images in
+  `gatech/img/yb/<year>/` (at most 680 px, light blur against halftone dots, black-and-white scans as
+  grayscale; thumbnails 260 px): about 55 KB a picture.
+- **Making it**: `tools/gen_yearbook.py` stages `bp`, `alumnus`, `technique`, `archive`, `usg`, then
+  `merge` (which also adds every dated photograph already on a building card, as Campus). Each
+  stage caches per volume or issue in `tools/.yb-cache/items/` and resumes.
+  - Photographs are found on a page at 45 dpi: mid-tone pixels (35-215) over large areas, closed
+    and labelled (scipy), kept when big (4% of the page), filled (60%), not a thin edge band, not a
+    strip of portraits (taller than 1.9 times their width), with a tone spread; a page with five or
+    more is a page of class portraits and is skipped. The chosen pages are rendered again at 110 dpi
+    to cut. Six runs through the book, the largest of each first, 30 a volume.
+  - Captions: the words printed just under (or over) the photograph (`pdftotext -bbox`) when they
+    read as words, else "From the 1925 Blue Print". Categories from the section's name or the
+    page's own text (athletics words: Sports; campus, buildings, views: Campus; else Student life).
+  - Most Blue Prints to 1949 have a compressed whole-volume copy (30-70 MB instead of up to 1.3 GB
+    of sections): used when there.
+  - The Technique: three issues a year (autumn, winter, spring), the top 55% of the front page,
+    captioned with the first headline (the biggest type under the masthead, at most eight words).
+  - Rights: Blue Prints to 1930 and the volumes without a notice to 1974 (4.9c-e); the Alumnus and
+    the Technique issues without a notice in their own text; the archives' photographs made by
+    1905 with no photographer named; the System Summary (a state publication, NoC-US).
+- **Coverage**: 1888-1977 from the yearbooks and papers; 1978 on only the System Summary to 1987
+  and the openly licensed photographs (Commons, Flickr): Blue Prints, the Technique and the Alumnus
+  after 1977 are copyrighted. Wikimedia Commons, once it answers the build machine, is the way to
+  fill 1978-today (its dated photographs of events and games).
+
 ## 7. Testing
 
 The scripts are in `tests/` (see its README): run them from a scratch folder.
@@ -2632,3 +2674,6 @@ Append newest last, one line per change, with the date.
 - **2026-12-02 (photos from everywhere)**: 4.9g Commons and Openverse tools, the archives' photographs
   before 1906, the Atlanta History Center, the LoC 1909 panorama, the Technique; cards merge all
   sources; the Shop of 1888 and Crosland Tower get their first photographs.
+- **2026-12-02 (Yearbook)**: 6.23 a yearbook for every year (year-bar button, Y): Blue Print
+  photographs cut out automatically, Technique front pages, Alumnus covers, archive photographs,
+  the building photographs, by tab.

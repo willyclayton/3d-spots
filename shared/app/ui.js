@@ -344,7 +344,7 @@ export function createUI(app, act) {
       try { localStorage.setItem(key('welcome'), '1'); } catch (e) { /* ignore */ }
     },
     syncTime,
-    updateCompass, setWalkHint, setWhere, toast,
+    updateCompass, setWalkHint, setWhere, toast, openGallery,
   };
 
   function showHelp(on) { $('help').classList.toggle('hidden', !on); if (on) $('helpClose').focus(); }

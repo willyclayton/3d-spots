@@ -53,6 +53,11 @@ pass: fixed-size year bar, quick and full tours, toolbar order, Fly without mous
    `openverse.json`). Wikimedia Commons refused every request from the build machine (429 for
    hours, also with the site's address as contact); `gen_commons.py` resumes from its cache.
 
+8. **The Yearbook** (6.23): a book button on the year bar (and Y) opens the year's pictures by
+   tab (News, Campus, Student life, Sports): Blue Print photographs cut out automatically
+   (1908-1974), Technique front pages (1911-1977), Alumnus covers and photographs, the archives'
+   photographs before 1906, the System Summary, and every dated building photograph.
+
 ## Next steps, most useful first
 
 **For the visitor (from the review, not done yet)**
@@ -65,6 +70,11 @@ B. **Your years and Help on phones** sit under More (the toolbar has six slots a
 C. **Street names in early years**: done as a stop-gap (6.22); Tech Parkway still shows in 1950.
    The real fix is dating the streets (11.1).
 D. **The toolbar between 861 and 1239 px**: done (6.22); `tests/toolbar_test.js`.
+
+E. **The Yearbook after 1977** is thin (the yearbooks and papers are copyrighted from 1978):
+   run `gen_commons.py` where Wikimedia answers, and add its dated event photographs to the
+   yearbook (a `commons` stage in `gen_yearbook.py`); check the cut-outs of a few volumes by eye
+   (a portrait strip or an advertisement can slip through) and drop bad ones.
 
 **History and data**
 

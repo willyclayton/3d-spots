@@ -22,6 +22,7 @@ import { buildBuildings, buildSkirts, BUILD, obb } from './buildings.js';
 import { buildRoads, streetIndex } from './roads.js';
 import { StreetNames } from './streetnames.js';
 import { TechYears } from './years.js';
+import { Yearbook } from './yearbook.js';
 import { buildPeople, buildTraffic, MOVE } from './people.js';
 import { buildCars, buildLamps } from './cars.js';
 import { buildLandmarks, CROWD } from './landmarks.js';
@@ -281,6 +282,8 @@ class GaTech extends SpotApp {
     addEventListener('keydown', (e) => { if (e.code === 'KeyK' && !e.metaKey && !e.ctrlKey && !/INPUT|SELECT|TEXTAREA/.test(e.target?.tagName || '')) this.setGT(!this.gtOn); });
     // "Your Tech years": the class year, the dorm, a link to share (?class=1996&dorm=<id>)
     this.years = new TechYears(this);
+    // the Yearbook: pictures of the year shown (the year bar's book button, or Y)
+    this.yearbook = new Yearbook(this);
     if (p.has('class')) {
       this.wantPlay = false;
       if (p.get('dorm')) this.years.dorm = p.get('dorm');
@@ -365,6 +368,7 @@ class GaTech extends SpotApp {
 
   onYear(year) {
     this.landmarks?.update(year);
+    this.yearbook?.follow(year);
     if (this.blueprint?.active) this.blueprint.draw();
     // labels follow the clock
   }
