@@ -2140,7 +2140,9 @@ python3 tools/stamp.py gatech
 Needs `scipy` (`pip install scipy`), `pdftoppm`/`pdftotext`/`pdfinfo` (poppler), Pillow, numpy.
 Hosts: `repository.gatech.edu` (SMARTech), `dlg.usg.edu` and `dlg.galileo.usg.edu` (the System
 Summary). Disk: PDFs are downloaded, cut and deleted one at a time; at most about 1.5 GB at once.
-Run long stages in the background; run `clean`, `shrink` and `merge` after any stage. To redo one
+Run long stages in the background; run `clean`, `shrink` and `merge` after any stage. `merge`
+keeps every picture already in the committed `yearbook.json` whose image is in the repository
+(the item caches are gitignored: in a new container only the years still to do need running). To redo one
 volume or issue: delete its `tools/.yb-cache/items/<name>.json` and its `gatech/img/yb/<year>/<prefix>_*`
 files, then run the stage for that year.
 

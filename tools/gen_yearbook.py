@@ -570,6 +570,15 @@ def merge():
         cat = json.load(open(sys.argv[2] if len(sys.argv) > 2 and sys.argv[2].endswith('.json') else '/tmp/cat.json'))
         names = {r['id']: r['name'] for r in cat if r.get('name')}
     except Exception: pass
+    # the committed yearbook: its cut-outs stay even when tools/.yb-cache is gone (a new container)
+    prev = os.path.join(ROOT, 'gatech', 'data', 'yearbook.json')
+    have = {it['src'] for v in years.values() for it in v}
+    if os.path.exists(prev):
+        for y, rows in json.load(open(prev)).get('years', {}).items():
+            for cat, src, thumb, cap, credit, lic, page, b in rows:
+                if src.startswith('img/yb/') and src not in have and os.path.exists(os.path.join(ROOT, 'gatech', src)):
+                    add({'y': int(y), 'cat': cat, 'src': src, 'thumb': thumb, 'cap': cap, 'credit': credit, 'lic': lic, 'page': page})
+                    have.add(src)
     bad = rejected()
     for y in list(years): years[y] = [it for it in years[y] if it['src'] not in bad]
     seen = set(it['src'] for v in years.values() for it in v)
