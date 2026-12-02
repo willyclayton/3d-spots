@@ -1134,6 +1134,32 @@ title pages (looked at by eye: 1958, 1964, 1966, 1968, 1969).
 - A volume's first section can be filed under the year before (the 1966 volume's "1 1965 Intro &
   Departments.pdf"): take the year from the title page.
 
+### 4.9e The Blue Prints of 1971–1977 (fifth batch, December 2026)
+
+The same method as 4.9c. SMARTech's word search misses 1971–1973 and 1975; a title search finds
+them (`query=dc.title:"Blue Print, 1971"`, handles 1853/36253, 36652, 36858, 37370; 1974, 1976 and
+1977 are 1853/36993, 38901, 40953).
+
+- **Copyright**: 1973, 1975, 1976 and 1977 print "Copyright 19NN by <editor> and the Board of
+  Student Publications ... All rights reserved" on the contents page: not usable. 1971, 1972 and
+  1974 show none in their text or on their title and contents pages (looked at by eye). From 1978
+  every volume is copyrighted whether or not it prints a notice.
+- Read the Student Life, Academics and Greek sections of 1971, 1972 and 1974 as contact sheets
+  (`pdftoppm -r 18`, `montage -tile 6x5`): mostly people. Building photographs are rare and rarely
+  captioned. 1972's first sections have no OCR text at all.
+- **Added: the Boggs Building** (1971 Academics p.60, "Bogg's Laboratory of Chemistry opened in
+  the fall of 1970"), its first photograph.
+- **Not used**: 1974 Academics p.49, a building whose sign reads "Electronics Research,
+  Engineering Experiment Station". It is the Fact Book's "79 Electronic Research (1965)", last
+  listed in 2007, which is not in the catalogue: it needs a footprint before it can carry a photograph
+  (the 2000–2007 aerials and the 1972 map are where to look). Also not used: the next page's
+  unnamed EES building and the Neely reactor dome (which has photographs already); 1971's "Tech
+  Grows on" construction views; the fraternities' group photographs in front of their houses
+  (ΑΤΩ 1971 and 1974, ΔΣΦ 1971), because the captions name the people, not the house or its address.
+- **A date from a caption**: 1972 Greeks p.49 (printed 406), Phi Kappa Sigma's page, is a mock
+  funeral, with the key's "29. Old House — R.I.P. 1948-1971". It agrees with the chapter's own date
+  for today's house (1972) and is quoted on the card. Where the 1948 house stood is not recorded.
+
 ### 4.10 Towers and landmarks the sources describe (`towers.js`)
 
 The skyline's towers are what people recognise. For each, take the material and the crown from
@@ -2429,6 +2455,8 @@ Known gaps at Georgia Tech:
   PDFs with TEXT bitstreams, and show most of these buildings, but the 1940 volume prints
   COPYRIGHT on its title page: public domain only if not renewed (1931–1963) and not checked here.
   Needs the owner's decision (or the Copyright Office renewal records, or the Archives' permission).
+  Update: the owner decided to use them (4.9c); 1956–1970 read (4.9d), 1971–1977 read (4.9e;
+  1973 and 1975–1977 carry a notice). What is left: the Technique and the Alumnus magazine.
 
 Found while writing this guide (not fixed; this guide changes no code):
 
@@ -2526,3 +2554,6 @@ Append newest last, one line per change, with the date.
   1020 px); `tests/toolbar_test.js`.
 - **2026-12-02 (1972 map)**: 4.7.10 two houses of the 1972 map gone by 2000 (`LOST72`: the
   Delta Upsilon and Kappa Alpha lots), checked on the 2000 photograph.
+- **2026-12-02 (yearbooks 1971–1977)**: 4.9e the Boggs Building's first photograph (1971 Blue
+  Print); 1973 and 1975–1977 print a copyright notice; the Electronics Research building (1965)
+  is photographed in 1974 but missing from the catalogue; ΦΚΣ's "Old House 1948-1971".

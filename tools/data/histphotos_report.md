@@ -533,3 +533,19 @@ Guggenheim Building of 1939 and 1950: not identified), "Mathematics Building", "
 Building", "Industrial Engineering Building", "Callaway Apartments", "Research Station", "Textile
 Engineering Building" (the same photograph as 1955's Hightower); 1948 Cloudman and Harrison
 Dormitory views (volume with a notice).
+
+## Batch 7 (2 December 2026): the Blue Prints of 1971–1977
+
+Copyright notices on the contents page: 1973, 1975, 1976, 1977 (not used). None in 1971, 1972,
+1974 (text and title pages by eye). Read: Student Life, Academics and Greek sections of those three.
+
+Kept: 1971 '4 1971 Academics.pdf' p.60 "Bogg's Laboratory of Chemistry opened in the fall of 1970"
+(Boggs Building, `smartech-bp1971-academics_p60_1`).
+
+Not used: 1974 '3 1974 Beauties & Academics.pdf' p.49, the Electronics Research building of the
+Engineering Experiment Station (named on its sign; Fact Book no. 79, 1965, last listed 2007; not in
+the catalogue), p.50 an unnamed EES building, p.49 the Neely reactor dome (has photographs); 1971
+Academics pp.57-62 construction views; fraternity group photographs in front of houses (captions
+name people only). 1972 Greeks p.49: Phi Kappa Sigma's "Old House — R.I.P. 1948-1971" (quoted
+in the ΦΚΣ card's note).
+
