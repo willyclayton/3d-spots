@@ -1981,11 +1981,14 @@ Two items left from the first-visit review (6.21).
   not a date: 1950 is not a source, and a street named from 1950 may still be younger (Tech
   Parkway still shows in 1950). The real fix is dating the streets themselves (11.1). The Sanborn
   streets since gone keep their own names as before. `tests/streets_test.js` checks 1900.
-- **The labels switch says "Labels"** on desktops of 1100 px and wider (it was an icon with a
-  tooltip only), with a plainer tooltip ("Names of buildings and streets on the map"). Narrower
-  than that the toolbar already overflows and scrolls between about 760 and 1080 px (it did
-  before this change: about 130 px too long at 900), so the word is hidden there; on phones the
-  switch is under More, as before.
+- **The labels switch says "Labels"** (it was an icon with a tooltip only), with a plainer
+  tooltip ("Names of buildings and streets on the map"). On phones it is under More, as before.
+- **The toolbar fits every width.** It needs about 1,216 px in full (Directions joins it once the
+  scene has loaded: measure after loading). Between that and the compact phone toolbar (860 px
+  and under) it was longer than the window and scrolled sideways. Now, in `gatech/style.css`:
+  below 1240 px the time-of-day slider moves into More (the phones' time row there, shown alone:
+  `.sun-row`); below 1020 px Labels and Directions are icons (their titles name them) and the
+  dividers go. `tests/toolbar_test.js` checks widths 390 to 1920.
 
 ## 7. Testing
 
@@ -2391,8 +2394,6 @@ Known gaps at Georgia Tech:
   today's in every year: in 1950 Centennial Place's loops run between the Techwood and Clark
   Howell blocks; the 1934 and 1939 plans show the old streets there. Their names are held back
   before 1950 (6.22, a stop-gap).
-- Toolbar between about 760 and 1080 px wide: longer than the window and scrolls sideways
-  (6.22); it could fold the time-of-day slider into More there.
 - The Sanborn maps (4.8b): only 1899 and 1911 are scanned; 402 of 749 demolished buildings have
   no recorded end and show only through their last evidence (1911, or 1954 where the USGS tint
   covers their blocks). The sheets' storey numbers are not read (no OCR): heights are by
@@ -2513,4 +2514,6 @@ Append newest last, one line per change, with the date.
   opening note, search without citations, a closer overview, plainer source notes, street names
   off the header, shaders compiled before "Ready".
 - **2026-12-01 (review follow-ups)**: 6.22 today's street names not written before 1950 unless
-  the 1911 Sanborn sheets write them; "Labels" on the labels switch at 1100 px and wider.
+  the 1911 Sanborn sheets write them; "Labels" on the labels switch.
+- **2026-12-02**: 6.22 the toolbar fits 861–1239 px (time of day under More, icons below
+  1020 px); `tests/toolbar_test.js`.

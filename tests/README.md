@@ -18,7 +18,8 @@ writes its screenshots to the current folder, so run them from a scratch folder:
 | `touch_test.js` | Map gestures with real multi-touch: drag, flick, pinch, twist, tilt, taps |
 | `tour_phone.js [width]` | Start the tour while walking a route: back to the map, route put away, everything on screen |
 | `wave_test.js` | The notes for the years one source fills (2000, 2014, Home Park): forward and back, on screen, gone after 6.5 s; desktop and phone |
-| `streets_test.js` | Street names: today's in 2026, no renamed street under today's name in 1950, clear of the panels, none while walking; desktop and phone |
+| `streets_test.js` | Street names: today's in 2026, no renamed street under today's name in 1950, only the Sanborn sheets' names in 1900, clear of the panels, none while walking; desktop and phone |
+| `toolbar_test.js` | The toolbar fits the window at widths 390–1920 (no sideways scrolling, every button inside), the time of day in the toolbar or under More, never both |
 | `stamp_test.js` | An old copy of the page reloads itself once; a current one does not |
 | `phone_ui.js` | The controls at phone size: every view chip takes a tap (the GT switch turns on), no sideways scroll, screenshots |
 | `buzz_test.js` | Dragging Buzz onto the map: street view, walking, the mini map |

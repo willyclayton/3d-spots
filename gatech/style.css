@@ -508,6 +508,17 @@ body.blueprint-on #streetNames, body.walking #streetNames { display: none; }
 .gt-load .load-desk { display: inline-flex; align-items: center; gap: 7px; margin: 28px 0 0; padding: 6px 12px; border: 1px solid rgba(179,163,105,.35); border-radius: 999px; color: rgba(233,217,160,.9); font-size: 12px; }
 .gt-load .load-desk svg { width: 15px; height: 15px; }
 
-/* the labels switch says "Labels" where the toolbar has room; an icon where it is tight (on
-   phones it is under More) */
-@media (max-width: 1099px) { #labelsBtn { padding: 8px; } #labelsBtn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
+/* The full toolbar needs about 1,216 px. Narrower (down to the compact phone toolbar at 860 px
+   and under) it was longer than the window and scrolled sideways: below 1240 px the time-of-day
+   slider moves into More (the phones' row there, alone); below 1020 px Labels and Directions are
+   icons (their titles say what they are) and the dividers go. */
+@media (min-width: 861px) and (max-width: 1239px) {
+  #toolbar .sun { display: none; }
+  #settings .mobile-only { display: block; }
+  #settings .mobile-only > :not(.sun-row) { display: none; }
+}
+@media (min-width: 861px) and (max-width: 1019px) {
+  #labelsBtn, #dirBtn { padding: 8px; }
+  #labelsBtn span, #dirBtn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  #toolbar .div { display: none; }
+}

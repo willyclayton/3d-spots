@@ -37,8 +37,8 @@ pass: fixed-size year bar, quick and full tours, toolbar order, Fly without mous
    - street names keep off the header and open sheets; "tap" wording in Street View on touch;
    - shaders compile behind the loading screen before "Ready"; "Sun's date" in More.
 4. **Review follow-ups** (6.22): today's street names are not written before 1950 unless the
-   1911 Sanborn sheets write them (no Tech Parkway in 1885); the labels switch says "Labels" at
-   1100 px and wider. The county assessor still resets the connection (tried again).
+   1911 Sanborn sheets write them (no Tech Parkway in 1885); the labels switch says "Labels"; the
+   toolbar fits every width (time of day under More below 1240 px, 2 December). The county assessor still resets the connection (tried again).
 
 ## Next steps, most useful first
 
@@ -51,8 +51,7 @@ B. **Your years and Help on phones** sit under More (the toolbar has six slots a
    Your years should be one tap away, it could replace Fly on phones (Fly is awkward on touch).
 C. **Street names in early years**: done as a stop-gap (6.22); Tech Parkway still shows in 1950.
    The real fix is dating the streets (11.1).
-D. **The toolbar between about 760 and 1080 px** is longer than the window and scrolls
-   sideways (it did before 6.22). Folding the time-of-day slider into More there would fit it.
+D. **The toolbar between 861 and 1239 px**: done (6.22); `tests/toolbar_test.js`.
 
 **History and data**
 
