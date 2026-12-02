@@ -44,8 +44,8 @@ Pictures per year, by tab and by source. Thin years (under 10) are where to look
 | 1928 | 77 | 12 | 2 | 55 | 8 | Alumnus 44, Blue Print 30, Technique 3 |
 | 1929 | 81 | 13 | 1 | 60 | 7 | Alumnus 50, Blue Print 28, Technique 3 |
 | 1930 | 71 | 12 | 11 | 35 | 13 | Alumnus 42, Blue Print 26, Technique 3 |
-| 1931 | 39 | 11 | 7 | 7 | 14 | Alumnus 36, Technique 3 |
-| 1932 | 4 | 4 | 0 | 0 | 0 | Technique 3, Alumnus 1 |
+| 1931 | 44 | 12 | 8 | 8 | 16 | Alumnus 41, Technique 3 |
+| 1932 | 15 | 8 | 0 | 6 | 1 | Alumnus 12, Technique 3 |
 | 1933 | 32 | 3 | 9 | 11 | 9 | Blue Print 29, Technique 3 |
 | 1934 | 27 | 3 | 10 | 7 | 7 | Blue Print 22, Technique 3, building photos 2 |
 | 1935 | 3 | 3 | 0 | 0 | 0 | Technique 3 |
@@ -53,20 +53,20 @@ Pictures per year, by tab and by source. Thin years (under 10) are where to look
 | 1937 | 27 | 3 | 3 | 16 | 5 | Blue Print 23, Technique 3, building photos 1 |
 | 1938 | 31 | 3 | 8 | 14 | 6 | Blue Print 27, Technique 3, building photos 1 |
 | 1939 | 29 | 3 | 7 | 12 | 7 | Blue Print 22, building photos 4, Technique 3 |
-| 1940 | 3 | 3 | 0 | 0 | 0 | Technique 3 |
-| 1941 | 3 | 3 | 0 | 0 | 0 | Technique 3 |
-| 1942 | 3 | 3 | 0 | 0 | 0 | Technique 3 |
-| 1943 | 3 | 3 | 0 | 0 | 0 | Technique 3 |
-| 1944 | 29 | 3 | 4 | 14 | 8 | Blue Print 25, Technique 3, building photos 1 |
-| 1945 | 31 | 3 | 5 | 15 | 8 | Blue Print 27, Technique 3, building photos 1 |
+| 1940 | 13 | 5 | 0 | 5 | 3 | Alumnus 10, Technique 3 |
+| 1941 | 28 | 8 | 1 | 13 | 6 | Alumnus 25, Technique 3 |
+| 1942 | 28 | 8 | 3 | 12 | 5 | Alumnus 25, Technique 3 |
+| 1943 | 28 | 8 | 1 | 16 | 3 | Alumnus 25, Technique 3 |
+| 1944 | 54 | 8 | 7 | 24 | 15 | Alumnus 25, Blue Print 25, Technique 3, building photos 1 |
+| 1945 | 41 | 5 | 6 | 17 | 13 | Blue Print 27, Alumnus 10, Technique 3, building photos 1 |
 | 1946 | 27 | 3 | 7 | 11 | 6 | Blue Print 24, Technique 3 |
 | 1947 | 3 | 3 | 0 | 0 | 0 | Technique 3 |
 | 1948 | 3 | 3 | 0 | 0 | 0 | Technique 3 |
 | 1949 | 26 | 3 | 2 | 12 | 9 | Blue Print 23, Technique 3 |
 | 1950 | 32 | 3 | 5 | 16 | 8 | Blue Print 27, Technique 3, building photos 2 |
 | 1951 | 31 | 3 | 6 | 15 | 7 | Blue Print 26, Technique 3, building photos 2 |
-| 1952 | 4 | 3 | 1 | 0 | 0 | Technique 3, building photos 1 |
-| 1953 | 6 | 3 | 3 | 0 | 0 | Technique 3, building photos 3 |
+| 1952 | 29 | 3 | 7 | 11 | 8 | Blue Print 25, Technique 3, building photos 1 |
+| 1953 | 36 | 3 | 9 | 15 | 9 | Blue Print 30, Technique 3, building photos 3 |
 | 1954 | 9 | 3 | 6 | 0 | 0 | building photos 6, Technique 3 |
 | 1955 | 8 | 3 | 5 | 0 | 0 | building photos 5, Technique 3 |
 | 1956 | 4 | 3 | 1 | 0 | 0 | Technique 3, building photos 1 |
@@ -120,4 +120,4 @@ Pictures per year, by tab and by source. Thin years (under 10) are where to look
 
 Years with no pictures: 1885-1887, 1894, 1896, 1906, 1978-1979, 1981-1995, 1997-1998, 2000-2003
 
-Thin years (1-9 pictures): 1888-1893, 1895, 1897-1903, 1905, 1907, 1932, 1935, 1940-1943, 1947-1948, 1952-1977, 1980, 1996, 1999, 2004-2005, 2014-2016, 2018, 2021-2026
+Thin years (1-9 pictures): 1888-1893, 1895, 1897-1903, 1905, 1907, 1935, 1947-1948, 1954-1977, 1980, 1996, 1999, 2004-2005, 2014-2016, 2018, 2021-2026
